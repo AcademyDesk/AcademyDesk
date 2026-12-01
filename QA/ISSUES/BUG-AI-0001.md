@@ -25,6 +25,12 @@ cached model was used; no download, model replacement or Azure action occurred.
 
 ## Root causes verified in current source
 
+1 December D81fresh diagnostic:4/5PASS,9UNRUN on unchanged bd80090 after
+D80all14PASS. Calendar role binding still over-infers an unrequested batch from
+a teacher qualifier. This is an arguments/intent defect; domain routing is
+correct in the observed failure. No retry/score change; issue remains OPEN.
+See ../REPORTS/D81_FRESH_QUERY_RESULTS_2026-12-01.md and D82task brief.
+
 1 December D80: source bd80090 passes all14exposed real4B Core cases.
 425selected Linux checks pass. Calendar name/teacher semantics and retained dates
 are repaired. Issue remains OPEN for fresh semantics, protected host/roles, full

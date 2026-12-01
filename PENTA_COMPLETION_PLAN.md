@@ -1,5 +1,24 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D80/D81 actual checkpoint — 1 December 2026
+
+- [x] 425selected Linux model-free /29Academy guard checks PASS.
+- [x] D80actual4B:14/14exposed regressions PASS, clean owned cleanup.
+- [ ] D81fresh wording on unchanged source:4/5PASS,9UNRUN. Correct calendar
+  action but an unrequested batch filter added to a teacher qualifier. No repair
+  or retry inside this diagnostic; model remains unqualified.
+- [x] RAM reclaimed without closing documents; original services/data/evidence
+  preserved. C1/C5 original recovery was already accepted23Nov, not repeated.
+- [ ] Next: explicit role/field intent binding, permitted lookups and persistent
+  clarification; then protected current-model host/portal outcomes, existing
+  conversational write/parity backlog, latency, CI/device/staging/release gates.
+- [ ] BUG-AI-0001 OPEN; no production/default/tier/90%claim. No Azure/paid cloud,
+  main, production data or model-weight changes. Stay Sol High.
+
+[Actual results](QA/REPORTS/D81_FRESH_QUERY_RESULTS_2026-12-01.md) ·
+[Next task](QA/HANDOFF/D82_ROLE_BINDING_TASK_2026-12-01.md).
+
+
 ## D80 actual 14/14 result / fresh diagnostic next — 1 December 2026
 
 - [x] Mini bd80090 real4B: **14/14 exposed Core cases PASS**, no cases unrun.
