@@ -1,5 +1,24 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D80 actual 14/14 result / fresh diagnostic next — 1 December 2026
+
+- [x] Mini bd80090 real4B: **14/14 exposed Core cases PASS**, no cases unrun.
+  Calendar tool/teacher refinement and retained date range now correct; recorded
+  attendance and unavailable-operation refusals pass. No raw answer rewriting.
+- [x] 425 selected Linux model-free checks; 28 Academy guard cases; clean owned
+  cleanup, existing service inventory preserved and validation lease released.
+- [x] RAM reclaimed from about4.48 to5.60GiB without closing documents.
+- [x] Checked accepted C1/C5 recovery: seven genuine originals and33pins were
+  already verified23Nov. Do not redo that work; hosted availability still pending.
+- [ ] Fresh wording/context on the same frozen Mini source; not blind independent
+  qualification. Then protected host/role/receipt outcomes, full conversational
+  execution/parity, latency/capacity and original device/staging/release gates.
+- [ ] BUG-AI-0001 stays OPEN.4Bnot production default; no90%/allCRUD claim. Paired
+  CI still requires its private-source credential; raw originals remain local.
+
+[Source-bound results](QA/REPORTS/D80_SEMANTIC_QUERY_RESULTS_2026-12-01.md). Sol High.
+
+
 ## D79 final measured result — 28 November 2026
 
 - [x] Standing owner local testing/RAM cleanup/GitHub authorization recorded in

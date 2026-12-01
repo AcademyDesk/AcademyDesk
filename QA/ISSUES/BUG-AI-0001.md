@@ -25,6 +25,12 @@ cached model was used; no download, model replacement or Azure action occurred.
 
 ## Root causes verified in current source
 
+1 December D80: source bd80090 passes all14exposed real4B Core cases.
+425selected Linux checks pass. Calendar name/teacher semantics and retained dates
+are repaired. Issue remains OPEN for fresh semantics, protected host/roles, full
+conversation/outcomes and original final acceptance. Compound write refusal is
+not implemented execution. See ../REPORTS/D80_SEMANTIC_QUERY_RESULTS_2026-12-01.md.
+
 28November D79latest3183f60:9/10executed,4UNRUN. Teacher cases and relative
 calendar date now pass; calendar refinement incorrectly becomes a student search.
 398selected Linux checks pass. Still OPEN; source-bound Core diagnostic is not

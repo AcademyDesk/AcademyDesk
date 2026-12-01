@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_pro
 const crypto=require('node:crypto'),os=require('node:os'),a=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),mini='D:/PENTA-Models/operations/mini-academy-conversation-20261123';
 function selectProposal(file){const target=path.resolve(root,file);a.equal(path.dirname(target),path.join(root,'QA/HANDOFF'),'Unreviewed proposal path');
-  const names={'D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json':'d76-core-window','D77_REFERENCE_4B_REPAIR_WINDOW_2026-11-28.json':'d77-core-window','D78_ACTION_CATALOG_4B_WINDOW_2026-11-28.json':'d78-core-window','D79_CATALOG_TRANSPORT_4B_WINDOW_2026-11-28.json':'d79-core-window','D80_SEMANTIC_SCOPE_4B_WINDOW_2026-12-01.json':'d80-core-window'};
+  const names={'D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json':'d76-core-window','D77_REFERENCE_4B_REPAIR_WINDOW_2026-11-28.json':'d77-core-window','D78_ACTION_CATALOG_4B_WINDOW_2026-11-28.json':'d78-core-window','D79_CATALOG_TRANSPORT_4B_WINDOW_2026-11-28.json':'d79-core-window','D80_SEMANTIC_SCOPE_4B_WINDOW_2026-12-01.json':'d80-core-window','D81_FRESH_QUERY_4B_DIAGNOSTIC_2026-12-01.json':'d81-fresh-query'};
   a.ok(Object.hasOwn(names,path.basename(target)),'Unreviewed proposal file');return{file:target,directory:path.join(root,'.build-check',names[path.basename(target)])};}
 const proposalAt=process.argv.indexOf('--proposal'),selected=selectProposal(proposalAt>=0?process.argv[proposalAt+1]:'QA/HANDOFF/D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json');
 const proposalFile=selected.file;
@@ -25,7 +25,7 @@ function footprint(directory){let bytes=0;for(const entry of fs.readdirSync(dire
 function bindings(){return{scope:proposal.scope,proposalSha256:hash(fs.readFileSync(proposalFile)),runnerSha256:hash(fs.readFileSync(__filename)),probeSha256:hash(fs.readFileSync(probeFile)),helperSha256:hash(fs.readFileSync(helperFile)),entrySha256:hash(fs.readFileSync(entryFile)),miniBase:proposal.mini_base};}
 function validateApproval(value){a.equal(value.approved,true,'Explicit repair-window approval missing');for(const[key,wanted]of Object.entries(bindings()))a.equal(value[key],wanted,'Repair-window binding changed: '+key);}
 function validateAttempt(state,source,now,codeHash=source){
-  a.ok(Array.isArray(state.attempts));a.ok(state.attempts.length<proposal.limits.max_attempts,'Three-attempt limit reached');
+  a.ok(Array.isArray(state.attempts));a.ok(state.attempts.length<proposal.limits.max_attempts,'Attempt limit reached');
   a.ok(!state.attempts.some(row=>row.accepted===true),'Successful window is complete');
   a.ok(now<state.deadline,'Repair window expired');a.ok(!state.attempts.some(row=>row.mini===source),'Same-source retry prohibited');
   a.ok(!state.attempts.some(row=>row.sourceHash===codeHash),'Unchanged model-code retry prohibited');

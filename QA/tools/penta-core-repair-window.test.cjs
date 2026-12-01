@@ -13,7 +13,7 @@ test('reviewed continuation has distinct state and cannot reuse an arbitrary win
 test('attempt limit, deadline and source/code retries are independently enforced',()=>{
   a.doesNotThrow(()=>validateAttempt({deadline:20,attempts:[]},'new',10,'code-new'));
   a.throws(()=>validateAttempt({deadline:10,attempts:[]},'new',10),/expired/);
-  a.throws(()=>validateAttempt({deadline:20,attempts:[{},{},{}]},'new',10),/Three-attempt/);
+  a.throws(()=>validateAttempt({deadline:20,attempts:[{},{},{}]},'new',10),/Attempt limit/);
   a.throws(()=>validateAttempt({deadline:20,attempts:[{accepted:true}]},'new',10),/Successful window/);
   a.throws(()=>validateAttempt({deadline:20,attempts:[{mini:'new'}]},'new',10),/Same-source/);
   a.throws(()=>validateAttempt({deadline:20,attempts:[{mini:'old',sourceHash:'same-code'}]},'new',10,'same-code'),/Unchanged model-code/);
@@ -45,4 +45,12 @@ test('semantic-scope continuation has fresh state and preserves the frozen cases
  const previous=selectProposal('QA/HANDOFF/D79_CATALOG_TRANSPORT_4B_WINDOW_2026-11-28.json'),next=selectProposal('QA/HANDOFF/D80_SEMANTIC_SCOPE_4B_WINDOW_2026-12-01.json');
  const old=JSON.parse(fs.readFileSync(previous.file)),current=JSON.parse(fs.readFileSync(next.file));a.notEqual(previous.directory,next.directory);
  a.deepEqual(current.cases,old.cases);a.deepEqual(current.limits,old.limits);a.deepEqual(current.model,old.model);a.equal(current.may_execute,false);
+});
+
+test('fresh-query diagnostic keeps model/safety profile and reduces execution to one unchanged-source attempt',()=>{
+ const a0=selectProposal('QA/HANDOFF/D80_SEMANTIC_SCOPE_4B_WINDOW_2026-12-01.json'),a1=selectProposal('QA/HANDOFF/D81_FRESH_QUERY_4B_DIAGNOSTIC_2026-12-01.json');
+ const old=JSON.parse(fs.readFileSync(a0.file)),next=JSON.parse(fs.readFileSync(a1.file));a.notEqual(a0.directory,a1.directory);a.deepEqual(next.model,old.model);
+ a.equal(next.limits.max_attempts,1);a.equal(next.limits.max_total_seconds,900);a.equal(next.cases.length,14);a.equal(new Set(next.cases.map(x=>x.id)).size,14);
+ for(const key of Object.keys(old.limits).filter(x=>!['max_attempts','max_total_seconds'].includes(x)))a.equal(next.limits[key],old.limits[key]);
+ a.equal(next.mini_base,'bd80090cb96c0a46d840b0881738f7321da44cc4');a.equal(next.may_execute,false);
 });
