@@ -1,5 +1,22 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D80 semantic-scope continuation prepared — 1 December 2026
+
+- [x] Fetched current feature tips: Academy 5f84994, Mini 5b16dd7; no tracked
+  changes or newer remote work to overwrite. Unrelated untracked work preserved.
+- [x] Mini 5a1b8dd adds permitted domain/field-role definitions and filter-field
+  names without prior values/labels. An unexplained foreign-directory search
+  clarifies; explicit domain switches and financial reference reads remain.
+- [x] 406 selected Linux model-free checks and 28 Academy guard cases pass.
+- [x] Docker started; no initial running containers. Cache reclaimed and ChatGPT
+  working sets trimmed without closing apps/documents; available RAM rose from
+  about 4.48 to 5.60 GiB, above the unchanged 5 GiB preload guard.
+- [ ] Fresh D80 bounded real-model window under standing local permission. Same
+  fourteen cases/expected values, existing weights/images, limits and first-failure
+  stop. No D79 state reuse, Azure, paid cloud, SQL, main or production promotion.
+- [ ] BUG-AI-0001 and original release gates remain OPEN. Stay Sol High.
+
+
 ## D79 final measured result — 28 November 2026
 
 - [x] Standing owner local testing/RAM cleanup/GitHub authorization recorded in

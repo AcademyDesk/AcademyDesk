@@ -40,3 +40,9 @@ test('new diagnostic transport binding uses a fresh window without changing sema
  const a0=JSON.parse(fs.readFileSync(old.file)),a1=JSON.parse(fs.readFileSync(next.file));
  a.notEqual(old.directory,next.directory);a.deepEqual(a1.cases,a0.cases);a.deepEqual(a1.model,a0.model);a.deepEqual(a1.limits,a0.limits);
 });
+
+test('semantic-scope continuation has fresh state and preserves the frozen cases and resource profile',()=>{
+ const previous=selectProposal('QA/HANDOFF/D79_CATALOG_TRANSPORT_4B_WINDOW_2026-11-28.json'),next=selectProposal('QA/HANDOFF/D80_SEMANTIC_SCOPE_4B_WINDOW_2026-12-01.json');
+ const old=JSON.parse(fs.readFileSync(previous.file)),current=JSON.parse(fs.readFileSync(next.file));a.notEqual(previous.directory,next.directory);
+ a.deepEqual(current.cases,old.cases);a.deepEqual(current.limits,old.limits);a.deepEqual(current.model,old.model);a.equal(current.may_execute,false);
+});
