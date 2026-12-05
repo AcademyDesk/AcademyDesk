@@ -218,7 +218,7 @@ internal static partial class SqlHarnessEntryPoint
         var teacherRead = await Turn(teacherAfterRevocation, 0, "Show teachers", "teacher");
         Check(teacherRead.Result?.Entity == "teacher" && teacherRead.Result.Records.Single().Balances is null, "Revoking Finance broke or polluted unrelated teacher reads.");
         var calendarSession=await Create();
-        planner.Plan=new(PentaQueryContract.Version,"search","session",new() { ["from"]="2026-11-24",["name"]="Synthetic Query",["teacher"]="Synthetic Query" },null);
+        planner.Plan=new(PentaQueryContract.Version,"search","session",new() { ["from"]="2026-11-24",["teacher"]="Synthetic Query" },null);
         PentaQueryTurnReceipt calendarReceipt;
         using (var response=await client.PostAsJsonAsync(Turns(calendarSession),new PentaTaskTurnInput(Guid.NewGuid(),0,"Show teacher Synthetic Query's classes on 2026-11-24"))) {
             RequireFinanceStatus(response,HttpStatusCode.Created,"calendar protected read");
@@ -236,6 +236,30 @@ internal static partial class SqlHarnessEntryPoint
         }
         var calendarOpen=await Turn(calendarSession,1,"Open result 1","session","open",1);
         Check(calendarOpen.Result?.Records.Single().Id==calendarId && calendarOpen.Context.Filters["from"]=="2026-11-24","Calendar ordinal lost current host IDs or pinned dates.");
+        var duplicateRoleSession=await Create();
+        planner.Plan=new(PentaQueryContract.Version,"search","session",new() { ["from"]="2026-11-24",["name"]="Synthetic Query",["teacher"]="Synthetic Query" },null);
+        PentaQueryTurnReceipt duplicateRoleReceipt;
+        using(var response=await client.PostAsJsonAsync(Turns(duplicateRoleSession),new PentaTaskTurnInput(Guid.NewGuid(),0,"Show Synthetic Query's classes on 2026-11-24"))) {
+            RequireFinanceStatus(response,HttpStatusCode.Created,"malformed duplicate-role receipt");
+            duplicateRoleReceipt=(await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>())!;
+            Check(duplicateRoleReceipt.Kind=="ERROR" && duplicateRoleReceipt.Result is null && duplicateRoleReceipt.Context.Filters.Count==0,
+                "One person's name silently became both teacher and batch in a protected read.");
+        }
+        calls=planner.Calls;
+        using(var response=await client.GetAsync(Turns(duplicateRoleSession)+$"/{duplicateRoleReceipt.RequestId:D}")) {
+            RequireFinanceStatus(response,HttpStatusCode.OK,"duplicate-role GET recovery");
+            var recovered=await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>();
+            Check(recovered?.Kind=="ERROR" && recovered.Result is null && planner.Calls==calls,
+                "Recovering a rejected role plan disclosed records or redispatched inference.");
+        }
+        var explicitRoleSession=await Create();
+        using(var response=await client.PostAsJsonAsync(Turns(explicitRoleSession),new PentaTaskTurnInput(Guid.NewGuid(),0,"Show classes for batch Synthetic Query with teacher Synthetic Query on 2026-11-24"))) {
+            RequireFinanceStatus(response,HttpStatusCode.Created,"explicit equal-label role read");
+            var result=await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>();
+            Check(result?.Kind=="RESULT" && result.Result?.Records.Single().Id==calendarId,
+                "Explicit equal-label teacher and batch roles were incorrectly rejected.");
+        }
+        Check(await Snapshot()==before,"Read-role validation changed domain or financial rows.");
         var calendarPage=await Create();
         planner.Plan=new(PentaQueryContract.Version,"search","session",new() { ["from"]="2026-11-25",["name"]="Synthetic Query" },null);
         using(var response=await client.PostAsJsonAsync(Turns(calendarPage),new PentaTaskTurnInput(Guid.NewGuid(),0,"Show classes on 2026-11-25"))) {
@@ -252,7 +276,7 @@ internal static partial class SqlHarnessEntryPoint
             Check((await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>())?.Kind=="ERROR","Unbounded calendar dates executed.");
         }
         var attendanceSession=await Create();
-        planner.Plan=new(PentaQueryContract.Version,"search","attendance",new() { ["from"]="2026-11-24",["name"]="Synthetic Query",["status"]="Absent",["teacher"]="Synthetic Query" },null);
+        planner.Plan=new(PentaQueryContract.Version,"search","attendance",new() { ["from"]="2026-11-24",["status"]="Absent",["teacher"]="Synthetic Query" },null);
         PentaQueryTurnReceipt storedMark;
         using(var response=await client.PostAsJsonAsync(Turns(attendanceSession),new PentaTaskTurnInput(Guid.NewGuid(),0,"Show student attendance for teacher Synthetic Query's classes on 2026-11-24"))){
             RequireFinanceStatus(response,HttpStatusCode.Created,"protected recorded attendance read");storedMark=(await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>())!;
