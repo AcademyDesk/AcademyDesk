@@ -25,6 +25,13 @@ cached model was used; no download, model replacement or Azure action occurred.
 
 ## Root causes verified in current source
 
+D82 actual run2e04d0b983cf4abdb285cb45de320b64: **6/7 PASS, 7 UNRUN**.
+Former teacher qualifier and batch qualifier pass. Dates-only case incorrectly
+selects teacher+batch roles; arguments contain correct dates only. Both model
+replies finish normally; required-role validation rejects the contradiction.
+Native protected query checks separately pass43/43 with a synthetic planner.
+Do not close this issue or promote the model/default. Report linked below.
+
 5 December D82 candidate: explicit calendar/attendance role selection now
 constrains field extraction and compiler validation; host independently denies
 unjustified newly duplicated role labels.445 selected Core /110 native query /

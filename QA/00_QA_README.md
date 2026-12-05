@@ -1,5 +1,13 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D82 actual acceptance — 5 December 2026
+
+**Native query 43/43 PASS; actual 4B Core 6/7 PASS, 7 UNRUN, NOT ACCEPTED.**
+Teacher/batch role refinements pass; dates-only scope over-selection is safely
+rejected. 445 selected Core /110 unit /30 runner /9 transport checks pass.
+All critical records remain OPEN. Native synthetic planner results are distinct
+from actual model results. [Evidence and CI](REPORTS/D82_ROLE_BINDING_2026-12-05.md).
+
 ## D82 role-bound query candidate — 5 December 2026
 
 445 selected Linux Core checks,110 host query tests,30 runner/release guards and

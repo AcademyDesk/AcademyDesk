@@ -1,5 +1,27 @@
 # Academy Desk handoff
 
+## D82 actual checkpoint — 5 December 2026
+
+- [x] Role-bound Core implementation and independent host duplicate-role denial.
+- [x] 445 selected Linux Core tests, 110 native query unit tests, 30 runner guards,
+  9 transport tests; current protected SQL/Identity/API query checks **43/43 PASS**.
+- [x] Actual 4B teacher-only and batch-only refinements pass, including the former
+  D81 failing case. Exact-source logs and owned cleanup retained.
+- [ ] D82 model replay **6/7 PASS, 7 UNRUN, NOT ACCEPTED**. Dates-only case selects
+  teacher+batch roles, then emits correct dates without names; strict validation
+  rejects the contradiction. Scope semantics remain unfinished.
+- [ ] Pending record disambiguation/clarification, protected combined real-model
+  outcomes, all-role task parity, latency, CI/device/staging/release gates.
+
+Mini implementation7c31b348 / native host058edb9. D82 report records exact hashes,
+CI links and failures. BUG-AI-0001 OPEN; default/tier pin not promoted. Dependency
+lock candidate passes isolated install, zero-vulnerability audit, typegen,
+TypeScript, lint (60 warnings/0 errors) and production build. Exact published-SHA
+CI is separate. See QA/REPORTS/D82_FRONTEND_DEPENDENCY_AUDIT_2026-12-05.md.
+Stay Sol High.
+[Results](QA/REPORTS/D82_ROLE_BINDING_2026-12-05.md) ·
+[Next task](QA/HANDOFF/D83_SEMANTIC_SCOPE_CONTINUATION_2026-12-05.md).
+
 ## D82 role-bound query candidate — 5 December 2026
 
 Mini implementation published as7c31b348bb4ba87bcd92ce856468a818180007a9 on

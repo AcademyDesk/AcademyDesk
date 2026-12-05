@@ -1,5 +1,21 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## Current measured outcome — 5 December 2026
+
+- [x] Role-field schema/compiler and independent backend safety checks implemented.
+- [x] 445 selected Core checks; 110 native unit, 30 runner, 9 transport checks.
+- [x] **43 protected SQL/Identity/API query checks PASS**; real model tested
+  separately, with former calendar teacher/batch cases now passing.
+- [x] Dependency lock remediation: isolated install, zero-vulnerability npm audit,
+  generated route types, TypeScript, lint and production build PASS.
+- [ ] Real 4B replay **6/7 PASS, 7 UNRUN**: dates-only scope over-selects identity
+  roles. Strict validation refused it. Core acceptance remains NOT ACCEPTED.
+- [ ] Role/record disambiguation and persistent clarification; combined live-model
+  host outcomes; all-portal task/compound execution parity; latency and release gates.
+
+No product readiness percentage is implied by these counts. Keep Sol High for
+semantic orchestration/security work. [Results](QA/REPORTS/D82_ROLE_BINDING_2026-12-05.md).
+
 ## D82 execution checkpoint — 5 December 2026
 
 - [x] Explicit calendar/attendance identity-role action selection and schema/
