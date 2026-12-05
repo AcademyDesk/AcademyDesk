@@ -1,5 +1,24 @@
 # Academy Desk handoff
 
+## D86–D88 measured checkpoint — 5 December 2026
+
+- [x] Actual cold payload/template isolation: original instructions fail; compact
+  control passes with identical user/context/schema/weights. No history needed
+  to reproduce. Controlled diagnostic only, not product/host acceptance.
+- [x] Compact generic contracts implemented;521 selected Core /24 runner guards /
+  5 isolation /12 transparent transport checks PASS.
+- [x] D87/D88 actual teacher and batch calendar refinements and natural dates pass;
+  previous invented-null/default problem does not recur in these tested cases.
+- [ ] D88 **7/8PASS,6UNRUN, NOT ACCEPTED**: empty filters omit Yesterday even
+  though rule, literal and from enum are supplied. Final guard correctly refuses.
+- [ ] Required-criterion generation schema, current-model protected host outcomes,
+  general clarification/record lookup, task parity, latency and release gates.
+
+Mini implementation534c2ba. Original critical records and BUG-AI-0001 OPEN;
+no model/default/tier/main/Azure promotion. Sol High.
+[Evidence](QA/REPORTS/D86_D87_MODEL_INTERFACE_2026-12-05.md) ·
+[Next](QA/HANDOFF/D89_REQUIRED_CRITERIA_2026-12-05.md).
+
 ## D85 actual checkpoint — 5 December 2026
 
 - [x] Every selected criterion now has field/value/request evidence; status

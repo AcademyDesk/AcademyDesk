@@ -1,5 +1,15 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D86–D88 actual checkpoint — 5 December 2026
+
+Controlled cold comparison proves an instruction/interface contribution on the
+reproduced calendar request; compact instructions preserve the correct filter
+with the same user/schema/weights. Product D88 **7/8PASS,6UNRUN**: teacher/batch
+refinements now pass, but Yesterday is still omitted and safely rejected.
+521 selected Core /24 runner /5 isolation /12 transport PASS. Required-criterion
+generation is next; not another wording-only retry. All release records OPEN.
+[Sources and retained failures](REPORTS/D86_D87_MODEL_INTERFACE_2026-12-05.md).
+
 ## D85 measured result — 5 December 2026
 
 507 selected Core /18 runner /12 final transport checks PASS. Every criterion

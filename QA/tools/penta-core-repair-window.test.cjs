@@ -1,5 +1,54 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const{bindings,validateApproval,validateAttempt,validationResult,selectProposal}=require('./penta-core-repair-window.cjs');
+const{bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket}=require('./penta-core-repair-window.cjs');
+test('relative-selector contract replay preserves frozen acceptance and cannot use an arbitrary diagnostic profile',()=>{
+ const old=selectProposal('QA/HANDOFF/D87_COMPACT_CONTRACT_4B_REGRESSION_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D88_SELECTOR_CONTRACT_4B_REGRESSION_2026-12-05.json');
+ const a0=JSON.parse(fs.readFileSync(old.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(old.directory,next.directory);for(const key of ['cases','model','limits','fields'])a.deepEqual(a1[key],a0[key]);
+ a.equal(a1.mini_base,'0063e70028ea10e40a3d33b81bc2f32041d71f39');a.equal(a1.may_execute,false);
+ a.throws(()=>validateIsolationPacket({diagnostic_only:true,isolation_profile:'arbitrary'}),/Unreviewed isolation profile/);
+});
+test('compact contract product replay keeps frozen fourteen cases and every prior limit',()=>{
+ const old=selectProposal('QA/HANDOFF/D85_COMPLETE_CRITERIA_4B_REGRESSION_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D87_COMPACT_CONTRACT_4B_REGRESSION_2026-12-05.json');
+ const a0=JSON.parse(fs.readFileSync(old.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(old.directory,next.directory);
+ for(const key of ['cases','model','limits','fields'])a.deepEqual(a1[key],a0[key]);
+ a.equal(a1.mini_base,'b2efa88ecb4dd3dfb49dedb26097a20f1f67d08c');a.equal(a1.may_execute,false);
+ a.equal(a1.diagnostic_only,undefined);
+});
+test('bad copied comparison hashes reject before loading; repaired control has distinct state',()=>{
+ const old=selectProposal('QA/HANDOFF/D86C_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D86C2_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json');
+ const a0=JSON.parse(fs.readFileSync(old.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(old.directory,next.directory);a.throws(()=>validateIsolationPacket(a0),/Malformed comparison hash/);validateIsolationPacket(a1);
+ for(const key of ['cases','model','limits','request','expected','max_model_calls'])a.deepEqual(a1[key],a0[key]);
+ a.equal(a1.comparison.schema_sha256,'58fc883c9d282df524cfdd9e5d5d5cfd83f02593ff7012c4abc14f2794fc867f');
+});
+test('compact cold control preserves actual failing user/schema and model/safety bounds',()=>{
+ const first=selectProposal('QA/HANDOFF/D86R2_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D86C_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json');
+ const a0=JSON.parse(fs.readFileSync(first.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(first.directory,next.directory);
+ for(const key of ['model','limits','expected','request','fixed_scope'])a.deepEqual(a1[key],a0[key]);
+ a.equal(a1.max_model_calls,1);a.deepEqual(a1.cases,[{id:'compact-cold',variant:'compact'}]);
+ a.equal(a1.comparison.request_sha256,'34931c412b29ac56a3a063a93d7917f74e6ed0768e33ba8689b49fcea434a0ea');
+});
+test('template-edge diagnostic repair cannot reuse consumed state or alter conditions and limits',()=>{
+ const first=selectProposal('QA/HANDOFF/D86_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D86R2_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json');
+ const a0=JSON.parse(fs.readFileSync(first.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(first.directory,next.directory);
+ for(const key of ['cases','model','limits','expected','request','max_model_calls','fixed_scope'])a.deepEqual(a1[key],a0[key]);
+});
+test('runtime isolation is a distinct diagnostic with unchanged safety and model bounds',()=>{
+ const previous=selectProposal('QA/HANDOFF/D85_COMPLETE_CRITERIA_4B_REGRESSION_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D86_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json');
+ const old=JSON.parse(fs.readFileSync(previous.file)),current=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(previous.directory,next.directory);a.deepEqual(current.model,old.model);a.deepEqual(current.limits,old.limits);
+ a.equal(current.diagnostic_only,true);a.equal(current.max_model_calls,3);a.equal(current.cases.length,3);
+ a.equal(current.may_execute,false);a.equal(current.mini_base,'b2efa88ecb4dd3dfb49dedb26097a20f1f67d08c');
+});
 test('complete predicate replay retains exact prior acceptance and uses fresh state',()=>{
  const previous=selectProposal('QA/HANDOFF/D84_EVIDENCE_PREDICATES_4B_REGRESSION_2026-12-05.json');
  const next=selectProposal('QA/HANDOFF/D85_COMPLETE_CRITERIA_4B_REGRESSION_2026-12-05.json');

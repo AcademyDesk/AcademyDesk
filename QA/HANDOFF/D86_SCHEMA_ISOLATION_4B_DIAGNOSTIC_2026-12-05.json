@@ -1,0 +1,285 @@
+{
+  "contract": "penta-core-repair-window.v1",
+  "status": "PREPARED_UNDER_STANDING_OWNER_LOCAL_AUTHORIZATION",
+  "may_execute": false,
+  "scope": "one-local-fourb-runtime-schema-isolation-single-attempt",
+  "academy_code_source": "731724612335f9ab09932f00602e2020a95e9e8d",
+  "model": {
+    "relative_path": "Qwen/Qwen3.5-4B/e87f176479d0855a907a41277aca2f8ee7a09523/Q4_K_M/Qwen3.5-4B-Q4_K_M.gguf",
+    "bytes": 2740937888,
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "image": "sha256:559ac229adefe0f7e2d4e32f5222f26927b6bb8ba44b9db08e2544afebf41984",
+    "core_image": "sha256:c7eb72ae4cc71208006b57e32122165f4f45b4e9c88d709b8ce05d28ceed6bdf",
+    "context_tokens": 8192,
+    "cpu_threads": 4,
+    "gpu_layers": 0,
+    "parallel_slots": 1,
+    "reasoning": "off",
+    "output_tokens_per_call": 768,
+    "output_token_budgets_by_stage": [
+      96,
+      768
+    ],
+    "permitted_scope_token_budgets": [
+      96,
+      192,
+      256
+    ],
+    "argument_output_tokens": 768
+  },
+  "limits": {
+    "max_automated_seconds": 900,
+    "max_total_seconds": 900,
+    "max_case_seconds": 125,
+    "minimum_free_bytes_before_loading": 5368709120,
+    "minimum_free_safety_bytes": 805306368,
+    "model_memory_bytes": 4294967296,
+    "core_memory_bytes": 268435456,
+    "owned_disk_bytes": 67108864,
+    "new_download_bytes": 0,
+    "automatic_retries": 0,
+    "stop_on_first_case_failure": true,
+    "max_attempts": 1,
+    "max_attempt_seconds": 900
+  },
+  "fields": {
+    "teacher": [
+      "name",
+      "subject",
+      "status"
+    ],
+    "student": [
+      "name",
+      "status"
+    ],
+    "batch": [
+      "name",
+      "status"
+    ],
+    "student-fees": [
+      "name",
+      "subject",
+      "balance_status"
+    ],
+    "session": [
+      "name",
+      "teacher",
+      "from",
+      "through",
+      "status"
+    ],
+    "attendance": [
+      "name",
+      "batch",
+      "teacher",
+      "from",
+      "through",
+      "status"
+    ]
+  },
+  "cases": [
+    {
+      "id": "full-cold",
+      "variant": "full"
+    },
+    {
+      "id": "compact-instructions",
+      "variant": "compact"
+    },
+    {
+      "id": "full-after-compact",
+      "variant": "full"
+    }
+  ],
+  "operations": [
+    "Diagnostic only: isolate arguments on the exposed D85 failing request; the scope is fixed deliberately, not model-classified. This is not a product replay or qualification.",
+    "Use actual current TaskInferenceProvider, reply/argument/compiler guards and exact schema. Full conditions preserve source messages; compact condition changes only the system instruction.",
+    "Capture exact private outgoing payload, linked response and runtime apply-template evidence. Same weights/images/context/budgets; at most three completions and one window. Stop at first failed condition.",
+    "Retain resource/lease/watchdog/owned-cleanup limits. No SQL, customer data, downloads, host ports, external inference, Azure, model/default/tier promotion or production activation."
+  ],
+  "qualification_limits": [
+    "No product qualification, 14-case pass, routing acceptance, host/SQL result or 90 percent outcome claim.",
+    "Identical full request hashes are required before attributing different full-condition outputs to serving state; minimal/full comparison varies instructions only.",
+    "Evidence may falsify a hypothesis without identifying one root cause; preserve failures/unrun cases and do not alter source during this window."
+  ],
+  "mini_base": "b2efa88ecb4dd3dfb49dedb26097a20f1f67d08c",
+  "allowed_source_files": [
+    "src/penta_mini/academy_query.py",
+    "src/penta_mini/academy_workspace_api.py",
+    "src/penta_mini/task_inference.py",
+    "src/penta_mini/task_reply.py",
+    "AGENTS.md"
+  ],
+  "previous_window": {
+    "status": "D85_PRODUCT_REPLAY_NOT_ACCEPTED",
+    "bestPassed": 4,
+    "bestExecuted": 5,
+    "remainingCasesUnrun": 9
+  },
+  "diagnostic_only": true,
+  "max_model_calls": 3,
+  "fixed_scope": "filter:session",
+  "request": {
+    "contract": "academy-query.v1",
+    "text": "Restrict that timetable to Arjun's lessons.",
+    "context": {
+      "entity": "session",
+      "filters": {
+        "from": "2026-12-01",
+        "through": "2026-12-07"
+      },
+      "result_labels": []
+    },
+    "tools": [
+      {
+        "key": "AcademyDesk.teacher.search",
+        "entity": "teacher",
+        "kind": "search",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "subject",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.teacher.open",
+        "entity": "teacher",
+        "kind": "open",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "subject",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.student.search",
+        "entity": "student",
+        "kind": "search",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.student.open",
+        "entity": "student",
+        "kind": "open",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.batch.search",
+        "entity": "batch",
+        "kind": "search",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.batch.open",
+        "entity": "batch",
+        "kind": "open",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.student-fees.search",
+        "entity": "student-fees",
+        "kind": "search",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "subject",
+          "balance_status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.student-fees.open",
+        "entity": "student-fees",
+        "kind": "open",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "subject",
+          "balance_status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.session.search",
+        "entity": "session",
+        "kind": "search",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "teacher",
+          "from",
+          "through",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.session.open",
+        "entity": "session",
+        "kind": "open",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "teacher",
+          "from",
+          "through",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.attendance.search",
+        "entity": "attendance",
+        "kind": "search",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "batch",
+          "teacher",
+          "from",
+          "through",
+          "status"
+        ]
+      },
+      {
+        "key": "AcademyDesk.attendance.open",
+        "entity": "attendance",
+        "kind": "open",
+        "readOnly": true,
+        "fields": [
+          "name",
+          "batch",
+          "teacher",
+          "from",
+          "through",
+          "status"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "contract": "academy-query.v1",
+    "kind": "search",
+    "entity": "session",
+    "filters": {
+      "from": "2026-12-01",
+      "through": "2026-12-07",
+      "teacher": "Arjun"
+    },
+    "position": null
+  }
+}

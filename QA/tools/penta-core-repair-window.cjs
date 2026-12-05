@@ -10,11 +10,18 @@ function selectProposal(file){const target=path.resolve(root,file);a.equal(path.
   names['D83_EXPLICIT_CRITERIA_4B_REGRESSION_2026-12-05.json']='d83-explicit-criteria-regression';
   names['D84_EVIDENCE_PREDICATES_4B_REGRESSION_2026-12-05.json']='d84-evidence-predicates-regression';
   names['D85_COMPLETE_CRITERIA_4B_REGRESSION_2026-12-05.json']='d85-complete-criteria-regression';
+  names['D86_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json']='d86-schema-isolation';
+  names['D86R2_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json']='d86r2-schema-isolation';
+  names['D86C_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json']='d86c-compact-control';
+  names['D86C2_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json']='d86c2-compact-control';
+  names['D87_COMPACT_CONTRACT_4B_REGRESSION_2026-12-05.json']='d87-compact-contract-regression';
+  names['D88_SELECTOR_CONTRACT_4B_REGRESSION_2026-12-05.json']='d88-selector-contract-regression';
   a.ok(Object.hasOwn(names,path.basename(target)),'Unreviewed proposal file');return{file:target,directory:path.join(root,'.build-check',names[path.basename(target)])};}
 const proposalAt=process.argv.indexOf('--proposal'),selected=selectProposal(proposalAt>=0?process.argv[proposalAt+1]:'QA/HANDOFF/D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json');
 const proposalFile=selected.file;
 const proposal=JSON.parse(fs.readFileSync(proposalFile));
-const probeFile=path.join(__dirname,'penta-connected-query-probe.py'),helperFile=path.join(__dirname,'penta-connected-query-evaluation.cjs');
+const isolation=['D86_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json','D86R2_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json','D86C_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json','D86C2_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json'].includes(path.basename(proposalFile));
+const probeFile=path.join(__dirname,isolation?'penta-schema-isolation-probe.py':'penta-connected-query-probe.py'),helperFile=path.join(__dirname,'penta-connected-query-evaluation.cjs');
 const entryFile=path.join(__dirname,'penta-core-diagnostic-entry.py');
 const{preserveContainerLogs}=require('./penta-connected-query-evaluation.cjs');
 const coordination='D:/AcademyDesk-codex-p0/.build-check';
@@ -43,8 +50,17 @@ function validationResult(manifest,source){
   a.ok(Number(attrs.tests)>=361,'Required selected model-free coverage missing');return Number(attrs.tests);
 }
 async function hashFile(file){const h=crypto.createHash('sha256');for await(const bytes of fs.createReadStream(file))h.update(bytes);return h.digest('hex');}
+function validateIsolationPacket(value){
+  a.equal(value.diagnostic_only,true);
+  a.ok([undefined,'full-compact-full','compact-cold'].includes(value.isolation_profile),'Unreviewed isolation profile');
+  const compact=value.isolation_profile==='compact-cold';
+  a.deepEqual(value.cases.map(row=>row.variant),compact?['compact']:['full','compact','full']);
+  a.equal(value.max_model_calls,compact?1:3);
+  if(value.comparison)for(const key of ['request_sha256','user_sha256','schema_sha256'])a.match(value.comparison[key],/^[0-9a-f]{64}$/,'Malformed comparison hash: '+key);
+}
 async function preflight(){
   a.equal(proposal.may_execute,false);a.equal(proposal.contract,'penta-core-repair-window.v1');
+  if(isolation)validateIsolationPacket(proposal);
   a.equal(git(root,['branch','--show-current']),'codex/penta-host-integration-20261030');
   a.equal(git(mini,['branch','--show-current']),'codex/academy-conversation-core-20261123');
   git(mini,['merge-base','--is-ancestor',proposal.mini_base,'HEAD']);
@@ -105,7 +121,8 @@ async function execute(context,approvalFile,validationFile){
     a.equal(ready,true,'Core/model readiness failed');
     const props=JSON.parse(docker(['exec',ids.core,'python','-c',"import urllib.request;print(urllib.request.urlopen('http://model:8080/props',timeout=3).read().decode())"]));a.equal(props.default_generation_settings?.n_ctx,8192);
     result.actualContext=8192;save();
-    ids.probe=docker([...flags('probe',proposal.limits.core_memory_bytes),'--mount','type=bind,source='+folder+',target=/qa,readonly','-e','PYTHONDONTWRITEBYTECODE=1',proposal.model.core_image,
+    const diagnosticMounts=isolation?['--mount','type=bind,source='+path.join(mini,'src')+',target=/source,readonly','-e','PYTHONPATH=/source']:[];
+    ids.probe=docker([...flags('probe',proposal.limits.core_memory_bytes),...diagnosticMounts,'--mount','type=bind,source='+folder+',target=/qa'+(isolation?'':',readonly'),'-e','PYTHONDONTWRITEBYTECODE=1',proposal.model.core_image,
       'python','-B','/qa/probe.py','--packet','/qa/packet.json','--base-url','http://core:8000']);save();owned(ids.probe);
     console.log(JSON.stringify({run,phase:'running',mini:context.source,folder,deadline:new Date(result.deadline).toISOString()}));
     const child=cp.spawn('docker',['start','--attach',ids.probe],{windowsHide:true,stdio:['ignore','pipe','pipe']});
@@ -141,4 +158,4 @@ if(require.main===module)(async()=>{
   const approvalAt=process.argv.indexOf('--approval'),validationAt=process.argv.indexOf('--validation');a.ok(approvalAt>=0&&validationAt>=0,'Approval and validation records required');
   await require('D:/AcademyDesk-codex-p0/QA/tools/local-validation-lease.cjs').withLease(coordination,'penta-core-repair',()=>execute(context,process.argv[approvalAt+1],process.argv[validationAt+1]));
 })().catch(error=>{console.error(error.message);process.exitCode=1;});
-module.exports={bindings,validateApproval,validateAttempt,validationResult,selectProposal};
+module.exports={bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket};

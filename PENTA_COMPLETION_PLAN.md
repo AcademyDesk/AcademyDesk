@@ -1,5 +1,22 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D88 current measured result — 5 December 2026
+
+- [x] Controlled cold model/payload/template comparison; compact output interface
+  addresses the tested invented calendar filters, with no model/weights change.
+- [x]521 selected Core /24 runner /5 isolation /12 transport checks PASS.
+- [x] Current source passes corrections, subject, student, balance reference,
+  teacher/batch calendar and natural date-range interpretation.
+- [ ]7/8PASS,6UNRUN: Yesterday omitted despite explicit rule/literal. Generation
+  schema permits empty filters; strict final validator rejects them. NOT ACCEPTED.
+- [ ] Typed required-criterion generation while retaining clarification/refusal,
+  named-date distinction and final source/permission checks; then actual-model
+  protected host/SQL/demo outcomes, general dialogue/record resolution, all-role
+  task/compound parity, latency and existing CI/device/staging/release gates.
+
+No product percentage, model/default/tier qualification or issue closure.
+Sol High. [Next](QA/HANDOFF/D89_REQUIRED_CRITERIA_2026-12-05.md).
+
 ## D85 measured checkpoint — 5 December 2026
 
 - [x] All selected criteria have field/value/source; defaults, explicit criteria

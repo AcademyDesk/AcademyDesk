@@ -25,6 +25,18 @@ cached model was used; no download, model replacement or Azure action occurred.
 
 ## Root causes verified in current source
 
+D86 cold controls: original system instruction produces invalid calendar extras;
+compact system returns exact teacher refinement, with identical actual user,
+schema, weights and zero cached tokens. Current input/history contamination is
+not necessary. Payload/template/hash evidence is retained privately.
+D88 implementation534c2ba actual18ceb0e14eaf4997a7b2a78d1db8a967:
+**7/8PASS,6UNRUN, NOT ACCEPTED**. Teacher/batch/natural-date cases pass; Yesterday
+still emits an empty list. Captured rule/literal/from enum are correct, but
+generation permits empty filters. Final source-fidelity refuses503. No repair,
+truncation or timeout.521 Core checks pass; all later cases remain UNRUN.
+Keep OPEN. Next required-criterion generation, then actual protected outcomes.
+See ../REPORTS/D86_D87_MODEL_INTERFACE_2026-12-05.md.
+
 D85 Mini a01e248, run ee51196cc29641469695ad2f9f78aa62: **4/5PASS,9UNRUN**.
 All predicates require current-request evidence;507 selected Core tests PASS.
 Calendar-person scope/teacher correct, but arguments append batch_name="null"
