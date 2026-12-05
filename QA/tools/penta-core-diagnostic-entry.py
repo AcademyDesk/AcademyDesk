@@ -76,6 +76,12 @@ class DiagnosticTransport(httpx.AsyncBaseTransport):
                     {f"{operation}:{entity}:" + "_".join(role for index, role in enumerate(roles) if mask & (1 << index))
                      for operation in ("list", "filter")
                      for entity, roles in (("session", ("batch", "teacher")), ("attendance", ("student", "batch", "teacher")))
+                     for mask in range(1, 1 << len(roles))} |
+                    {f"{operation}:{entity}:criteria" for operation in ("list", "filter")
+                     for entity in ("session", "attendance")} |
+                    {f"{operation}:{entity}:" + "_".join(role for index, role in enumerate(roles) if mask & (1 << index)) + "_only"
+                     for operation in ("list", "filter")
+                     for entity, roles in (("session", ("batch", "teacher")), ("attendance", ("student", "batch", "teacher")))
                      for mask in range(1, 1 << len(roles))}) for value in choices)
                 and len(choices) == len(set(choices)))
             permitted = {96, 192, 256} if properties == {"kind", "entity", "mode"} or action_scope else {768} if properties == {"kind", "entity", "mode", "filters", "remove", "position"} else set()

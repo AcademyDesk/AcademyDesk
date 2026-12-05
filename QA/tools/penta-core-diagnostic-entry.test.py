@@ -131,7 +131,7 @@ class RoleCatalogTests(unittest.TestCase):
     def test_reviewed_role_actions_forward_without_rewriting(self):
         async def run():
             with tempfile.TemporaryDirectory() as directory:
-                choices = ['list:session:batch_teacher', 'filter:session:teacher',
+                choices = ['list:session:criteria', 'list:session:batch_teacher_only', 'filter:session:teacher_only',
                            'filter:attendance:student_batch_teacher', 'clarify', 'unsupported']
                 body = payload()
                 body['response_format']['json_schema']['schema'] = {'type': 'object',

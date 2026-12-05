@@ -1,5 +1,21 @@
 # Academy Desk handoff
 
+## D83 scope and clarification candidate — 5 December 2026
+
+Mini fc50fdcef3053ebf74e371e2f3465dff00843fdf makes criteria-only calendar/
+attendance choices explicit, with complete role IDs and intent descriptions.
+Strict missing/off-role validation stays. 451 selected Core /121 backend query
+unit /31 runner /9 transport checks PASS. A fresh one-attempt D83 packet retains
+all fourteen frozen D82 cases and limits; actual inference is pending.
+
+Host-private encrypted clarification state retains a bounded unresolved goal and
+same-task criteria, without record IDs. Literal role answers resume it; new
+prompts, success, refusal and expiry clear it. Current authority checks remain
+before/after planning; memory cannot grant a tool. Public query/receipts unchanged,
+legacy state readable. Protected SQL acceptance is being run separately.
+BUG-AI-0001 remains OPEN; no model/default/tier/main/Azure promotion. Sol High.
+See QA/REPORTS/D83_SCOPE_CLARIFICATION_2026-12-05.md.
+
 ## D82 actual checkpoint — 5 December 2026
 
 - [x] Role-bound Core implementation and independent host duplicate-role denial.

@@ -18,10 +18,11 @@ internal static partial class SqlHarnessEntryPoint
         internal int Calls;
         internal int ExpectedTools = 10;
         internal PentaQueryPlan? Plan;
+        internal JsonElement LastRequest;
         internal TaskCompletionSource<bool>? Entered, Release;
         public Task<bool> ReadyAsync(CancellationToken token) => Task.FromResult(Plan is not null);
         public async Task<PentaQueryPlannerOutcome> PlanAsync(JsonElement request, CancellationToken token) {
-            Calls++; Entered?.TrySetResult(true);
+            Calls++; LastRequest=request.Clone(); Entered?.TrySetResult(true);
             if (Release is { } release) await release.Task.WaitAsync(token);
             PentaRequire(request.GetProperty("contract").GetString() == PentaQueryContract.Version &&
                 request.GetProperty("tools").GetArrayLength() == ExpectedTools, "Query host catalog was not supplied.");
@@ -160,6 +161,70 @@ internal static partial class SqlHarnessEntryPoint
         }
         var wrong = await Turn(session, 4, "I said teachers", "student");
         Check(wrong.Kind == "ERROR" && wrong.Result is null, "Wrong-domain model proposal became a successful student read.");
+        var clarificationSession=await Create();
+        planner.Plan=new(PentaQueryContract.Version,"clarify",null,[],null);
+        PentaQueryTurnReceipt clarificationReceipt;
+        using(var response=await client.PostAsJsonAsync(Turns(clarificationSession),new PentaTaskTurnInput(Guid.NewGuid(),0,"Find Synthetic Query"))) {
+            RequireFinanceStatus(response,HttpStatusCode.Created,"query clarification");
+            clarificationReceipt=(await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>())!;
+            Check(clarificationReceipt.Kind=="CLARIFICATION_REQUIRED" && clarificationReceipt.Result is null,
+                "Ambiguous lookup produced facts before the user clarified its role.");
+        }
+        calls=planner.Calls;
+        using(var response=await client.GetAsync(Turns(clarificationSession)+$"/{clarificationReceipt.RequestId:D}")) {
+            RequireFinanceStatus(response,HttpStatusCode.OK,"clarification receipt recovery");
+            Check((await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>())?.Kind=="CLARIFICATION_REQUIRED" && planner.Calls==calls,
+                "Clarification recovery invoked the model or lost its receipt.");
+        }
+        foreach(var bearer in new[] { otherActorToken,foreignToken,teacherToken }) {
+            visitor.DefaultRequestHeaders.Authorization=new("Bearer",bearer);
+            using var denied=await visitor.GetAsync(Turns(clarificationSession)+$"/{clarificationReceipt.RequestId:D}");
+            Check(denied.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound,
+                "Pending clarification leaked to another actor, tenant or role.");
+        }
+        var clarified=await Turn(clarificationSession,1,"teacher","teacher");
+        Check(clarified.Kind=="RESULT" && clarified.Result?.Records.Single().Id==teacherId && clarified.InputText=="teacher" &&
+            planner.LastRequest.GetProperty("text").GetString()!.Contains("Find Synthetic Query") &&
+            planner.LastRequest.GetProperty("context").GetProperty("result_labels").GetArrayLength()==0,
+            "The literal role answer lost the original name or reused stale record references.");
+        calls=planner.Calls;
+        using(var response=await client.GetAsync(Turns(clarificationSession)+$"/{clarified.RequestId:D}")) {
+            RequireFinanceStatus(response,HttpStatusCode.OK,"clarified result recovery");
+            Check((await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>())?.Result?.Records.Single().Id==teacherId && planner.Calls==calls,
+                "Clarified result recovery dispatched a second read plan.");
+        }
+        _=await Turn(clarificationSession,2,"Show students","student");
+        Check(planner.LastRequest.GetProperty("text").GetString()=="Show students","A completed pending goal contaminated a new task.");
+        planner.Plan=new(PentaQueryContract.Version,"clarify",null,[],null);
+        using(var response=await client.PostAsJsonAsync(Turns(clarificationSession),new PentaTaskTurnInput(Guid.NewGuid(),3,"Find another person"))) {
+            RequireFinanceStatus(response,HttpStatusCode.Created,"new pending clarification");
+        }
+        _=await Turn(clarificationSession,4,"Show batches","batch");
+        Check(planner.LastRequest.GetProperty("text").GetString()=="Show batches","A topic switch inherited an unresolved unrelated question.");
+        planner.Plan=new(PentaQueryContract.Version,"clarify",null,[],null);
+        using(var response=await client.PostAsJsonAsync(Turns(clarificationSession),new PentaTaskTurnInput(Guid.NewGuid(),5,"Find Synthetic Query"))) {
+            RequireFinanceStatus(response,HttpStatusCode.Created,"pending-goal revocation setup");
+            Check((await response.Content.ReadFromJsonAsync<PentaQueryTurnReceipt>())?.Kind=="CLARIFICATION_REQUIRED","Revocation fixture did not retain an unresolved goal.");
+        }
+        string protectedPending;
+        await using(var scope=factory.Services.CreateAsyncScope()) {
+            var db=scope.ServiceProvider.GetRequiredService<AcademyDeskDbContext>();
+            protectedPending=(await db.PentaMiniSessions.SingleAsync(x=>x.Id==clarificationSession.ConversationId)).ProtectedState;
+            var users=scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+            (await users.Users.SingleAsync(x=>x.Id==actorId)).IsActive=false;await users.SaveChangesAsync();
+        }
+        try {
+            calls=planner.Calls;
+            using var denied=await client.PostAsJsonAsync(Turns(clarificationSession),new PentaTaskTurnInput(Guid.NewGuid(),6,"teacher"));
+            RequireFinanceStatus(denied,HttpStatusCode.Forbidden,"revoked pending clarification");
+            Check(planner.Calls==calls,"An unresolved goal authorized a model call for a revoked actor.");
+            await using var scope=factory.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<AcademyDeskDbContext>();
+            var row=await db.PentaMiniSessions.SingleAsync(x=>x.Id==clarificationSession.ConversationId);
+            Check(row.Version==6 && row.PendingRequestId is null && row.ProtectedState==protectedPending,"Denied clarification changed protected conversation state.");
+        } finally {
+            await using var scope=factory.Services.CreateAsyncScope();var users=scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+            (await users.Users.SingleAsync(x=>x.Id==actorId)).IsActive=true;await users.SaveChangesAsync();
+        }
         var compound = await Turn(session, 5, "Create student and batch", "student");
         Check(compound.Kind == "ERROR" && compound.Result is null, "Unsupported compound write became a successful directory read.");
         planner.Plan = null;

@@ -61,3 +61,10 @@ test('role-bound replay has independent state with unchanged D81 cases and safet
  a.notEqual(old.directory,next.directory);a.deepEqual(a1.cases,a0.cases);a.deepEqual(a1.model,a0.model);a.deepEqual(a1.limits,a0.limits);
  a.equal(a1.mini_base,'42d26ae5a10c1930ae8f366b2337c86d97ae9f5d');a.equal(a1.may_execute,false);
 });
+
+test('explicit criteria replay preserves all frozen D82 cases and bounds with fresh state',()=>{
+ const old=selectProposal('QA/HANDOFF/D82_ROLE_BOUND_4B_REGRESSION_2026-12-05.json'),next=selectProposal('QA/HANDOFF/D83_EXPLICIT_CRITERIA_4B_REGRESSION_2026-12-05.json');
+ const a0=JSON.parse(fs.readFileSync(old.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(old.directory,next.directory);a.deepEqual(a1.cases,a0.cases);a.deepEqual(a1.model,a0.model);a.deepEqual(a1.limits,a0.limits);
+ a.equal(a1.may_execute,false);a.equal(a1.mini_base,'480255f7dd42c4f0f580922098d21fce6d6e9535');
+});

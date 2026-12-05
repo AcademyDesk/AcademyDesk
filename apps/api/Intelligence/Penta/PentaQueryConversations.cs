@@ -12,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AcademyDesk.Api.Intelligence.Penta;
 
-internal sealed record PentaQueryStoredState(string Protocol, long Version, long AuthorityVersion, PentaQueryContext Context);
+internal sealed record PentaQueryStoredState(string Protocol, long Version, long AuthorityVersion, PentaQueryContext Context,
+    PentaQueryPending? Pending = null);
 
 /// <summary>Existing protected conversation storage and Identity/SQL transaction
 /// pattern, with an independent protocol/purpose. The model only proposes a read;
@@ -108,7 +109,8 @@ public sealed class PentaQueryConversations(AcademyDeskDbContext db, IdentityDbC
             Audit(academy, authority.ActorId, conversation, input.RequestId, "Claimed");
             await db.SaveChangesAsync(token); await claim.CommitAsync(token);
         }
-        var request = PentaQueryContract.Request(input.Text.Trim(), state.Context, authority.Tools);
+        var planning = PentaQueryClarification.Resolve(input.Text.Trim(), state.Context, state.Pending, Now);
+        var request = PentaQueryContract.Request(planning.Text, planning.Context, authority.Tools);
         PentaQueryPlannerOutcome outcome;
         try { outcome = await planner.PlanAsync(request, token); }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or JsonException) { outcome = new(null, "Unavailable"); }
@@ -126,8 +128,11 @@ public sealed class PentaQueryConversations(AcademyDeskDbContext db, IdentityDbC
         if (owned is null || owned.ExpiresAtUtc <= Now || owned.PendingRequestId != input.RequestId || owned.Version != input.ExpectedVersion ||
             !await reader.CurrentAsync(academy, state.Context, token)) return new(409);
         var proposal = outcome.Plan;
-        if (!PentaQueryIntentGuard.Compatible(input.Text, proposal, state.Context)) proposal = null;
-        var decision = await reader.ExecuteAsync(academy, proposal, state.Context, current.Tools, token);
+        if (!PentaQueryIntentGuard.Compatible(planning.Text, proposal, planning.Context)) proposal = null;
+        var decision = await reader.ExecuteAsync(academy, proposal, planning.Context, current.Tools, token);
+        var pending = PentaQueryClarification.Retain(planning, state.Pending, proposal?.Kind, decision.Kind, Now, owned.ExpiresAtUtc);
+        if (pending is not null && decision.Kind == "CLARIFICATION_REQUIRED")
+            decision = decision with { Message = "Do you mean a teacher, student, batch or class? Tell me the role; I will keep your original question while you clarify." };
         var receiptValue = new PentaQueryTurnReceipt(conversation, input.RequestId, owned.Version + 1, decision.Kind,
             decision.Message, decision.Context, decision.Result, input.Text);
         var serialized = JsonSerializer.Serialize(receiptValue);
@@ -135,7 +140,7 @@ public sealed class PentaQueryConversations(AcademyDeskDbContext db, IdentityDbC
             throw new InvalidOperationException("Invalid query receipt.");
         var encrypted = Protector(academy, authority.ActorId, conversation).Protect(serialized);
         if (encrypted.Length > 60000) throw new InvalidOperationException("Protected query receipt bound exceeded.");
-        owned.ProtectedState = Protect(owned, new(PentaQueryContract.Version, owned.Version + 1, current.Version, decision.Context));
+        owned.ProtectedState = Protect(owned, new(PentaQueryContract.Version, owned.Version + 1, current.Version, decision.Context, pending));
         owned.Version++; owned.PendingRequestId = null;
         var turn = await db.PentaMiniTurns.SingleAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId && x.SessionId == conversation && x.RequestId == input.RequestId, token);
         turn.Status = decision.Kind; turn.ProtectedReceipt = encrypted;
@@ -186,7 +191,9 @@ public sealed class PentaQueryConversations(AcademyDeskDbContext db, IdentityDbC
     private PentaQueryStoredState ReadState(PentaMiniSession session)
     {
         var value = JsonSerializer.Deserialize<PentaQueryStoredState>(Protector(session.AcademyId, session.ActorUserId, session.Id).Unprotect(session.ProtectedState));
-        if (value is null || value.Protocol != PentaQueryContract.Version || value.Version != session.Version || value.AuthorityVersion < 1 || !PentaQueryContract.ValidContext(value.Context))
+        if (value is null || value.Protocol != PentaQueryContract.Version || value.Version != session.Version || value.AuthorityVersion < 1 ||
+            !PentaQueryContract.ValidContext(value.Context) || !PentaQueryClarification.Valid(value.Pending) ||
+            value.Pending is not null && value.Pending.ExpiresAtUtc > session.ExpiresAtUtc)
             throw new InvalidOperationException("Invalid protected query context.");
         return value;
     }
