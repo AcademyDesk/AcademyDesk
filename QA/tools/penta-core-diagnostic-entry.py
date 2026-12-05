@@ -14,9 +14,10 @@ MAX_CAPTURE = 64 * 1024
 
 
 class CapturedStream(httpx.AsyncByteStream):
-    def __init__(self, response, transport, directory, sequence, budget):
+    def __init__(self, response, transport, directory, sequence, budget, request_sha256):
         self.response, self.transport, self.directory = response, transport, directory
         self.sequence, self.budget = sequence, budget
+        self.request_sha256 = request_sha256
         self.parts, self.seen, self.complete, self.closed = [], 0, False, False
 
     async def __aiter__(self):
@@ -45,6 +46,7 @@ class CapturedStream(httpx.AsyncByteStream):
                 "status": self.response.status_code, "budget": self.budget,
                 "seen": self.seen, "retained": len(raw), "truncated": self.seen > len(raw),
                 "complete": self.complete, "sha256": hashlib.sha256(raw).hexdigest(),
+                "request_sha256": self.request_sha256,
             }), encoding="utf-8")
 
 
@@ -92,6 +94,19 @@ class DiagnosticTransport(httpx.AsyncBaseTransport):
             sequence = next(self.sequence)
             if sequence > 28:
                 raise ValueError("Diagnostic generation count exceeded")
+        request_sha256 = None
+        if sequence is not None:
+            # Evaluation-only, private, bounded exact-payload trace. Never change
+            # or replace a model request; bind its bytes to the captured reply.
+            raw = request.content
+            request_sha256 = hashlib.sha256(raw).hexdigest()
+            self.directory.mkdir(parents=True, exist_ok=True)
+            base = self.directory / f"request-{sequence:03d}"
+            base.with_suffix(".bin").write_bytes(raw[:MAX_CAPTURE])
+            base.with_suffix(".json").write_text(json.dumps({
+                "budget": budget, "seen": len(raw), "retained": min(len(raw), MAX_CAPTURE),
+                "truncated": len(raw) > MAX_CAPTURE, "sha256": request_sha256,
+            }), encoding="utf-8")
         transport = self.factory()
         try:
             response = await transport.handle_async_request(request)
@@ -99,7 +114,7 @@ class DiagnosticTransport(httpx.AsyncBaseTransport):
             await transport.aclose()
             raise
         stream = CapturedStream(response, transport, self.directory,
-                                sequence, budget)
+                                sequence, budget, request_sha256)
         return httpx.Response(response.status_code, headers=response.headers,
                               stream=stream, extensions=response.extensions)
 

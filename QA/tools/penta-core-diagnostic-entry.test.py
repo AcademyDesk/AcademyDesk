@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import hashlib
 import httpx
 
 spec = importlib.util.spec_from_file_location("entry", Path(__file__).with_name("penta-core-diagnostic-entry.py"))
@@ -29,9 +30,15 @@ class EntryTests(unittest.TestCase):
                     response = await client.post("http://model:8080/v1/chat/completions", json=payload())
                 self.assertEqual(response.content, b'{"synthetic":"UNCHANGED"}')
                 self.assertEqual(len(calls), 1)
+                request_bytes = Path(directory, 'request-001.bin').read_bytes()
+                self.assertEqual(request_bytes, calls[0].content)
+                request_meta = json.loads(Path(directory, 'request-001.json').read_text())
+                self.assertFalse(request_meta['truncated'])
+                self.assertEqual(request_meta['sha256'], hashlib.sha256(request_bytes).hexdigest())
                 self.assertEqual(Path(directory, 'completion-001.bin').read_bytes(), response.content)
                 meta = json.loads(Path(directory, 'completion-001.json').read_text())
                 self.assertTrue(meta['complete']); self.assertFalse(meta['truncated']); self.assertEqual(meta['budget'], 96)
+                self.assertEqual(meta['request_sha256'], request_meta['sha256'])
         asyncio.run(run())
 
     def test_profile_and_target_rejections_do_not_dispatch(self):
@@ -90,6 +97,22 @@ class EntryTests(unittest.TestCase):
                 self.assertTrue(json.loads(Path(directory, 'completion-001.json').read_text())['truncated'])
         asyncio.run(run())
 
+    def test_large_request_is_forwarded_unchanged_with_bounded_private_capture(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                body = payload(); body['messages'] = [{'role': 'user', 'content': 'x' * (entry.MAX_CAPTURE + 1024)}]
+                calls = []
+                def respond(request):
+                    calls.append(request.content); return httpx.Response(200, content=b'{}')
+                async with httpx.AsyncClient(transport=entry.DiagnosticTransport(directory, lambda: httpx.MockTransport(respond))) as client:
+                    await client.post('http://model:8080/v1/chat/completions', json=body)
+                self.assertEqual(json.loads(calls[0]), body)
+                self.assertEqual(Path(directory, 'request-001.bin').read_bytes(), calls[0][:entry.MAX_CAPTURE])
+                meta = json.loads(Path(directory, 'request-001.json').read_text())
+                self.assertTrue(meta['truncated']); self.assertEqual(meta['seen'], len(calls[0]))
+                self.assertEqual(meta['sha256'], hashlib.sha256(calls[0]).hexdigest())
+        asyncio.run(run())
+
     def test_new_closed_action_scope_is_forwarded_unchanged_with_existing_budget(self):
         async def run():
             with tempfile.TemporaryDirectory() as directory:
@@ -128,6 +151,28 @@ class EntryTests(unittest.TestCase):
 
 
 class RoleCatalogTests(unittest.TestCase):
+    def test_evidence_predicate_list_is_forwarded_without_repair_or_budget_change(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                body = payload(768)
+                predicate = {'type': 'object', 'properties': {'field': {'const': 'status', 'type': 'string'},
+                    'value': {'enum': ['Active', 'Inactive'], 'type': 'string'}, 'evidence': {'type': 'string'}},
+                    'required': ['field', 'value', 'evidence'], 'additionalProperties': False}
+                body['response_format']['json_schema']['schema'] = {'type': 'object', 'properties': {
+                    'kind': {'enum': ['search']}, 'entity': {'enum': ['teacher']}, 'mode': {'enum': ['replace']},
+                    'filters': {'type': 'array', 'items': {'oneOf': [predicate]}, 'maxItems': 6},
+                    'remove': {'type': 'array', 'maxItems': 0}, 'position': {'type': 'null'}},
+                    'required': ['kind', 'entity', 'mode', 'filters', 'remove', 'position'], 'additionalProperties': False}
+                reply = b'{"kind":"search","entity":"teacher","mode":"replace","filters":[{"field":"status","value":"Active","evidence":"active"}],"remove":[],"position":null}'
+                calls = []
+                def respond(request):
+                    calls.append(json.loads(request.content)); return httpx.Response(200, content=reply)
+                async with httpx.AsyncClient(transport=entry.DiagnosticTransport(directory, lambda: httpx.MockTransport(respond))) as client:
+                    response = await client.post('http://model:8080/v1/chat/completions', json=body)
+                self.assertEqual(calls, [body]); self.assertEqual(response.content, reply)
+                self.assertEqual(Path(directory, 'completion-001.bin').read_bytes(), reply)
+        asyncio.run(run())
+
     def test_nested_evidence_arguments_are_forwarded_without_changing_the_reply(self):
         async def run():
             with tempfile.TemporaryDirectory() as directory:

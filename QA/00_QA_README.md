@@ -1,5 +1,14 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D85 measured result — 5 December 2026
+
+507 selected Core /18 runner /12 final transport checks PASS. Every criterion
+requires current evidence; independent unrequested-status baseline reproduced
+and rejected by the new validator. Actual4B **4/5PASS,9UNRUN, NOT ACCEPTED**:
+calendar qualifier adds fabricated null placeholders/statuses; guard refuses.
+No current batch/absence acceptance claim. Runtime/schema isolation next;
+existing enterprise/critical gates OPEN. [Evidence](REPORTS/D85_COMPLETE_CRITERIA_2026-12-05.md).
+
 ## D84 current result — 5 December 2026
 
 476 selected Core,49 frontend query,32 runner/release,10 transport PASS.

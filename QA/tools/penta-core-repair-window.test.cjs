@@ -1,5 +1,13 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const{bindings,validateApproval,validateAttempt,validationResult,selectProposal}=require('./penta-core-repair-window.cjs');
+test('complete predicate replay retains exact prior acceptance and uses fresh state',()=>{
+ const previous=selectProposal('QA/HANDOFF/D84_EVIDENCE_PREDICATES_4B_REGRESSION_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D85_COMPLETE_CRITERIA_4B_REGRESSION_2026-12-05.json');
+ const old=JSON.parse(fs.readFileSync(previous.file)),current=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(previous.directory,next.directory);a.deepEqual(current.cases,old.cases);
+ a.deepEqual(current.model,old.model);a.deepEqual(current.limits,old.limits);a.equal(current.may_execute,false);
+ a.equal(current.mini_base,'d9c20f86a9b0a1d4605ef6152a1c6a09de40ee6e');
+});
 test('evidence-bound predicates retain frozen cases and limits with independent state',()=>{
  const previous=selectProposal('QA/HANDOFF/D83_EXPLICIT_CRITERIA_4B_REGRESSION_2026-12-05.json');
  const next=selectProposal('QA/HANDOFF/D84_EVIDENCE_PREDICATES_4B_REGRESSION_2026-12-05.json');

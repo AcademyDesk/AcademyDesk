@@ -1,5 +1,23 @@
 # Academy Desk handoff
 
+## D85 actual checkpoint — 5 December 2026
+
+- [x] Every selected criterion now has field/value/request evidence; status
+  defaults and omitted explicit status/date/named declarations guarded.
+- [x]507 selected Core /18 runner guards /12 final diagnostic transport PASS.
+- [x] Actual4B single attempt and owned cleanup completed; no service/data loss.
+- [ ] **4/5PASS,9UNRUN, NOT ACCEPTED**. Correct calendar-person scope/teacher,
+  then fabricated "null" batch/evidence and extra status entries. Guard refuses.
+- [ ] Actual prompt/schema/runtime isolation with new private request/hash trace,
+  general clarification, real-model protected outcomes, task parity and latency.
+
+Mini implementation a01e248; Academy application unchanged. CI at ca0df16 has
+ordinary verification PASS and paired Core credential FAIL. Mini a01e248 full
+CI13FAIL/2141PASS/63ERROR; all76 failed/error rows missing genuine input files.
+No main/Azure/model/default promotion; all critical records OPEN. Sol High.
+[Result](QA/REPORTS/D85_COMPLETE_CRITERIA_2026-12-05.md) ·
+[Next](QA/HANDOFF/D86_RUNTIME_SCHEMA_ISOLATION_2026-12-05.md).
+
 ## D84 actual checkpoint — 5 December 2026
 
 - [x] Atomic identity/value/current-request-evidence predicates replace the

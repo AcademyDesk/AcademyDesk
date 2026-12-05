@@ -1,5 +1,20 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D85 measured checkpoint — 5 December 2026
+
+- [x] All selected criteria have field/value/source; defaults, explicit criteria
+  omissions, duplicate fields and unsupported status conditions guarded.
+- [x]507 selected Core /18 runner /12 final transport tests PASS; bounded private
+  exact-request capture added for subsequent diagnostics, public plans unchanged.
+- [ ] Actual4B4/5PASS,9UNRUN. Teacher-calendar arguments append fabricated null
+  entries/statuses; validation blocks them. Model still NOT ACCEPTED.
+- [ ] Isolate exact rendered prompt/schema/runtime before another semantic fix;
+  then protected real-model outcomes, general clarification/record resolution,
+  all-role task/compound parity, latency/capacity and existing CI/device/staging/
+  release gates. No issue closure or90%/model qualification claim.
+
+Sol High. [Current evidence](QA/REPORTS/D85_COMPLETE_CRITERIA_2026-12-05.md).
+
 ## D84 measured checkpoint — 5 December 2026
 
 - [x] Evidence-bound identity fields, removals, role contradictions and explicit

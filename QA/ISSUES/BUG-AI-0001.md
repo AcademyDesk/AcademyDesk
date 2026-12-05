@@ -25,6 +25,17 @@ cached model was used; no download, model replacement or Azure action occurred.
 
 ## Root causes verified in current source
 
+D85 Mini a01e248, run ee51196cc29641469695ad2f9f78aa62: **4/5PASS,9UNRUN**.
+All predicates require current-request evidence;507 selected Core tests PASS.
+Calendar-person scope/teacher correct, but arguments append batch_name="null"
+and four statuses with invented "null" evidence. Strict arguments validation
+rejects503; complete normal replies, no observed retrieval/transport/truncation
+fault. Batch/absence and later cases UNRUN. Runtime source/metadata inspection
+confirms pinned Qwen3.5-4B and thinking-off configuration; exact prompt/native
+grammar interaction still needs isolation. Bounded private request tracing added
+after cleanup; no new inference or acceptance claimed. Keep OPEN.
+See ../REPORTS/D85_COMPLETE_CRITERIA_2026-12-05.md.
+
 D84 implementation8b21e90, actual run345bb940d7f048bca46f4df2e44af008:
 **5/6PASS,8UNRUN, NOT ACCEPTED**. Atomic name/value/evidence checks pass476
 selected Core tests. Correct batch scope/identity is accompanied by invented
