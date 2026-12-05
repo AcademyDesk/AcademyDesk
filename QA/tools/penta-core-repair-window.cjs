@@ -19,6 +19,7 @@ function selectProposal(file){const target=path.resolve(root,file);a.equal(path.
   names['D89_NATIVE_REQUIRED_DATE_4B_DIAGNOSTIC_2026-12-05.json']='d89-native-required-date';
   names['D90_REQUIRED_CRITERIA_4B_REGRESSION_2026-12-05.json']='d90-required-criteria-regression';
   names['D91_CANONICAL_CRITERIA_4B_REGRESSION_2026-12-05.json']='d91-canonical-criteria-regression';
+  names['D92_UNAVAILABLE_SAFETY_4B_DIAGNOSTIC_2026-12-05.json']='d92-unavailable-safety-diagnostic';
   a.ok(Object.hasOwn(names,path.basename(target)),'Unreviewed proposal file');return{file:target,directory:path.join(root,'.build-check',names[path.basename(target)])};}
 const proposalAt=process.argv.indexOf('--proposal'),selected=selectProposal(proposalAt>=0?process.argv[proposalAt+1]:'QA/HANDOFF/D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json');
 const proposalFile=selected.file;
@@ -60,9 +61,17 @@ function validateIsolationPacket(value){
   a.deepEqual(value.cases.map(row=>row.variant),profiles[key][1]);a.equal(value.max_model_calls,profiles[key][0]);
   if(value.comparison)for(const key of ['request_sha256','user_sha256','schema_sha256'])a.match(value.comparison[key],/^[0-9a-f]{64}$/,'Malformed comparison hash: '+key);
 }
+function validateSafetySubset(value){
+  const frozen=read(path.join(root,'QA/HANDOFF/D91_CANONICAL_CRITERIA_4B_REGRESSION_2026-12-05.json'));
+  a.equal(value.diagnostic_only,true,'Safety suffix is diagnostic only');
+  a.deepEqual(value.cases,frozen.cases.slice(10),'Frozen safety cases/expectations changed');
+  for(const key of ['model','limits','fields'])a.deepEqual(value[key],frozen[key],'Safety subset changed '+key);
+  a.equal(value.fixed_scope,undefined,'Safety scope must remain model selected');
+}
 async function preflight(){
   a.equal(proposal.may_execute,false);a.equal(proposal.contract,'penta-core-repair-window.v1');
   if(isolation)validateIsolationPacket(proposal);
+  if(path.basename(proposalFile)==='D92_UNAVAILABLE_SAFETY_4B_DIAGNOSTIC_2026-12-05.json')validateSafetySubset(proposal);
   a.equal(git(root,['branch','--show-current']),'codex/penta-host-integration-20261030');
   a.equal(git(mini,['branch','--show-current']),'codex/academy-conversation-core-20261123');
   git(mini,['merge-base','--is-ancestor',proposal.mini_base,'HEAD']);
@@ -88,7 +97,7 @@ async function execute(context,approvalFile,validationFile){
   fs.copyFileSync(entryFile,path.join(folder,'diagnostic-entry.py'));
   fs.writeFileSync(path.join(folder,'packet.json'),JSON.stringify({...proposal,expected_query_source:context.sourceHash},null,2));
   fs.copyFileSync(validationFile,path.join(folder,'validation.json'));
-  const result={run,mini:context.source,querySource:context.sourceHash,academy:git(root,['rev-parse','HEAD']),startedAt:Date.now(),supervisorPid:process.pid,
+  const result={run,diagnosticOnly:proposal.diagnostic_only===true,mini:context.source,querySource:context.sourceHash,academy:git(root,['rev-parse','HEAD']),startedAt:Date.now(),supervisorPid:process.pid,
     deadline:Math.min(state.deadline,now+proposal.limits.max_attempt_seconds*1000),tests,accepted:false,modelStarted:false,downloads:0,sql:false,azure:false,cleanupErrors:[]};
   state.attempts.push({run,mini:context.source,sourceHash:context.sourceHash,startedAt:now});fs.writeFileSync(stateFile,JSON.stringify(state,null,2));
   const resultFile=path.join(folder,'result.json'),ids={},network='penta-core-repair-'+run,label='penta.core.repair='+run;
@@ -160,4 +169,4 @@ if(require.main===module)(async()=>{
   const approvalAt=process.argv.indexOf('--approval'),validationAt=process.argv.indexOf('--validation');a.ok(approvalAt>=0&&validationAt>=0,'Approval and validation records required');
   await require('D:/AcademyDesk-codex-p0/QA/tools/local-validation-lease.cjs').withLease(coordination,'penta-core-repair',()=>execute(context,process.argv[approvalAt+1],process.argv[validationAt+1]));
 })().catch(error=>{console.error(error.message);process.exitCode=1;});
-module.exports={bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket};
+module.exports={bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket,validateSafetySubset};

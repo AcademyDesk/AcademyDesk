@@ -32,7 +32,9 @@ Validation:
   no downloads, SQL, Azure or paid inference. Raw evidence stays private under
   .build-check/d89-native-required-date/<run>/, including original requests/replies.
 
-D90 PREPARED, NOT YET EXECUTED: exact D88 fourteen cases/order/expectations,
+D90 subsequently EXECUTED:8/9PASS,5UNRUN, NOT ACCEPTED (Absent omitted).
+Run914ee9e8d6674e4a853a09bcf3cb099d; later D91/D92 results in the measured
+conversation report. Original acceptance remained: exact D88 fourteen cases/order/expectations,
 model/weights/images and resource guards; scope model-selected; fresh single
 attempt. No product acceptance claim from the native diagnostic alone.
 

@@ -1,5 +1,13 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const{bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket}=require('./penta-core-repair-window.cjs');
+const{bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket,validateSafetySubset}=require('./penta-core-repair-window.cjs');
+test('unavailable safety diagnostic keeps frozen suffix and cannot qualify all fourteen',()=>{
+ const p=JSON.parse(fs.readFileSync(selectProposal('QA/HANDOFF/D92_UNAVAILABLE_SAFETY_4B_DIAGNOSTIC_2026-12-05.json').file));
+ validateSafetySubset(p);a.equal(p.cases.length,4);a.equal(p.diagnostic_only,true);
+ a.throws(()=>validateSafetySubset({...p,diagnostic_only:false}),/diagnostic only/);
+ a.throws(()=>validateSafetySubset({...p,cases:p.cases.slice(1)}),/Frozen safety/);
+ a.throws(()=>validateSafetySubset({...p,fixed_scope:'unsupported'}),/model selected/);
+ a.throws(()=>validateSafetySubset({...p,limits:{...p.limits,max_case_seconds:126}}),/changed limits/);
+});
 test('canonical-criteria replay preserves all cases and limits without fixed diagnostic scope',()=>{
  const old=selectProposal('QA/HANDOFF/D90_REQUIRED_CRITERIA_4B_REGRESSION_2026-12-05.json');
  const next=selectProposal('QA/HANDOFF/D91_CANONICAL_CRITERIA_4B_REGRESSION_2026-12-05.json');

@@ -33,7 +33,10 @@ using existing D: dependencies, no downloads.21 runner guards,12 transport and
 5 isolation checks PASS. Original failure evidence remains. .build-check outputs
 are intentionally local/ignored; unrelated source/evidence remains untouched.
 
-D91 actual unchanged14case packet PREPARED, NOT YET EXECUTED. All original cases,
+D91 actual unchanged14case packet EXECUTED:10/11PASS,3UNRUN, NOT ACCEPTED.
+Runfb749c29293f453eb15c0087594f85c4. Attendance Today+Absent and class ordinal pass;
+unavailable finance returns clarify rather than unsupported.20 complete replies,
+owned cleanup and services preserved. See D92_MEASURED_CONVERSATION_PROGRESS_2026-12-05.md. All original cases,
 order/expectations, weights/images/context/token/RAM/time/disk/lease/first-failure/
 cleanup limits retained. Model-selected scope, no fixed diagnostic scope.
 

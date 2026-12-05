@@ -1,5 +1,23 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D92 measured checkpoint — 5 December 2026
+
+- [x] Required date/status criteria implemented and independently validated;
+  D91 actual first10 reads pass, including Yesterday, Today+Absent and class ordinal.
+- [x] Current528Core/43schema/22runner/12transport/5isolation PASS; private evidence
+  and original stopped containers/services preserved; no downloads/Azure/promotion.
+- [ ] D91 full10/11PASS,3UNRUN; D92 changed-source safety0/1PASS,3UNRUN, NOT ACCEPTED.
+  Unavailable finance still clarifies; no unauthorized tool/data read. Negative
+  vocabulary alone is insufficient. Do not combine historical sources into14/14.
+- [ ] Typed requested-family/availability boundary; then frozen safety/full14,
+  protected actual-model host/SQL/browser, broad task/compound parity, latency,
+  measured90% and existing CI/private/device/staging/restore/release acceptance.
+
+Mini code2a5c578/doc82acc51. All critical issues and BUG-AI-0001 OPEN;
+Mini/Plus/Pro unqualified, Ultra deferred. No main/Azure/default promotion.
+Sol High. [Evidence](../REPORTS/D92_MEASURED_CONVERSATION_PROGRESS_2026-12-05.md) ·
+[Next](../HANDOFF/D93_TYPED_SCOPE_BOUNDARY_2026-12-05.md).
+
 ## D91 current checkpoint — 5 December 2026
 
 - [x] Required dates now pass the actual model-selected pipeline, including Yesterday.
