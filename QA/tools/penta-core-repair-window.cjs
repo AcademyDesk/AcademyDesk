@@ -16,11 +16,13 @@ function selectProposal(file){const target=path.resolve(root,file);a.equal(path.
   names['D86C2_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json']='d86c2-compact-control';
   names['D87_COMPACT_CONTRACT_4B_REGRESSION_2026-12-05.json']='d87-compact-contract-regression';
   names['D88_SELECTOR_CONTRACT_4B_REGRESSION_2026-12-05.json']='d88-selector-contract-regression';
+  names['D89_NATIVE_REQUIRED_DATE_4B_DIAGNOSTIC_2026-12-05.json']='d89-native-required-date';
+  names['D90_REQUIRED_CRITERIA_4B_REGRESSION_2026-12-05.json']='d90-required-criteria-regression';
   a.ok(Object.hasOwn(names,path.basename(target)),'Unreviewed proposal file');return{file:target,directory:path.join(root,'.build-check',names[path.basename(target)])};}
 const proposalAt=process.argv.indexOf('--proposal'),selected=selectProposal(proposalAt>=0?process.argv[proposalAt+1]:'QA/HANDOFF/D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json');
 const proposalFile=selected.file;
 const proposal=JSON.parse(fs.readFileSync(proposalFile));
-const isolation=['D86_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json','D86R2_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json','D86C_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json','D86C2_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json'].includes(path.basename(proposalFile));
+const isolation=['D86_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json','D86R2_SCHEMA_ISOLATION_4B_DIAGNOSTIC_2026-12-05.json','D86C_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json','D86C2_COMPACT_CONTROL_4B_DIAGNOSTIC_2026-12-05.json','D89_NATIVE_REQUIRED_DATE_4B_DIAGNOSTIC_2026-12-05.json'].includes(path.basename(proposalFile));
 const probeFile=path.join(__dirname,isolation?'penta-schema-isolation-probe.py':'penta-connected-query-probe.py'),helperFile=path.join(__dirname,'penta-connected-query-evaluation.cjs');
 const entryFile=path.join(__dirname,'penta-core-diagnostic-entry.py');
 const{preserveContainerLogs}=require('./penta-connected-query-evaluation.cjs');
@@ -52,10 +54,9 @@ function validationResult(manifest,source){
 async function hashFile(file){const h=crypto.createHash('sha256');for await(const bytes of fs.createReadStream(file))h.update(bytes);return h.digest('hex');}
 function validateIsolationPacket(value){
   a.equal(value.diagnostic_only,true);
-  a.ok([undefined,'full-compact-full','compact-cold'].includes(value.isolation_profile),'Unreviewed isolation profile');
-  const compact=value.isolation_profile==='compact-cold';
-  a.deepEqual(value.cases.map(row=>row.variant),compact?['compact']:['full','compact','full']);
-  a.equal(value.max_model_calls,compact?1:3);
+  const profiles={'full-compact-full':[3,['full','compact','full']],'compact-cold':[1,['compact']],'full-cold':[1,['full']]};
+  const key=value.isolation_profile||'full-compact-full';a.ok(Object.hasOwn(profiles,key),'Unreviewed isolation profile');
+  a.deepEqual(value.cases.map(row=>row.variant),profiles[key][1]);a.equal(value.max_model_calls,profiles[key][0]);
   if(value.comparison)for(const key of ['request_sha256','user_sha256','schema_sha256'])a.match(value.comparison[key],/^[0-9a-f]{64}$/,'Malformed comparison hash: '+key);
 }
 async function preflight(){

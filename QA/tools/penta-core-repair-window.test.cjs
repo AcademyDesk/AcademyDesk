@@ -1,5 +1,21 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const{bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket}=require('./penta-core-repair-window.cjs');
+test('required-criteria product replay preserves all fourteen cases and safety limits',()=>{
+ const old=selectProposal('QA/HANDOFF/D88_SELECTOR_CONTRACT_4B_REGRESSION_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D90_REQUIRED_CRITERIA_4B_REGRESSION_2026-12-05.json');
+ const a0=JSON.parse(fs.readFileSync(old.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(old.directory,next.directory);for(const key of ['cases','model','limits','fields'])a.deepEqual(a1[key],a0[key]);
+ a.equal(a1.cases.length,14);a.equal(a1.diagnostic_only,undefined);a.equal(a1.fixed_scope,undefined);
+ a.equal(a1.mini_base,'13b50fbe892fd0069d7cab9f7d98cf80be69164b');a.equal(a1.may_execute,false);
+});
+test('native required-date diagnostic is separately bounded and cannot qualify the product',()=>{
+ const next=selectProposal('QA/HANDOFF/D89_NATIVE_REQUIRED_DATE_4B_DIAGNOSTIC_2026-12-05.json');
+ const value=JSON.parse(fs.readFileSync(next.file));validateIsolationPacket(value);
+ a.equal(value.max_model_calls,1);a.equal(value.diagnostic_only,true);a.equal(value.fixed_scope,'list:session');
+ a.equal(value.expected.filters.from,'Yesterday');a.deepEqual(value.cases,[{id:'required-date-native',variant:'full'}]);
+ const previous=JSON.parse(fs.readFileSync(selectProposal('QA/HANDOFF/D88_SELECTOR_CONTRACT_4B_REGRESSION_2026-12-05.json').file));
+ a.deepEqual(value.model,previous.model);a.deepEqual(value.limits,previous.limits);
+});
 test('relative-selector contract replay preserves frozen acceptance and cannot use an arbitrary diagnostic profile',()=>{
  const old=selectProposal('QA/HANDOFF/D87_COMPACT_CONTRACT_4B_REGRESSION_2026-12-05.json');
  const next=selectProposal('QA/HANDOFF/D88_SELECTOR_CONTRACT_4B_REGRESSION_2026-12-05.json');

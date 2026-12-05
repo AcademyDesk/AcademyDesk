@@ -167,7 +167,7 @@ if __name__ == '__main__':
         parser.error('Only the owned diagnostic network is permitted')
     packet_path = Path(args.packet)
     packet = json.loads(packet_path.read_text())
-    profiles = {'full-compact-full': (3, ['full', 'compact', 'full']), 'compact-cold': (1, ['compact'])}
+    profiles = {'full-compact-full': (3, ['full', 'compact', 'full']), 'compact-cold': (1, ['compact']), 'full-cold': (1, ['full'])}
     profile = profiles.get(packet.get('isolation_profile', 'full-compact-full'))
     if not profile or packet.get('diagnostic_only') is not True or (packet.get('max_model_calls'), [c['variant'] for c in packet['cases']]) != profile:
         raise SystemExit('Unreviewed diagnostic packet')
