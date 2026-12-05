@@ -1,5 +1,19 @@
 # Academy Desk handoff
 
+## D91 current checkpoint — 5 December 2026
+
+- [x] Required dates now pass the actual model-selected pipeline, including Yesterday.
+- [x] D90 measured8/9PASS,5UNRUN; attendance correctly selected but explicit Absent
+  omitted, strict guard503. Original failure/17completions and cleanup retained.
+- [x] Canonical required criteria implemented:521Core/43schema/21runner/12transport/
+  5isolation checks PASS. No routing, permission, public plan or output repair change.
+- [ ] D91 unchanged14case actual4B replay prepared; not yet an acceptance result.
+- [ ] Actual-model protected host outcomes, broader dialogue/all-role task/compound
+  parity, latency/measured90% and existing CI/private/device/staging/release gates.
+
+Mini implementation1763a21/handoff34977e6. Critical records OPEN; no model/default/
+tier/main/Azure promotion. Sol High. [Evidence](QA/REPORTS/D90_D91_CANONICAL_CRITERIA_2026-12-05.md).
+
 ## D86–D88 measured checkpoint — 5 December 2026
 
 - [x] Actual cold payload/template isolation: original instructions fail; compact

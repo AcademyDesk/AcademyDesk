@@ -18,6 +18,7 @@ function selectProposal(file){const target=path.resolve(root,file);a.equal(path.
   names['D88_SELECTOR_CONTRACT_4B_REGRESSION_2026-12-05.json']='d88-selector-contract-regression';
   names['D89_NATIVE_REQUIRED_DATE_4B_DIAGNOSTIC_2026-12-05.json']='d89-native-required-date';
   names['D90_REQUIRED_CRITERIA_4B_REGRESSION_2026-12-05.json']='d90-required-criteria-regression';
+  names['D91_CANONICAL_CRITERIA_4B_REGRESSION_2026-12-05.json']='d91-canonical-criteria-regression';
   a.ok(Object.hasOwn(names,path.basename(target)),'Unreviewed proposal file');return{file:target,directory:path.join(root,'.build-check',names[path.basename(target)])};}
 const proposalAt=process.argv.indexOf('--proposal'),selected=selectProposal(proposalAt>=0?process.argv[proposalAt+1]:'QA/HANDOFF/D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json');
 const proposalFile=selected.file;

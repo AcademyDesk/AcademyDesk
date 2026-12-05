@@ -1,5 +1,13 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const{bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket}=require('./penta-core-repair-window.cjs');
+test('canonical-criteria replay preserves all cases and limits without fixed diagnostic scope',()=>{
+ const old=selectProposal('QA/HANDOFF/D90_REQUIRED_CRITERIA_4B_REGRESSION_2026-12-05.json');
+ const next=selectProposal('QA/HANDOFF/D91_CANONICAL_CRITERIA_4B_REGRESSION_2026-12-05.json');
+ const a0=JSON.parse(fs.readFileSync(old.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ a.notEqual(old.directory,next.directory);for(const key of ['cases','model','limits','fields'])a.deepEqual(a1[key],a0[key]);
+ a.equal(a1.cases.length,14);a.equal(a1.diagnostic_only,undefined);a.equal(a1.fixed_scope,undefined);
+ a.equal(a1.mini_base,'a77e41b4d20bf67fc35ec484067603e0017d5e3e');a.equal(a1.may_execute,false);
+});
 test('required-criteria product replay preserves all fourteen cases and safety limits',()=>{
  const old=selectProposal('QA/HANDOFF/D88_SELECTOR_CONTRACT_4B_REGRESSION_2026-12-05.json');
  const next=selectProposal('QA/HANDOFF/D90_REQUIRED_CRITERIA_4B_REGRESSION_2026-12-05.json');
