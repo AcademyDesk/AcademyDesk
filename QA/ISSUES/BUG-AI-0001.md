@@ -25,6 +25,15 @@ cached model was used; no download, model replacement or Azure action occurred.
 
 ## Root causes verified in current source
 
+D84 implementation8b21e90, actual run345bb940d7f048bca46f4df2e44af008:
+**5/6PASS,8UNRUN, NOT ACCEPTED**. Atomic name/value/evidence checks pass476
+selected Core tests. Correct batch scope/identity is accompanied by invented
+teacher Academy Teacher and unrequested Scheduled. Evidence quote lacks that
+teacher, so arguments/schema_validation503 rejects; both model completions finish
+normally. Not a host retrieval/transport/truncation fault. Later absence/date/
+reference/refusal cases UNRUN. Keep OPEN; do not rewrite output or promote.
+See ../REPORTS/D84_EVIDENCE_PREDICATES_2026-12-05.md.
+
 D83 current source fc50fdc, actual run2e09f321fa714652843368df0e0ecdd9:
 **8/9PASS,5UNRUN, NOT ACCEPTED**. Dates-only now passes; "Show saved absences for
 today" wrongly selects a named-student scope, then emits only statusAbsent and

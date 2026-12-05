@@ -128,6 +128,30 @@ class EntryTests(unittest.TestCase):
 
 
 class RoleCatalogTests(unittest.TestCase):
+    def test_nested_evidence_arguments_are_forwarded_without_changing_the_reply(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                body = payload(768)
+                evidence = {'type': 'object', 'properties': {'value': {'type': 'string'},
+                    'evidence': {'type': 'string'}}, 'required': ['value', 'evidence'], 'additionalProperties': False}
+                body['response_format']['json_schema']['schema'] = {'type': 'object', 'properties': {
+                    'kind': {'enum': ['search']}, 'entity': {'enum': ['session']}, 'mode': {'enum': ['refine']},
+                    'filters': {'type': 'object', 'properties': {'teacher': evidence}, 'additionalProperties': False},
+                    'remove': {'type': 'array', 'items': {'type': 'object', 'properties': {
+                        'field': {'enum': ['batch_name']}, 'evidence': {'type': 'string'}},
+                        'required': ['field', 'evidence'], 'additionalProperties': False}},
+                    'position': {'type': 'null'}},
+                    'required': ['kind', 'entity', 'mode', 'filters', 'remove', 'position'], 'additionalProperties': False}
+                reply = b'{"kind":"search","entity":"session","mode":"refine","filters":{"teacher":{"value":"Morgan","evidence":"teacher Morgan"}},"remove":[],"position":null}'
+                calls = []
+                def respond(request):
+                    calls.append(json.loads(request.content)); return httpx.Response(200, content=reply)
+                async with httpx.AsyncClient(transport=entry.DiagnosticTransport(directory, lambda: httpx.MockTransport(respond))) as client:
+                    response = await client.post('http://model:8080/v1/chat/completions', json=body)
+                self.assertEqual(calls, [body]); self.assertEqual(response.content, reply)
+                self.assertEqual(Path(directory, 'completion-001.bin').read_bytes(), reply)
+        asyncio.run(run())
+
     def test_reviewed_role_actions_forward_without_rewriting(self):
         async def run():
             with tempfile.TemporaryDirectory() as directory:

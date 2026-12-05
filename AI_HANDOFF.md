@@ -1,5 +1,24 @@
 # Academy Desk handoff
 
+## D84 actual checkpoint — 5 December 2026
+
+- [x] Atomic identity/value/current-request-evidence predicates replace the
+  contradictory separate identity mask; explicit date fidelity preserved.
+- [x]476 selected Core,49 frontend query,32 runner/release and10 transport PASS.
+- [x] Actual cached local4B tested once; raw replies retained, owned cleanup PASS.
+- [ ] **5/6PASS,8UNRUN, NOT ACCEPTED**. Correct calendar/batch scope and batch
+  predicate, but invented teacher and unrequested Scheduled. Evidence guard
+  refuses; no transport/truncation fault, output rewrite or retry.
+- [ ] Generic criteria completeness/default suppression, general clarification/
+  record lookup, actual model+protected host/SQL/demo outcomes, all-portal tasks,
+  latency, private-source/private-input CI, device/staging/release gates.
+
+Mini implementation8b21e90; Academy application unchanged from f9c65c7. Ordinary
+Academy CI at f9c65c7 PASS, paired Core FAIL missing secure Actions credential.
+Mini exact-source full CI13FAIL/2110PASS/63ERROR on missing original/private inputs.
+No main/Azure/model/default/tier changes; BUG-AI-0001 and original critical records
+OPEN. Stay Sol High. [Evidence](QA/REPORTS/D84_EVIDENCE_PREDICATES_2026-12-05.md).
+
 ## D83 measured checkpoint — 5 December 2026
 
 - [x] Explicit criteria catalog and encrypted bounded role clarification implemented.

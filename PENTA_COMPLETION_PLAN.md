@@ -1,5 +1,21 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D84 measured checkpoint — 5 December 2026
+
+- [x] Evidence-bound identity fields, removals, role contradictions and explicit
+  date fidelity; selected model-free Core476, frontend49, runner/release32,
+  transport10 PASS. Host authority and financial work preserved.
+- [x] Actual local4B packet completed with owned cleanup and private raw evidence.
+- [ ]5/6PASS,8UNRUN, NOT ACCEPTED. Batch request adds an invented teacher and
+  status; evidence validator correctly rejects. Absence/date/position/refusal
+  cases are UNRUN on this source, not current passes.
+- [ ] Generic extra/missing criterion grounding, clarification/record resolution,
+  actual protected model+host outcomes, all-role task/compound parity and measured
+  eligible outcomes, latency, CI private access/inputs, devices/staging/release.
+
+No readiness percentage, model/default/tier promotion or issue closure. Sol High.
+[Detailed result](QA/REPORTS/D84_EVIDENCE_PREDICATES_2026-12-05.md).
+
 ## D83 current ledger — 5 December 2026
 
 - [x] Explicit criteria actions; bounded encrypted clarification, role answer

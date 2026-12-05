@@ -1,5 +1,14 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D84 current result — 5 December 2026
+
+476 selected Core,49 frontend query,32 runner/release,10 transport PASS.
+Atomic value/evidence validation rejects invented names. Actual4B **5/6PASS,
+8UNRUN, NOT ACCEPTED**: batch refinement adds a made-up teacher and Scheduled;
+strict evidence guard refuses it. Earlier absence/date passes cannot substitute
+for unrun current-source cases. All release records remain OPEN.
+[Source, exact CI and next steps](REPORTS/D84_EVIDENCE_PREDICATES_2026-12-05.md).
+
 ## D83 measured continuation — 5 December 2026
 
 2,816 combined API /451selected Core /55protected query SQL checks PASS.
