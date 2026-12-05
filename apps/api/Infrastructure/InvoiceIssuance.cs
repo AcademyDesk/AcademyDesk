@@ -41,8 +41,12 @@ internal static class InvoiceIssuance
 
     internal static Invoice Create(AcademyDeskDbContext db, Guid academy, InvoiceIssuancePlan plan, DateTime utcNow)
     {
-        var number = FormattableString.Invariant($"INV-{utcNow:yyyyMMddHHmmss}-{Random.Shared.Next(100, 999)}");
-        var invoice = new Invoice { AcademyId = academy, InvoiceNumber = number, StudentId = plan.StudentId,
+        // Use the identity that is persisted with this invoice, as for payout
+        // references. Distinct saved invoices cannot collide merely because
+        // requests arrive in the same second. Existing references stay intact.
+        var invoiceId = Guid.NewGuid();
+        var number = "INV-" + invoiceId.ToString("N");
+        var invoice = new Invoice { Id = invoiceId, AcademyId = academy, InvoiceNumber = number, StudentId = plan.StudentId,
             FeePlanId = plan.FeePlanId, TotalAmount = plan.Amount, Currency = plan.Currency, IssuedDate = plan.IssuedDate,
             DueDate = plan.DueDate };
         db.Invoices.Add(invoice);
