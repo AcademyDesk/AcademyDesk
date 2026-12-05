@@ -31,3 +31,8 @@ unchanged real SQL reconciliation and both collection-race modules, exact-SHA CI
 and existing finance/browser/release review. Keep this record OPEN until those
 required final verifications are accepted. Do not slow requests or weaken races
 to conceal collisions. Private evidence: .build-check/d83-invoice-reference.
+
+Current bounded verification:2,816/2,816API tests PASS; new same-clock test now
+passes exact readback. Reconciliation and normal/adjusted collection races PASS,
+both5/5 with201/400, two rows, expected totals1000/800 and no429. Source4e799125.
+Existing financial records, assertions and issue closure requirements are retained.

@@ -1,5 +1,15 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D83 measured continuation — 5 December 2026
+
+2,816 combined API /451selected Core /55protected query SQL checks PASS.
+Role clarification state is implemented and tested. Invoice reference collision
+is reproduced/repaired; reconciliation and both unchanged5/5races PASS.
+Actual4B **8/9PASS,5UNRUN, NOT ACCEPTED**: named-student filter inferred for a
+general absence query. Preserve that failure and all critical records OPEN.
+[AI](REPORTS/D83_SCOPE_CLARIFICATION_2026-12-05.md) ·
+[Finance](REPORTS/D83_INVOICE_REFERENCE_2026-12-05.md). Sol High.
+
 ## D82 actual acceptance — 5 December 2026
 
 **Native query 43/43 PASS; actual 4B Core 6/7 PASS, 7 UNRUN, NOT ACCEPTED.**

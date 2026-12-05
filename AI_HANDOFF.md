@@ -1,5 +1,28 @@
 # Academy Desk handoff
 
+## D83 measured checkpoint — 5 December 2026
+
+- [x] Explicit criteria catalog and encrypted bounded role clarification implemented.
+- [x] 451 selected Core,121 query unit,31 runner and9 transport checks PASS;
+  **55 protected SQL/Identity/API query checks PASS**.
+- [x] Invoice burst collision proven (600distinct/1,000), repaired through saved
+  identity references; **2,816 combined API tests PASS**.
+- [x] Reconciliation and both unchanged collection-race modules PASS,5/5each,
+  exactly201/400, two rows, expected totals and no429; owned cleanup passes.
+- [ ] Actual4B **8/9PASS,5UNRUN, NOT ACCEPTED**. Date-range/yesterday/teacher/batch
+  cases pass; general absences incorrectly selects a named-student role and omits
+  explicit Today. No output rewrite, consumed-packet retry or guard weakening.
+- [ ] Coherent value/evidence-bound predicates, general clarification/role
+  resolution, real-model protected host outcomes, all-portal task parity, latency,
+  exact-SHA CI/private-source/private-input/device/staging/release gates.
+
+Implementation Mini fc50fdc, host clarification28cef86, invoice repair4e79912.
+All unrelated work/evidence/models preserved. No main/Azure/default/tier changes;
+BUG-AI-0001 and original financial critical records OPEN. Stay Sol High.
+[AI results](QA/REPORTS/D83_SCOPE_CLARIFICATION_2026-12-05.md) ·
+[Invoice results](QA/REPORTS/D83_INVOICE_REFERENCE_2026-12-05.md) ·
+[Next](QA/HANDOFF/D84_COHERENT_PREDICATES_2026-12-05.md).
+
 ## D83 scope and clarification candidate — 5 December 2026
 
 Mini fc50fdcef3053ebf74e371e2f3465dff00843fdf makes criteria-only calendar/

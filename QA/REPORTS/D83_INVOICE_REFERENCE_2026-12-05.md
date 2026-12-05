@@ -28,3 +28,28 @@ SQL exception or label the entire hosted run passed after this local repair.
 
 [Issue](../ISSUES/BUG-DATA-INVOICE-REFERENCE-001.md). Main, Azure and production
 databases remain untouched. Original financial critical records stay OPEN.
+
+## Current native results
+
+Source4e79912586bbc3a0e53d691158e852f6509f326b, rebuilt harness SHA256
+ef91944a072ef279352020a789e7acbe7a4074ad4295e7d615ee59f7ba9b3c99:
+
+- Reconciliation PASS: original invoice1000/reconciled600/balance400, rejected
+  excess500 with unchanged SQL, plus exact settlement, voided exclusion, consumer
+  document/dashboard/reminder and one-cent/no-change cases.
+- CollectionRace **5/5 PASS**: each pair exactly201/400, existing rejection
+  message verified, collected1000, two payment rows, no429.
+- AdjustmentRace **5/5 PASS**: each pair exactly201/400, rejection verified,
+  collected800 after approved200 reduction, two rows, no429.
+
+Run IDs and owned resources are recorded in the private module logs. Every run
+applies86application/7Identity migrations and removes its database/login/container.
+Seven pre-existing stopped containers are preserved; no new container remains.
+The unchanged3GiB guard paused before the second module; the passed first module
+was retained and not repeated. The remaining two resumed only after memory
+reclamation, matching the same source and harness hash. No assertion, runner,
+request pacing or financial rule was weakened. Logs/TRX/manifests remain private.
+
+These are current native passes, not full finance/browser/device/hosted release
+closure. BUG-DATA-0001/0002 and the reference issue remain OPEN for their existing
+remaining gates. No production data or Azure action occurred.

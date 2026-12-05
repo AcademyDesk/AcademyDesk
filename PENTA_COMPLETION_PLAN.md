@@ -1,5 +1,22 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D83 current ledger — 5 December 2026
+
+- [x] Explicit criteria actions; bounded encrypted clarification, role answer
+  continuation, topic/success clearing, expiry, revocation and receipt recovery.
+- [x] 55native query SQL checks;451selected Core;121query unit;31runner;9transport.
+- [x] Invoice reference collision repaired with persisted identity;2,816combined
+  API tests, reconciliation and both5/5collection races PASS.
+- [ ] Actual4B8/9PASS,5UNRUN. General absence scope adds an unrequested student
+  name role; strict validation rejects it. Model qualification still OPEN.
+- [ ] Coherent typed predicate/value/source binding; general role/record lookup
+  and freeform clarification; current-model protected host/demo outcomes.
+- [ ] Existing all-portal conversational task/compound parity, measured eligible
+  outcome coverage, latency/capacity, CI/private inputs/device/staging/release.
+
+No full product readiness percentage or model/default promotion is implied.
+Stay Sol High. [Next](QA/HANDOFF/D84_COHERENT_PREDICATES_2026-12-05.md).
+
 ## Current measured outcome — 5 December 2026
 
 - [x] Role-field schema/compiler and independent backend safety checks implemented.

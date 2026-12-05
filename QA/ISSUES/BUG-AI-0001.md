@@ -25,6 +25,13 @@ cached model was used; no download, model replacement or Azure action occurred.
 
 ## Root causes verified in current source
 
+D83 current source fc50fdc, actual run2e09f321fa714652843368df0e0ecdd9:
+**8/9PASS,5UNRUN, NOT ACCEPTED**. Dates-only now passes; "Show saved absences for
+today" wrongly selects a named-student scope, then emits only statusAbsent and
+omits explicitToday. Strict role validation refuses it.55protected SQL query
+checks separately pass, including retained role clarification and revoked-user
+denial. Keep OPEN; see ../REPORTS/D83_SCOPE_CLARIFICATION_2026-12-05.md.
+
 D82 actual run2e04d0b983cf4abdb285cb45de320b64: **6/7 PASS, 7 UNRUN**.
 Former teacher qualifier and batch qualifier pass. Dates-only case incorrectly
 selects teacher+batch roles; arguments contain correct dates only. Both model
