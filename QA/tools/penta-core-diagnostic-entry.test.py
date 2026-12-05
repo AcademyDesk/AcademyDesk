@@ -127,4 +127,41 @@ class EntryTests(unittest.TestCase):
         asyncio.run(run())
 
 
+class RoleCatalogTests(unittest.TestCase):
+    def test_reviewed_role_actions_forward_without_rewriting(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                choices = ['list:session:batch_teacher', 'filter:session:teacher',
+                           'filter:attendance:student_batch_teacher', 'clarify', 'unsupported']
+                body = payload()
+                body['response_format']['json_schema']['schema'] = {'type': 'object',
+                    'properties': {'action': {'type': 'string', 'enum': choices}},
+                    'required': ['action'], 'additionalProperties': False}
+                calls = []
+                def respond(request):
+                    calls.append(json.loads(request.content))
+                    return httpx.Response(200, content=b'{"action":"filter:session:teacher"}')
+                async with httpx.AsyncClient(transport=entry.DiagnosticTransport(directory, lambda: httpx.MockTransport(respond))) as client:
+                    response = await client.post('http://model:8080/v1/chat/completions', json=body)
+                self.assertEqual(calls, [body])
+                self.assertEqual(response.content, b'{"action":"filter:session:teacher"}')
+        asyncio.run(run())
+
+    def test_arbitrary_role_or_open_role_is_not_a_generation_profile(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                def factory(): raise AssertionError('No dispatch')
+                async with httpx.AsyncClient(transport=entry.DiagnosticTransport(directory, factory)) as client:
+                    for action in ['list:session:student', 'filter:teacher:salary', 'position:session:teacher',
+                                   'list:attendance:teacher_student', 'filter:attendance:tenant']:
+                        body = payload()
+                        body['response_format']['json_schema']['schema'] = {'type': 'object',
+                            'properties': {'action': {'type': 'string', 'enum': [action, 'clarify']}},
+                            'required': ['action'], 'additionalProperties': False}
+                        with self.assertRaises(ValueError):
+                            await client.post('http://model:8080/v1/chat/completions', json=body)
+                self.assertEqual(list(Path(directory).iterdir()), [])
+        asyncio.run(run())
+
+
 if __name__ == '__main__': unittest.main()

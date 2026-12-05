@@ -1,5 +1,19 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D82 execution checkpoint — 5 December 2026
+
+- [x] Explicit calendar/attendance identity-role action selection and schema/
+  compiler enforcement; independent backend duplicate-role denial.
+- [x] 445 selected Core checks,110 native query tests,30 runner/release guards,
+  9 diagnostic transport checks. Frozen D81 cases retained unchanged.
+- [ ] Actual D82 model replay and protected current-model host/SQL/browser tests.
+- [ ] Authorized record disambiguation and persistent unresolved clarification.
+- [ ] Existing conversational write/compound task parity for all portal roles,
+  actual end-to-end outcome measurement, latency and CI/device/staging/release.
+
+Do not count model-free checks as delivered all-portal AI or90% outcomes. Remain
+Sol High. [Details](QA/REPORTS/D82_ROLE_BINDING_2026-12-05.md).
+
 ## D80/D81 actual checkpoint — 1 December 2026
 
 - [x] 425selected Linux model-free /29Academy guard checks PASS.

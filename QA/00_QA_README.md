@@ -1,5 +1,14 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D82 role-bound query candidate — 5 December 2026
+
+445 selected Linux Core checks,110 host query tests,30 runner/release guards and
+9 transport checks PASS. Explicit calendar/attendance identity-role masks and an
+independent host duplicate-role denial are implemented; public query.v1 unchanged.
+Real-model D82 evaluation is separate from these model-free results. Original
+D81 failure/UNRUN evidence remains. Issue/enterprise gates stay OPEN.
+[Source and remaining work](REPORTS/D82_ROLE_BINDING_2026-12-05.md). Sol High.
+
 ## D80/D81 actual checkpoint — 1 December 2026
 
 - [x] 425selected Linux model-free /29Academy guard checks PASS.

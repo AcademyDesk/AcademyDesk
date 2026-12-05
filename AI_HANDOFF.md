@@ -1,5 +1,27 @@
 # Academy Desk handoff
 
+## D82 role-bound query candidate — 5 December 2026
+
+Mini implementation published as7c31b348bb4ba87bcd92ce856468a818180007a9 on
+codex/academy-conversation-core-20261123. Calendar/attendance action scopes bind
+requested identity roles, narrow argument/removal schemas and enforce role masks
+even for grammar-ignoring providers. Existing public academy-query.v1 stays.
+Host independently denies newly duplicated identity labels without explicit role
+intent, while preserving explicit equal labels and unchanged current filters.
+
+- [x] 445 selected Linux Core checks,110 native host query tests,30 Academy runner/
+  release guards and9 transport checks PASS. Build included in host tests.
+- [x] Frozen D81 cases/expected values/limits preserved in a new single-attempt
+  D82 regression packet; transport accepts only reviewed semantic-role actions.
+- [ ] Actual D82 inference and protected combined-source SQL/browser outcomes.
+- [ ] Permitted record disambiguation, persistent unresolved name/goal and
+  remaining conversational execution/parity, latency and release gates.
+
+D81 historical4/5+9UNRUN stays; BUG-AI-0001 and original critical records OPEN.
+The host's private Core pin remains the previously measured bd80090 until the
+new source is evaluated; no production/tier/default promotion. Stay Sol High.
+See QA/REPORTS/D82_ROLE_BINDING_2026-12-05.md. No Azure/main/production changes.
+
 ## D80/D81 actual checkpoint — 1 December 2026
 
 Docker Desktop restored to its initial stopped state after empty-inventory/lease

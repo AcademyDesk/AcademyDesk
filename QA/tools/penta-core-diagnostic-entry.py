@@ -72,7 +72,11 @@ class DiagnosticTransport(httpx.AsyncBaseTransport):
                 and isinstance(choices, list) and 2 <= len(choices) <= 32
                 and all(isinstance(value, str) and value in ({"clarify", "unsupported"} |
                     {f"{operation}:{entity}" for operation in ("list", "filter", "current", "position")
-                     for entity in ("teacher", "student", "batch", "student-fees", "session", "attendance")}) for value in choices)
+                     for entity in ("teacher", "student", "batch", "student-fees", "session", "attendance")} |
+                    {f"{operation}:{entity}:" + "_".join(role for index, role in enumerate(roles) if mask & (1 << index))
+                     for operation in ("list", "filter")
+                     for entity, roles in (("session", ("batch", "teacher")), ("attendance", ("student", "batch", "teacher")))
+                     for mask in range(1, 1 << len(roles))}) for value in choices)
                 and len(choices) == len(set(choices)))
             permitted = {96, 192, 256} if properties == {"kind", "entity", "mode"} or action_scope else {768} if properties == {"kind", "entity", "mode", "filters", "remove", "position"} else set()
             if type(budget) is not int or budget not in permitted or payload.get("temperature") != 0 or payload.get("stream") is not False or schema.get("strict") is not True or schema.get("schema", {}).get("additionalProperties") is not False:

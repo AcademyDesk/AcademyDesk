@@ -25,6 +25,13 @@ cached model was used; no download, model replacement or Azure action occurred.
 
 ## Root causes verified in current source
 
+5 December D82 candidate: explicit calendar/attendance role selection now
+constrains field extraction and compiler validation; host independently denies
+unjustified newly duplicated role labels.445 selected Core /110 native query /
+30 runner guards /9 transport checks PASS. Actual D82 model and protected
+combined-source acceptance remain required. This issue stays OPEN. See
+../REPORTS/D82_ROLE_BINDING_2026-12-05.md. D81 history is not overwritten.
+
 1 December D81fresh diagnostic:4/5PASS,9UNRUN on unchanged bd80090 after
 D80all14PASS. Calendar role binding still over-infers an unrequested batch from
 a teacher qualifier. This is an arguments/intent defect; domain routing is

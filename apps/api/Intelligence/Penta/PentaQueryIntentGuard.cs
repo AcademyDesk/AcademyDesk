@@ -11,6 +11,7 @@ public static class PentaQueryIntentGuard
     {
         if (!PentaQueryContract.ValidPlan(plan)) return false;
         if (plan!.Kind is "clarify" or "unsupported") return true;
+        if (!DistinctRequestedRoles(text, plan, context)) return false;
         var mentioned = new[] { ("teacher", @"\b(?:teachers?|faculty|teaching staff)\b"),
             ("student", @"\b(?:students?|learners?|pupils?)\b"), ("batch", @"\b(?:batch|batches)\b"),
             ("session", @"\b(?:classes|class|sessions?|calendar|schedule)\b"),
@@ -41,5 +42,24 @@ public static class PentaQueryIntentGuard
         // successful read, even if a model returns a structurally valid plan.
         return !Regex.IsMatch(text, @"\b(?:create|delete|enroll|reschedule|payroll|salary|invoice|payments?|send|export|phone|email|address|password|compensation)\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Bound);
+    }
+
+    // Denial only: the model cannot assign a newly supplied name to multiple
+    // identities without explicit role intent. Keep legitimate retained filters
+    // and explicit equal-label teacher/batch/student requests. No lookup, ID
+    // inference, rewriting or silent filter removal occurs at this boundary.
+    private static bool DistinctRequestedRoles(string text, PentaQueryPlan plan, PentaQueryContext? context)
+    {
+        if (plan.Kind != "search" || plan.Entity is not ("session" or "attendance")) return true;
+        var roles = plan.Entity == "session"
+            ? new Dictionary<string, string> { ["name"] = @"\b(?:batch|batches|groups?)\b", ["teacher"] = @"\b(?:teachers?|faculty|instructors?)\b" }
+            : new Dictionary<string, string> { ["name"] = @"\b(?:students?|learners?|pupils?)\b", ["batch"] = @"\b(?:batch|batches|groups?)\b", ["teacher"] = @"\b(?:teachers?|faculty|instructors?)\b" };
+        var changed = plan.Filters.Where(pair => roles.ContainsKey(pair.Key) &&
+            !(context?.Entity == plan.Entity && context.Filters.TryGetValue(pair.Key, out var old) &&
+                string.Equals(old.Trim(), pair.Value.Trim(), StringComparison.OrdinalIgnoreCase)));
+        foreach (var duplicate in changed.GroupBy(pair => pair.Value.Trim(), StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+            if (!text.Contains(duplicate.Key, StringComparison.OrdinalIgnoreCase) || duplicate.Any(pair =>
+                !Regex.IsMatch(text, roles[pair.Key], RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Bound))) return false;
+        return true;
     }
 }
