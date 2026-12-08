@@ -233,4 +233,46 @@ class RoleCatalogTests(unittest.TestCase):
         asyncio.run(run())
 
 
+class TypedScopeTests(unittest.TestCase):
+    @staticmethod
+    def body():
+        body = payload(96)
+        body['response_format']['json_schema']['schema'] = {'type': 'object', 'properties': {
+            'requested_domain': {'type': ['string', 'null'], 'enum': ['attendance', 'batch', 'session', 'student', 'student-fees', 'teacher', None]},
+            'action': {'type': 'string', 'enum': ['list:teacher', 'clarify', 'unsupported']}},
+            'required': ['requested_domain', 'action'], 'additionalProperties': False}
+        return body
+
+    def test_typed_scope_forwarded_byte_equivalent_with_existing_budget(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                calls = []
+                raw = b'{"requested_domain":"student-fees","action":"clarify"}'
+                def respond(request):
+                    calls.append(json.loads(request.content)); return httpx.Response(200, content=raw)
+                async with httpx.AsyncClient(transport=entry.DiagnosticTransport(directory, lambda: httpx.MockTransport(respond))) as client:
+                    response = await client.post('http://model:8080/v1/chat/completions', json=self.body())
+                self.assertEqual(calls, [self.body()]); self.assertEqual(response.content, raw)
+                self.assertEqual(Path(directory, 'completion-001.bin').read_bytes(), raw)
+        asyncio.run(run())
+
+    def test_malformed_typed_scope_or_new_capability_never_dispatches(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                def factory(): raise AssertionError('Must not dispatch')
+                async with httpx.AsyncClient(transport=entry.DiagnosticTransport(directory, factory)) as client:
+                    for mutation in ('domain', 'enum', 'required', 'extra', 'budget', 'action'):
+                        body = self.body(); shape = body['response_format']['json_schema']['schema']
+                        if mutation == 'domain': shape['properties']['requested_domain']['type'] = 'object'
+                        elif mutation == 'enum': shape['properties']['requested_domain']['enum'].append('payroll')
+                        elif mutation == 'required': shape['required'] = ['action']
+                        elif mutation == 'extra': shape['properties']['tenant'] = {'type': 'string'}
+                        elif mutation == 'budget': body['max_tokens'] = 768
+                        else: shape['properties']['action']['enum'].append('execute:sql')
+                        with self.assertRaises(ValueError):
+                            await client.post('http://model:8080/v1/chat/completions', json=body)
+                self.assertEqual(list(Path(directory).iterdir()), [])
+        asyncio.run(run())
+
+
 if __name__ == '__main__': unittest.main()

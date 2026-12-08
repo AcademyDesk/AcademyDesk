@@ -1,5 +1,23 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D94 accepted Core read/safety packet — 8 December 2026
+
+- [x] Typed requested domain separated from permitted actions; contradictions and
+  unavailable families deny before arguments. Core current-read refusal aligned
+  with existing host policy. Public query.v1/host authority unchanged.
+- [x] Full unchanged14/14PASS,0UNRUN on Mini544032f; safety4/4PASS.22/3actual
+  calls respectively. Refusals are not implemented mutation/compound outcomes.
+- [x]571Linux/205portable (43schema included)/24runner/14transport/5isolation PASS.
+  Failures retained; cleanup/services preserved; no downloads/Azure/promotion.
+- [ ] Real model+protected host/Identity/SQL/browser, operational execution (9draft
+  descriptors:8protected adapters,1draft-only batch), all roles/16outcome families,
+  grounded PENTA5, performance/visuals and existing CI/device/staging/release gates.
+
+The90% target is not demonstrated. Mini/Plus/Pro unqualified; Ultra deferred.
+All original critical acceptance chains and BUG-AI-0001 stay open. Sol High.
+[Evidence](../REPORTS/D94_READ_ACCEPTANCE_AND_90_PERCENT_GAPS_2026-12-08.md) ·
+[Next](../HANDOFF/D96_PROTECTED_OUTCOMES_2026-12-08.md).
+
 ## D92 measured checkpoint — 5 December 2026
 
 - [x] Required date/status criteria implemented and independently validated;
@@ -34,7 +52,7 @@ tier/main/Azure promotion. Sol High. [Evidence](../REPORTS/D90_D91_CANONICAL_CRI
 
 | Field | Value |
 | --- | --- |
-| Status | OPEN — typed query wiring/SQL/browser checks pass; real-model semantic acceptance pending |
+| Status | OPEN — Core read/safety14/14 passes; current-model protected host/browser and broader conversational acceptance pending |
 | Priority | P1 / blocker for AI-first product acceptance |
 | Source | 29f908a494f2c0919cd1b5a29175c72735eee895 |
 | Confirmation | Owner screenshot plus real cached Mini / Identity / SQL |

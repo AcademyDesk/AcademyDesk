@@ -69,8 +69,13 @@ class DiagnosticTransport(httpx.AsyncBaseTransport):
             shape = schema.get("schema", {})
             action = shape.get("properties", {}).get("action", {})
             choices = action.get("enum", [])
-            action_scope = (properties == {"action"} and shape.get("type") == "object"
-                and shape.get("required") == ["action"] and action.get("type") == "string"
+            domain = shape.get("properties", {}).get("requested_domain", {})
+            typed_domain = (properties == {"requested_domain", "action"}
+                and set(domain) == {"type", "enum"} and domain.get("type") == ["string", "null"]
+                and domain.get("enum") == ["attendance", "batch", "session", "student", "student-fees", "teacher", None])
+            action_scope = ((properties == {"action"} or typed_domain) and shape.get("type") == "object"
+                and shape.get("required") == (["requested_domain", "action"] if typed_domain else ["action"])
+                and action.get("type") == "string"
                 and isinstance(choices, list) and 2 <= len(choices) <= 32
                 and all(isinstance(value, str) and value in ({"clarify", "unsupported"} |
                     {f"{operation}:{entity}" for operation in ("list", "filter", "current", "position")

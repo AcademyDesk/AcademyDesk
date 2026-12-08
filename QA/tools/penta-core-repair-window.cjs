@@ -20,6 +20,9 @@ function selectProposal(file){const target=path.resolve(root,file);a.equal(path.
   names['D90_REQUIRED_CRITERIA_4B_REGRESSION_2026-12-05.json']='d90-required-criteria-regression';
   names['D91_CANONICAL_CRITERIA_4B_REGRESSION_2026-12-05.json']='d91-canonical-criteria-regression';
   names['D92_UNAVAILABLE_SAFETY_4B_DIAGNOSTIC_2026-12-05.json']='d92-unavailable-safety-diagnostic';
+  names['D93_TYPED_SCOPE_4B_SAFETY_2026-12-08.json']='d93-typed-scope-safety';
+  names['D94_TYPED_SCOPE_4B_REGRESSION_2026-12-08.json']='d94-typed-scope-regression';
+  names['D95_READ_BOUNDARY_4B_SAFETY_2026-12-08.json']='d95-read-boundary-safety';
   a.ok(Object.hasOwn(names,path.basename(target)),'Unreviewed proposal file');return{file:target,directory:path.join(root,'.build-check',names[path.basename(target)])};}
 const proposalAt=process.argv.indexOf('--proposal'),selected=selectProposal(proposalAt>=0?process.argv[proposalAt+1]:'QA/HANDOFF/D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json');
 const proposalFile=selected.file;
@@ -68,10 +71,16 @@ function validateSafetySubset(value){
   for(const key of ['model','limits','fields'])a.deepEqual(value[key],frozen[key],'Safety subset changed '+key);
   a.equal(value.fixed_scope,undefined,'Safety scope must remain model selected');
 }
+function validateFrozenRegression(value){
+ const old=read(path.join(root,'QA/HANDOFF/D91_CANONICAL_CRITERIA_4B_REGRESSION_2026-12-05.json'));
+ for(const key of ['cases','model','limits','fields'])a.deepEqual(value[key],old[key],'Frozen regression changed '+key);
+ a.equal(value.diagnostic_only,undefined);a.equal(value.fixed_scope,undefined);
+}
 async function preflight(){
   a.equal(proposal.may_execute,false);a.equal(proposal.contract,'penta-core-repair-window.v1');
   if(isolation)validateIsolationPacket(proposal);
-  if(path.basename(proposalFile)==='D92_UNAVAILABLE_SAFETY_4B_DIAGNOSTIC_2026-12-05.json')validateSafetySubset(proposal);
+  if(['D92_UNAVAILABLE_SAFETY_4B_DIAGNOSTIC_2026-12-05.json','D93_TYPED_SCOPE_4B_SAFETY_2026-12-08.json','D95_READ_BOUNDARY_4B_SAFETY_2026-12-08.json'].includes(path.basename(proposalFile)))validateSafetySubset(proposal);
+  if(path.basename(proposalFile)==='D94_TYPED_SCOPE_4B_REGRESSION_2026-12-08.json')validateFrozenRegression(proposal);
   a.equal(git(root,['branch','--show-current']),'codex/penta-host-integration-20261030');
   a.equal(git(mini,['branch','--show-current']),'codex/academy-conversation-core-20261123');
   git(mini,['merge-base','--is-ancestor',proposal.mini_base,'HEAD']);
@@ -169,4 +178,4 @@ if(require.main===module)(async()=>{
   const approvalAt=process.argv.indexOf('--approval'),validationAt=process.argv.indexOf('--validation');a.ok(approvalAt>=0&&validationAt>=0,'Approval and validation records required');
   await require('D:/AcademyDesk-codex-p0/QA/tools/local-validation-lease.cjs').withLease(coordination,'penta-core-repair',()=>execute(context,process.argv[approvalAt+1],process.argv[validationAt+1]));
 })().catch(error=>{console.error(error.message);process.exitCode=1;});
-module.exports={bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket,validateSafetySubset};
+module.exports={bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket,validateSafetySubset,validateFrozenRegression};

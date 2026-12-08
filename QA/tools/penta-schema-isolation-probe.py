@@ -108,7 +108,7 @@ async def run(packet, folder, report):
                 if budget == 96:
                     if packet['fixed_scope'] not in schema['properties']['action']['enum']:
                         raise ValueError('Fixed diagnostic scope is not permitted')
-                    return {'action': packet['fixed_scope']}
+                    return {'requested_domain': packet['fixed_scope'].split(':')[1], 'action': packet['fixed_scope']}
                 if budget != 768:
                     raise ValueError('Argument budget changed')
                 sent = variant_messages(messages, case['variant'])

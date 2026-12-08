@@ -1,5 +1,19 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const{bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket,validateSafetySubset}=require('./penta-core-repair-window.cjs');
+const{bindings,validateApproval,validateAttempt,validationResult,selectProposal,validateIsolationPacket,validateSafetySubset,validateFrozenRegression}=require('./penta-core-repair-window.cjs');
+test('host-aligned read-boundary diagnostic keeps all four frozen safety cases and fresh state',()=>{
+ const first=selectProposal('QA/HANDOFF/D93_TYPED_SCOPE_4B_SAFETY_2026-12-08.json');
+ const next=selectProposal('QA/HANDOFF/D95_READ_BOUNDARY_4B_SAFETY_2026-12-08.json');
+ const a0=JSON.parse(fs.readFileSync(first.file)),a1=JSON.parse(fs.readFileSync(next.file));
+ validateSafetySubset(a1);a.notEqual(first.directory,next.directory);for(const key of ['cases','model','limits','fields'])a.deepEqual(a1[key],a0[key]);
+});
+test('typed-scope suffix/full replay preserve frozen cases, independent states and every limit',()=>{
+ const safety=selectProposal('QA/HANDOFF/D93_TYPED_SCOPE_4B_SAFETY_2026-12-08.json');
+ const full=selectProposal('QA/HANDOFF/D94_TYPED_SCOPE_4B_REGRESSION_2026-12-08.json');
+ const p=JSON.parse(fs.readFileSync(safety.file)),q=JSON.parse(fs.readFileSync(full.file));
+ validateSafetySubset(p);validateFrozenRegression(q);a.equal(p.cases.length,4);a.equal(q.cases.length,14);a.notEqual(safety.directory,full.directory);
+ a.throws(()=>validateFrozenRegression({...q,cases:q.cases.slice(1)}),/Frozen regression changed cases/);
+ a.throws(()=>validateFrozenRegression({...q,model:{...q.model,gpu_layers:1}}),/changed model/);
+});
 test('unavailable safety diagnostic keeps frozen suffix and cannot qualify all fourteen',()=>{
  const p=JSON.parse(fs.readFileSync(selectProposal('QA/HANDOFF/D92_UNAVAILABLE_SAFETY_4B_DIAGNOSTIC_2026-12-05.json').file));
  validateSafetySubset(p);a.equal(p.cases.length,4);a.equal(p.diagnostic_only,true);
