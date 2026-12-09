@@ -1,5 +1,27 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D106 real model + protected SQL read acceptance — 9 December 2026
+
+- [x] Current Mini d5f3e90 on cached native75 4B:14/14PASS,22actual completions.
+- [x] Actual production planner -> protected HTTP/Identity -> disposable SQL:
+  26/26PASS,13actual model completions; teacher/student/batch/calendar/attendance,
+  exact3currency balances,encrypted source-audited receipts,GET-only recovery,
+  role/tenant/actor denial,real Core outage and optional-null Manual save.
+- [x]571selected Linux/218portable/51model-free runner+release guard checks PASS;
+  scoped C# build clean; all owned resources cleaned,original services preserved.
+- [x] Two argument evidence defects fixed: invented quote wrapping and canonical
+  date text used in place of original words. Final validators/authority unchanged.
+- [ ] Operational chat execution (9descriptors still disabled),positive all-role/
+  16family parity,grounded PENTA5/Brain,unseen outcomes,performance/browser/device,
+  combined revocation/audit rollback,CI/private inputs and staging/release gates.
+
+90% remains unproven; all six original critical chains/BUG-AI-0001 OPEN. Mini/Plus/
+Pro unqualified; Ultra deferred. No main/Azure/downloads/default promotion.
+Local compiled API includes one preserved untracked passive DTO file: see report
+for source-bound artifact details and release-reproducibility limitation.
+[Next: Sol High](../HANDOFF/D107_OPERATIONAL_CONVERSATION_2026-12-09.md). [Evidence](../REPORTS/D96_D106_PROTECTED_4B_INTEGRATION_2026-12-09.md).
+
+
 ## D94 accepted Core read/safety packet — 8 December 2026
 
 - [x] Typed requested domain separated from permitted actions; contradictions and

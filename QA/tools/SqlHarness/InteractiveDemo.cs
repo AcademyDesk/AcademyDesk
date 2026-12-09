@@ -29,6 +29,19 @@ internal static partial class SqlHarnessEntryPoint
             "MakeupSchedulingEnabled", "TeacherAttendanceEnabled", "PortalReadsEnabled", "PlatformReadsEnabled" };
         var settings = flags.ToDictionary(flag => "Penta:" + flag, _ => (string?)"true");
         settings["Penta:Mini:BaseUrl"] = Environment.GetEnvironmentVariable("QA_DEMO_MINI_URL") ?? "http://127.0.0.1:8000/";
+        var queryMode = Environment.GetEnvironmentVariable("QA_DEMO_QUERIES") == "1";
+        var seconds = 12 * 60 * 60;
+        if (queryMode)
+        {
+            if (!Uri.TryCreate(Environment.GetEnvironmentVariable("QA_DEMO_QUERY_URL"), UriKind.Absolute, out var url) ||
+                url.Scheme != "http" || url.Host != "127.0.0.1" || url.AbsolutePath != "/" ||
+                url.UserInfo != "" || url.Query != "" || url.Fragment != "" ||
+                !int.TryParse(Environment.GetEnvironmentVariable("QA_DEMO_QUERY_SECONDS"), out seconds) || seconds is < 60 or > 900)
+                throw new InvalidOperationException("A bounded loopback query fixture is required.");
+            settings["Penta:Queries:Enabled"] = "true";
+            settings["Penta:Queries:BaseUrl"] = url.AbsoluteUri;
+            settings["Penta:Mini:Enabled"] = "false";
+        }
         settings["Cors:AllowedOrigins:0"] = origin;
         using var factory = new QaApiFactory(manifest, settings);
         using var client = factory.CreateClient(new() { AllowAutoRedirect = false, HandleCookies = false });
@@ -41,7 +54,7 @@ internal static partial class SqlHarnessEntryPoint
         RecordRuntimeEndpoints(factory, manifest);
         var academy = new Academy { Name = "Lotus Learning Academy — Demo", LegalName = "Synthetic demonstration only",
             SubscriptionPlan = "Professional", SubscriptionStatus = "Active", StudentLimit = 750, StaffLimit = 120,
-            EnabledModulesJson = JsonSerializer.Serialize(SubscriptionPlanCatalog.ModulesFor("Professional")) };
+            EnabledModulesJson = JsonSerializer.Serialize(SubscriptionPlanCatalog.ModulesFor("Professional")), TimeZone = "Asia/Kolkata" };
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var branches = new[] { "Central Campus", "Lakeside Studio" }.Select(name => new Branch {
             AcademyId = academy.Id, Name = name, City = "Bengaluru", State = "Karnataka" }).ToArray();
@@ -68,11 +81,28 @@ internal static partial class SqlHarnessEntryPoint
         var sessions = batches.Select((batch, i) => new ClassSession { AcademyId = academy.Id, BatchId = batch.Id,
             TeacherId = teachers[i].Id, BranchId = batch.BranchId, StartUtc = DateTime.UtcNow.Date.AddDays(1).AddHours(10 + i),
             EndUtc = DateTime.UtcNow.Date.AddDays(1).AddHours(11 + i), RoomName = batch.RoomName }).ToArray();
+        var foreignAcademy = new Academy { Name = "Separate synthetic tenant" };
+        if (queryMode)
+        {
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(academy.TimeZone);
+            var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date.AddHours(8);
+            sessions[3].StartUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), zone);
+            sessions[3].EndUtc = sessions[3].StartUtc.AddHours(1);
+        }
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AcademyDeskDbContext>();
             db.Add(academy); db.AddRange(branches); db.AddRange(teachers); db.AddRange(courses); db.AddRange(batches);
             db.AddRange(learners); db.Add(guardian); db.AddRange(sessions);
+            if (queryMode)
+            {
+                db.Add(foreignAcademy);
+                db.Add(new Teacher { AcademyId = foreignAcademy.Id, FirstName = "Nisha", LastName = "Iyer", Specialties = "Mathematics" });
+                db.Add(new Invoice { AcademyId = academy.Id, StudentId = learners[11].Id, InvoiceNumber = "MODEL-USD", TotalAmount = 0.01m, Currency = "USD" });
+                db.Add(new Invoice { AcademyId = academy.Id, StudentId = learners[11].Id, InvoiceNumber = "MODEL-EUR", TotalAmount = 90071992547409.91m, Currency = "EUR" });
+                db.Add(new AttendanceRecord { AcademyId = academy.Id, ClassSessionId = sessions[3].Id,
+                    StudentId = learners[11].Id, Status = "Absent", MarkedAtUtc = DateTime.UtcNow });
+            }
             db.Add(new StudentGuardian { AcademyId = academy.Id, StudentId = learners[0].Id, GuardianId = guardian.Id,
                 Relationship = "Parent", IsPrimary = true, CanAccessPortal = true, AccessGrantedAtUtc = DateTime.UtcNow });
             foreach (var (learner, i) in learners.Select((learner, i) => (learner, i)))
@@ -132,9 +162,12 @@ internal static partial class SqlHarnessEntryPoint
         var stop = Path.Combine(manifest.Root, "stop-interactive-demo");
         File.WriteAllText(Path.Combine(manifest.Root, "demo-ready.json"), JsonSerializer.Serialize(new { run = manifest.RunId, academyId = academy.Id,
             origin, api = $"http://127.0.0.1:{apiPort}", learners = learners.Length, teachers = teachers.Length, batches = batches.Length, stop,
-            expiresAtUtc = DateTime.UtcNow.AddHours(12), synthetic = true }));
+            expiresAtUtc = DateTime.UtcNow.AddSeconds(seconds), synthetic = true, queryMode,
+            foreignAcademyId = queryMode ? (Guid?)foreignAcademy.Id : null,
+            learnerId = learners[11].Id, teacherIds = teachers.Select(x => x.Id).ToArray(),
+            batchIds = batches.Select(x => x.Id).ToArray(), classId = sessions[3].Id }));
         Console.WriteLine($"INTERACTIVE DEMO READY run={manifest.RunId:N} learners=12 teachers=4 batches=4 origin={origin}");
-        var deadline = DateTime.UtcNow.AddHours(12);
+        var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (!File.Exists(stop) && DateTime.UtcNow < deadline) await Task.Delay(1000);
         await bridge.StopAsync();
     }

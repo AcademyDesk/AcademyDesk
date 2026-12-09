@@ -83,9 +83,14 @@ try {
     if ($Module -eq 'CommunicationRoundtrip') { $qaSwitch = '--audit-communication-roundtrip' }
     $env:QA_SQL_SA_PASSWORD = 'Qa!a9' + [Guid]::NewGuid().ToString('N')
     $env:MSSQL_SA_PASSWORD = $env:QA_SQL_SA_PASSWORD
+    $qaParentLabels = @()
+    if ($env:QA_DEMO_QUERIES -eq '1') {
+        if ($Module -ne 'PentaFoundation' -or $env:QA_PENTA_MODEL_PARENT_RUN -notmatch '^[0-9a-f]{32}$') { throw 'Invalid model fixture parent.' }
+        $qaParentLabels = @('--label', "academydesk.qa.parent=$env:QA_PENTA_MODEL_PARENT_RUN")
+    }
     if ($env:QA_CLOUD_FINANCE_RECONCILIATION -eq '1') {
         $qaMemoryMb = if ($Module -in @('ManualControls','MusicProgress','PaymentRecoveryBrowser','FinanceRecoveryBrowser','AcademicAcceptance','CloudReturns','TeacherAvailability','CurrencySupport','PlatformBilling','ReportingBrowser','LegacyCurrencyWrites','PayrollAcceptanceBrowser','ExpenseBranchAcceptance','ExpenseRecoveryBrowser')) { 1024 } else { 1536 }
-        $qaId = docker run -d --pull=never --memory 2g --cpus 2 --name $qaContainer --hostname $qaContainer --label "academydesk.qa.run=$qaRun" -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e "MSSQL_MEMORY_LIMIT_MB=$qaMemoryMb" -e MSSQL_SA_PASSWORD -p $qaSqlPublish mcr.microsoft.com/mssql/server:2022-latest
+        $qaId = docker run -d @qaParentLabels --pull=never --memory 2g --cpus 2 --name $qaContainer --hostname $qaContainer --label "academydesk.qa.run=$qaRun" -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e "MSSQL_MEMORY_LIMIT_MB=$qaMemoryMb" -e MSSQL_SA_PASSWORD -p $qaSqlPublish mcr.microsoft.com/mssql/server:2022-latest
     } else {
     $qaId = docker run -d --name $qaContainer --hostname $qaContainer --label "academydesk.qa.run=$qaRun" -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD -p $qaSqlPublish mcr.microsoft.com/mssql/server:2022-latest
     }

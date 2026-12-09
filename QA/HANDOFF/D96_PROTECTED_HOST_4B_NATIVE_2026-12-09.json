@@ -1,0 +1,197 @@
+{
+  "contract": "penta-core-repair-window.v1",
+  "status": "PREPARED_UNDER_STANDING_OWNER_LOCAL_AUTHORIZATION",
+  "may_execute": false,
+  "scope": "one-local-real-model-protected-host-sql-native",
+  "academy_code_source": "acc7bc5718532b55fe189d8a8649cef686310cd3",
+  "model": {
+    "relative_path": "Qwen/Qwen3.5-4B/e87f176479d0855a907a41277aca2f8ee7a09523/Q4_K_M/Qwen3.5-4B-Q4_K_M.gguf",
+    "bytes": 2740937888,
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "image": "sha256:559ac229adefe0f7e2d4e32f5222f26927b6bb8ba44b9db08e2544afebf41984",
+    "core_image": "sha256:c7eb72ae4cc71208006b57e32122165f4f45b4e9c88d709b8ce05d28ceed6bdf",
+    "context_tokens": 8192,
+    "cpu_threads": 4,
+    "gpu_layers": 0,
+    "parallel_slots": 1,
+    "reasoning": "off",
+    "output_tokens_per_call": 768,
+    "output_token_budgets_by_stage": [
+      96,
+      768
+    ],
+    "permitted_scope_token_budgets": [
+      96,
+      192,
+      256
+    ],
+    "argument_output_tokens": 768
+  },
+  "limits": {
+    "max_automated_seconds": 900,
+    "max_total_seconds": 900,
+    "max_case_seconds": 125,
+    "minimum_free_bytes_before_loading": 5368709120,
+    "minimum_free_safety_bytes": 805306368,
+    "model_memory_bytes": 4294967296,
+    "core_memory_bytes": 268435456,
+    "owned_disk_bytes": 67108864,
+    "new_download_bytes": 0,
+    "automatic_retries": 0,
+    "stop_on_first_case_failure": true,
+    "max_attempts": 1,
+    "max_attempt_seconds": 900
+  },
+  "fields": {
+    "teacher": [
+      "name",
+      "subject",
+      "status"
+    ],
+    "student": [
+      "name",
+      "status"
+    ],
+    "batch": [
+      "name",
+      "status"
+    ],
+    "student-fees": [
+      "name",
+      "subject",
+      "balance_status"
+    ],
+    "session": [
+      "name",
+      "teacher",
+      "from",
+      "through",
+      "status"
+    ],
+    "attendance": [
+      "name",
+      "batch",
+      "teacher",
+      "from",
+      "through",
+      "status"
+    ]
+  },
+  "cases": [
+    {
+      "id": "identity-owner"
+    },
+    {
+      "id": "identity-academyadmin"
+    },
+    {
+      "id": "identity-teacher"
+    },
+    {
+      "id": "identity-student"
+    },
+    {
+      "id": "identity-guardian"
+    },
+    {
+      "id": "identity-platformowner"
+    },
+    {
+      "id": "denied-teacher"
+    },
+    {
+      "id": "denied-student"
+    },
+    {
+      "id": "denied-guardian"
+    },
+    {
+      "id": "denied-platformowner"
+    },
+    {
+      "id": "denied-foreign-tenant"
+    },
+    {
+      "id": "teacher-source"
+    },
+    {
+      "id": "teacher-turn"
+    },
+    {
+      "id": "teacher-subject"
+    },
+    {
+      "id": "student-correction"
+    },
+    {
+      "id": "exact-balances"
+    },
+    {
+      "id": "batch-source"
+    },
+    {
+      "id": "calendar-source"
+    },
+    {
+      "id": "attendance-source"
+    },
+    {
+      "id": "receipt-recovery"
+    },
+    {
+      "id": "encrypted-audit"
+    },
+    {
+      "id": "ledger-unchanged"
+    },
+    {
+      "id": "ai-outage"
+    },
+    {
+      "id": "manual-save-during-outage"
+    },
+    {
+      "id": "history-after-outage"
+    },
+    {
+      "id": "actor-bound-recovery"
+    }
+  ],
+  "operations": [
+    "Actual current private4B -> production planner adapter -> protected HTTP/Identity -> real disposable SQL and authoritative records/receipt/audit. No synthetic planner or model response.",
+    "Preserve original model/weights/images/context/token/RAM/time/evidence-disk/lease/first-failure/cleanup guards. Model remains unpublished; Core has owned ephemeral loopback mapping. Owned SQL retains existing2GiB memory limit; additional2GiB writable disk ceiling.",
+    "One bounded attempt, cached resources only. Stop owned Core for real outage; Manual save uses actual authenticated domain endpoint. Remove only owned fixture/containers/networks, preserve all originals. No production DB, Azure, paid compute, downloads or default/tier promotion."
+  ],
+  "qualification_limits": [
+    "Native HTTP/Identity/SQL outcomes only; not browser/device, all-role CRUD, general intelligence, performance/90% or production acceptance."
+  ],
+  "mini_base": "6c0752d40f989a7d28ecdcd4bf71ec34fcf3f5f4",
+  "allowed_source_files": [
+    "src/penta_mini/academy_query.py",
+    "src/penta_mini/academy_workspace_api.py",
+    "src/penta_mini/task_inference.py",
+    "src/penta_mini/task_reply.py",
+    "AGENTS.md"
+  ],
+  "previous_window": {
+    "status": "D94_READ_SAFETY_ACCEPTED",
+    "run": "6cbbf35acbad49f881797dbd865b2a37",
+    "passed": 14,
+    "executed": 14
+  },
+  "host": {
+    "harness": ".build-check/d96-host/harness/SqlHarness.dll",
+    "sql_image": "sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090",
+    "harness_files": {
+      "SqlHarness.dll": "524eef9650a92bf3f7081e3367247a85efb8786469227eaf28ad6d42876eba45",
+      "AcademyDesk.Api.dll": "c705ac06339629c36651fcc9190a7bda208b50b1f0eb785c526e083f169a142f",
+      "SqlHarness.deps.json": "ee9e3926f164f8924816f4b85430ad2472bb9d577ef77ee199bfb8bd8f347589",
+      "SqlHarness.runtimeconfig.json": "a5e0a6135c8fc7f0463848f9b69b73f63ec806597dcec65cacdef1fb0832252a"
+    },
+    "sql_memory_bytes": 2147483648,
+    "sql_owned_disk_bytes": 2147483648,
+    "host_gc_heap_bytes": 536870912,
+    "fixture_api": "http://127.0.0.1:54999",
+    "no_browser_claim": true
+  }
+}

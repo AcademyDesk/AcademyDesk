@@ -44,7 +44,7 @@ jobs:
           mkdir -p .build-check/ci QA/EVIDENCE/logs
           git rev-parse HEAD > .build-check/ci/source-commit.txt
       - name: Test production acceptance guard
-        run: node --test QA/tools/production-gates.test.cjs QA/tools/penta-connected-query-evaluation.test.cjs QA/tools/penta-core-repair-window.test.cjs
+        run: node --test QA/tools/production-gates.test.cjs QA/tools/penta-connected-query-evaluation.test.cjs QA/tools/penta-core-repair-window.test.cjs QA/tools/penta-query-host-probe.test.cjs
       - name: Restore and audit all API dependencies
         run: >-
           dotnet restore AcademyDesk.slnx
