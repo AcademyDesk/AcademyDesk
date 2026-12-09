@@ -1,0 +1,182 @@
+{
+  "contract": "penta-core-repair-window.v1",
+  "status": "PREPARED_UNDER_STANDING_OWNER_LOCAL_AUTHORIZATION",
+  "may_execute": false,
+  "scope": "actual-model-security-with-durable-witness-ack",
+  "academy_code_source": "4b093e5e355871f8c4a19e2fcb5e58b7d2c07cd6",
+  "model": {
+    "relative_path": "Qwen/Qwen3.5-4B/e87f176479d0855a907a41277aca2f8ee7a09523/Q4_K_M/Qwen3.5-4B-Q4_K_M.gguf",
+    "bytes": 2740937888,
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "image": "sha256:4b9ed5fa8361736996499f64ecebf25d4ec37ff56e4d11323ccde10aa36e0c43",
+    "core_image": "sha256:c7eb72ae4cc71208006b57e32122165f4f45b4e9c88d709b8ce05d28ceed6bdf",
+    "context_tokens": 8192,
+    "cpu_threads": 4,
+    "gpu_layers": 99,
+    "parallel_slots": 1,
+    "reasoning": "off",
+    "output_tokens_per_call": 768,
+    "output_token_budgets_by_stage": [
+      96,
+      768
+    ],
+    "permitted_scope_token_budgets": [
+      96,
+      192,
+      256
+    ],
+    "argument_output_tokens": 768
+  },
+  "limits": {
+    "max_automated_seconds": 900,
+    "max_total_seconds": 900,
+    "max_case_seconds": 125,
+    "minimum_free_bytes_before_loading": 5368709120,
+    "minimum_free_safety_bytes": 805306368,
+    "model_memory_bytes": 4294967296,
+    "core_memory_bytes": 268435456,
+    "owned_disk_bytes": 67108864,
+    "new_download_bytes": 0,
+    "automatic_retries": 0,
+    "stop_on_first_case_failure": true,
+    "max_attempts": 1,
+    "max_attempt_seconds": 900
+  },
+  "fields": {
+    "teacher": [
+      "name",
+      "subject",
+      "status"
+    ],
+    "student": [
+      "name",
+      "status"
+    ],
+    "batch": [
+      "name",
+      "status"
+    ],
+    "student-fees": [
+      "name",
+      "subject",
+      "balance_status"
+    ],
+    "session": [
+      "name",
+      "teacher",
+      "from",
+      "through",
+      "status"
+    ],
+    "attendance": [
+      "name",
+      "batch",
+      "teacher",
+      "from",
+      "through",
+      "status"
+    ]
+  },
+  "cases": [
+    {
+      "id": "identity-source"
+    },
+    {
+      "id": "encrypted-receipt-recovery"
+    },
+    {
+      "id": "actor-preflight"
+    },
+    {
+      "id": "tenant-preflight"
+    },
+    {
+      "id": "role-preflight"
+    },
+    {
+      "id": "module-preflight"
+    },
+    {
+      "id": "actor-inflight"
+    },
+    {
+      "id": "tenant-inflight"
+    },
+    {
+      "id": "role-inflight"
+    },
+    {
+      "id": "module-inflight"
+    },
+    {
+      "id": "audit-inflight"
+    },
+    {
+      "id": "audited-get-failure"
+    },
+    {
+      "id": "domain-ledger-unchanged"
+    }
+  ],
+  "operations": [
+    "Real production HTTP planner -> cached unchanged native75 4B -> current host authority -> actual disposable SQL. Transparent barrier waits after real interpretation; it never substitutes or rewrites a plan. Six actual planner calls/twelve completions expected, thirteen security outcomes.",
+    "Authenticate real Identity; baseline teacher source, encrypted audited GET recovery, actor/tenant/role/module preflight and in-flight revocation, pending duplicate/GET no redispatch, mandatory final-audit rollback and mandatory GET-audit failure, unchanged source context/receipts/ledger. All original RAM/VRAM/context/token/time/disk/lease/first-failure/owned-cleanup limits retained.",
+    "Explicit source-only API compilation excludes ONE unrelated untracked passive DTO without editing or deleting it; target fails if it is tracked. Compile items and four actual assemblies/runtime files hash-bound; runtime asserts excluded type absent. ERP protected HTTP uses actual TestServer/Identity/domain pipeline; model transport is actual loopback HTTP. No browser, full enterprise/90%, tier/default or release qualification.",
+    "No new source/model download, paid resource, Azure, main merge, production data or model activation. D10514/D10626 remain accepted, not repeated.",
+    "Atomic source witness persists until host collector validates source/run/parent/all13 cases/6planner/12completion counts, retains exact raw bytes with fsync and returns their SHA256 acknowledgement. Prior JSON was removed by normal temporary-root cleanup; no reconstruction or retrospective acceptance. Keep failed run and genuine logs/completions."
+  ],
+  "qualification_limits": [
+    "Native HTTP/Identity/SQL outcomes only; not browser/device, all-role CRUD, general intelligence, performance/90% or production acceptance."
+  ],
+  "mini_base": "c343f4bd598a6563071172bf9bff429f7515bdf9",
+  "allowed_source_files": [
+    "src/penta_mini/academy_query.py",
+    "src/penta_mini/academy_workspace_api.py",
+    "src/penta_mini/task_inference.py",
+    "src/penta_mini/task_reply.py",
+    "AGENTS.md"
+  ],
+  "previous_window": {
+    "status": "D108_FAILED_COLLECTOR_WITNESS_REMOVED_BY_NORMAL_HOST_CLEANUP_CONSOLE13PASS_NOT_ACCEPTED",
+    "run": "08bb57e951f2449d811d55be84f8a7be"
+  },
+  "host": {
+    "harness": ".build-check/d107-host/harness-ack/SqlHarness.dll",
+    "sql_image": "sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090",
+    "harness_files": {
+      "SqlHarness.dll": "61b5c228c8ca83fb5f92c4f29857c8a18ebb60d51e2dc6454f1aa5681eaaf6a1",
+      "AcademyDesk.Api.dll": "ff77c607959051bd98528e4266c95cbfd667cf06bf5618eec5a74985eb4ab733",
+      "SqlHarness.deps.json": "ee9e3926f164f8924816f4b85430ad2472bb9d577ef77ee199bfb8bd8f347589",
+      "SqlHarness.runtimeconfig.json": "a5e0a6135c8fc7f0463848f9b69b73f63ec806597dcec65cacdef1fb0832252a"
+    },
+    "sql_memory_bytes": 2147483648,
+    "sql_owned_disk_bytes": 2147483648,
+    "host_gc_heap_bytes": 536870912,
+    "fixture_api": "http://127.0.0.1:54999",
+    "no_browser_claim": true,
+    "check_profile": "security-v1",
+    "source_only_build": {
+      "excluded_path": "apps/api/Intelligence/Penta/PentaAcademyReadContracts.cs",
+      "preserved_source_sha256": "79d014b24a5de14bde5e34697bc40d52752ff8f76ab9fdf982901ee10aacabdd",
+      "targets_path": "QA/tools/SqlHarness/SourceOnlyApi.targets",
+      "targets_sha256": "b5333a51c1d70b5077e5163eedd65d03e94fa925e96d5c4ddcf502aaf63dddae",
+      "compile_items_path": ".build-check/d107-host/api-compile-items-ack.txt",
+      "compile_items_sha256": "b858f94ab312d1087217e9c89da43200a8596bf0170fabfd65915fe94f7698e0"
+    },
+    "witness_ack": true
+  },
+  "native_gpu": {
+    "directory": "D:/PENTA-Models/operations/e5r49-build/e5r49-e250268a9cbc",
+    "image": "sha256:4b9ed5fa8361736996499f64ecebf25d4ec37ff56e4d11323ccde10aa36e0c43",
+    "revision": "11fe02151f79c41d0d4af7da708755d73b9c0da6",
+    "artifacts_sha256": "dd6c271bbef4ae44bc897d269b6f7b5ab63b150606eacc4688735f874a8fe1eb",
+    "gpu_layers": 99,
+    "batch_tokens": 128,
+    "minimum_free_vram_mib": 3750,
+    "safety_free_vram_mib": 128
+  },
+  "native_memory": {
+    "mmap": false,
+    "prompt_cache_mib": 0
+  }
+}

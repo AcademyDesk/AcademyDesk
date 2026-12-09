@@ -35,12 +35,15 @@ function selectProposal(file){const target=path.resolve(root,file);a.equal(path.
   names['D104_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json']='d104-native-gpu-host';
   names['D105_NATIVE_GPU_SOURCE_DATES_2026-12-09.json']='d105-native-gpu-source-dates';
   names['D106_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json']='d106-native-gpu-host';
+  names['D108_NATIVE_GPU_SECURITY_2026-12-09.json']='d108-native-gpu-security';
+  names['D109_NATIVE_GPU_SECURITY_ACK_2026-12-09.json']='d109-native-gpu-security-ack';
   a.ok(Object.hasOwn(names,path.basename(target)),'Unreviewed proposal file');return{file:target,directory:path.join(root,'.build-check',names[path.basename(target)])};}
 const proposalAt=process.argv.indexOf('--proposal'),selected=selectProposal(proposalAt>=0?process.argv[proposalAt+1]:'QA/HANDOFF/D76_CORE_4B_REPAIR_WINDOW_2026-11-28.json');
 const proposalFile=selected.file;
 const proposal=JSON.parse(fs.readFileSync(proposalFile));
-const hostMode=['D96_PROTECTED_HOST_4B_NATIVE_2026-12-09.json','D97_PROTECTED_HOST_4B_NATIVE_2026-12-09.json','D98_PROTECTED_HOST_4B_NATIVE_2026-12-09.json','D100_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D102_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D104_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D106_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json'].includes(path.basename(proposalFile));
-const gpuBoundedMemory=['D101_NATIVE_GPU_LITERAL_EVIDENCE_2026-12-09.json','D102_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D103_NATIVE_GPU_LITERAL_EVIDENCE_2026-12-09.json','D104_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D105_NATIVE_GPU_SOURCE_DATES_2026-12-09.json','D106_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json'].includes(path.basename(proposalFile));
+const securityMode=['D108_NATIVE_GPU_SECURITY_2026-12-09.json','D109_NATIVE_GPU_SECURITY_ACK_2026-12-09.json'].includes(path.basename(proposalFile));
+const hostMode=securityMode||['D96_PROTECTED_HOST_4B_NATIVE_2026-12-09.json','D97_PROTECTED_HOST_4B_NATIVE_2026-12-09.json','D98_PROTECTED_HOST_4B_NATIVE_2026-12-09.json','D100_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D102_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D104_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D106_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json'].includes(path.basename(proposalFile));
+const gpuBoundedMemory=securityMode||['D101_NATIVE_GPU_LITERAL_EVIDENCE_2026-12-09.json','D102_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D103_NATIVE_GPU_LITERAL_EVIDENCE_2026-12-09.json','D104_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json','D105_NATIVE_GPU_SOURCE_DATES_2026-12-09.json','D106_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json'].includes(path.basename(proposalFile));
 const gpuMode=gpuBoundedMemory||['D99_NATIVE_GPU_4B_REGRESSION_2026-12-09.json','D100_NATIVE_GPU_PROTECTED_HOST_2026-12-09.json'].includes(path.basename(proposalFile));
 const gpuProfile=gpuMode?require('./penta-native-sm75-profile.cjs'):null;
 const hostProbe=hostMode?require('./penta-query-host-probe.cjs'):null;
@@ -57,7 +60,7 @@ const docker=args=>command('docker',args),git=(cwd,args)=>command('git',args,{cw
 const running=()=>docker(['ps','--no-trunc','--format','{{.ID}}']).split(/\r?\n/).filter(Boolean).sort();
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function footprint(directory){let bytes=0;for(const entry of fs.readdirSync(directory,{withFileTypes:true})){a.equal(entry.isSymbolicLink(),false);const file=path.join(directory,entry.name);bytes+=entry.isDirectory()?footprint(file):fs.statSync(file).size;}return bytes;}
-function bindings(){return{...(gpuMode?{gpuProfileSha256:hash(fs.readFileSync(path.join(__dirname,'penta-native-sm75-profile.cjs')))}:{}),...(hostMode?{hostProbeSha256:hash(fs.readFileSync(path.join(__dirname,'penta-query-host-probe.cjs'))),hostChecksSha256:hash(fs.readFileSync(path.join(__dirname,'penta-query-host-checks.cjs'))),sqlRunnerSha256:hash(fs.readFileSync(path.join(__dirname,'SqlHarness/Run-ReconciledPayment.ps1'))),fixtureSha256:hash(fs.readFileSync(path.join(__dirname,'SqlHarness/InteractiveDemo.cs')))}:{}),scope:proposal.scope,proposalSha256:hash(fs.readFileSync(proposalFile)),runnerSha256:hash(fs.readFileSync(__filename)),probeSha256:hash(fs.readFileSync(probeFile)),helperSha256:hash(fs.readFileSync(helperFile)),entrySha256:hash(fs.readFileSync(entryFile)),miniBase:proposal.mini_base};}
+function bindings(){return{...(securityMode?{securitySourceSha256:hash(fs.readFileSync(path.join(__dirname,'SqlHarness/PentaNativeQuerySecurity.cs'))),securityChecksSha256:hash(fs.readFileSync(path.join(__dirname,'penta-query-security-checks.cjs'))),programSha256:hash(fs.readFileSync(path.join(__dirname,'SqlHarness/Program.cs')))}:{}),...(gpuMode?{gpuProfileSha256:hash(fs.readFileSync(path.join(__dirname,'penta-native-sm75-profile.cjs')))}:{}),...(hostMode?{hostProbeSha256:hash(fs.readFileSync(path.join(__dirname,'penta-query-host-probe.cjs'))),hostChecksSha256:hash(fs.readFileSync(path.join(__dirname,'penta-query-host-checks.cjs'))),sqlRunnerSha256:hash(fs.readFileSync(path.join(__dirname,'SqlHarness/Run-ReconciledPayment.ps1'))),fixtureSha256:hash(fs.readFileSync(path.join(__dirname,'SqlHarness/InteractiveDemo.cs')))}:{}),scope:proposal.scope,proposalSha256:hash(fs.readFileSync(proposalFile)),runnerSha256:hash(fs.readFileSync(__filename)),probeSha256:hash(fs.readFileSync(probeFile)),helperSha256:hash(fs.readFileSync(helperFile)),entrySha256:hash(fs.readFileSync(entryFile)),miniBase:proposal.mini_base};}
 function validateApproval(value){a.equal(value.approved,true,'Explicit repair-window approval missing');for(const[key,wanted]of Object.entries(bindings()))a.equal(value[key],wanted,'Repair-window binding changed: '+key);}
 function validateAttempt(state,source,now,codeHash=source){
   a.ok(Array.isArray(state.attempts));a.ok(state.attempts.length<proposal.limits.max_attempts,'Attempt limit reached');
@@ -96,8 +99,12 @@ function validateFrozenRegression(value){
 function validateHostPacket(value){
  const old=read(path.join(root,'QA/HANDOFF/D94_TYPED_SCOPE_4B_REGRESSION_2026-12-08.json'));
  for(const key of ['model','limits','fields'])a.deepEqual(value[key],old[key],'Host packet changed '+key);
- a.deepEqual(value.cases.map(x=>x.id),require('./penta-query-host-probe.cjs').checks);
- a.equal(value.host.harness,'.build-check/d96-host/harness/SqlHarness.dll');
+ a.deepEqual(value.cases.map(x=>x.id),require('./penta-query-host-probe.cjs').checksFor(value.host));
+ const security=value.host.check_profile==='security-v1';
+ a.ok(value.host.witness_ack===undefined||value.host.witness_ack===true);
+ const securityHarness=value.host.witness_ack?'.build-check/d107-host/harness-ack/SqlHarness.dll':'.build-check/d107-host/harness/SqlHarness.dll';
+ a.equal(value.host.harness,security?securityHarness:'.build-check/d96-host/harness/SqlHarness.dll');
+ if(security){a.equal(value.host.preserved_local_source,undefined);a.equal(value.host.source_only_build.excluded_path,'apps/api/Intelligence/Penta/PentaAcademyReadContracts.cs');a.equal(value.host.source_only_build.targets_path,'QA/tools/SqlHarness/SourceOnlyApi.targets');a.equal(value.host.source_only_build.compile_items_path,value.host.witness_ack?'.build-check/d107-host/api-compile-items-ack.txt':'.build-check/d107-host/api-compile-items.txt');for(const key of ['targets_sha256','compile_items_sha256','preserved_source_sha256'])a.match(value.host.source_only_build[key],/^[0-9a-f]{64}$/);}
  a.deepEqual(Object.keys(value.host.harness_files).sort(),['AcademyDesk.Api.dll','SqlHarness.deps.json','SqlHarness.dll','SqlHarness.runtimeconfig.json']);
  for(const hash of Object.values(value.host.harness_files))a.match(hash,/^[0-9a-f]{64}$/);
  a.equal(value.host.fixture_api,'http://127.0.0.1:54999');a.equal(value.host.no_browser_claim,true);
@@ -130,9 +137,10 @@ async function preflight(){
   if(gpuMode){gpuProfile.verifyArtifacts();a.ok(gpuProfile.gpuFree()>=proposal.native_gpu.minimum_free_vram_mib,'GPU headroom guard');}
   if(hostMode){
     if(!gpuMode)validateHostPacket(proposal);
-    a.deepEqual(proposal.cases.map(x=>x.id),hostProbe.checks);a.equal(proposal.host.sql_image,JSON.parse(docker(['image','inspect','mcr.microsoft.com/mssql/server:2022-latest']))[0].Id);
+    a.deepEqual(proposal.cases.map(x=>x.id),hostProbe.checksFor(proposal.host));a.equal(proposal.host.sql_image,JSON.parse(docker(['image','inspect','mcr.microsoft.com/mssql/server:2022-latest']))[0].Id);
+    if(securityMode){const proof=proposal.host.source_only_build;for(const key of ['targets','compile_items'])a.equal(hash(fs.readFileSync(path.join(root,proof[key+'_path']))),proof[key+'_sha256']);a.equal(hash(fs.readFileSync(path.join(root,proof.excluded_path))),proof.preserved_source_sha256);const tracked=new Set(git(root,['ls-files','apps/api']).split(/\r?\n/));for(const file of fs.readFileSync(path.join(root,proof.compile_items_path),'utf8').replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean)){const rel=path.relative(root,file).replaceAll('\\','/');a.notEqual(rel,proof.excluded_path);a.ok(tracked.has(rel)||rel.startsWith('apps/api/obj/'),'Untracked compiled API input: '+rel);}}
     if(proposal.host.preserved_local_source){a.equal(proposal.host.preserved_local_source.path,'apps/api/Intelligence/Penta/PentaAcademyReadContracts.cs');a.equal(hash(fs.readFileSync(path.join(root,proposal.host.preserved_local_source.path))),proposal.host.preserved_local_source.sha256);}
-    for(const[file,wanted]of Object.entries(proposal.host.harness_files))a.equal(hash(fs.readFileSync(path.join(root,'.build-check/d96-host/harness',file))),wanted,'Compiled host artifact changed');
+    for(const[file,wanted]of Object.entries(proposal.host.harness_files))a.equal(hash(fs.readFileSync(path.join(root,path.dirname(proposal.host.harness),file))),wanted,'Compiled host artifact changed');
     a.equal(command('powershell',['-NoProfile','-Command',"@(Get-NetTCPConnection -State Listen -LocalPort 54999 -ErrorAction SilentlyContinue).Count"]),'0','Host fixture port occupied');
   }
   const files=['academy_query.py','academy_workspace_api.py','task_inference.py','task_reply.py'];

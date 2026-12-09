@@ -49,3 +49,32 @@ test('bounded native host memory uses current pinned CLI and cannot loosen retai
   a.throws(()=>validateGpuPacket(p,host,false));
  }
 });
+
+test('security witness requires every ordered real-host case, source and actual model count',()=>{
+ const {checks,validateWitness}=require('./penta-query-security-checks.cjs'),source='a'.repeat(64);
+ const witness={source,passed:true,synthetic:true,sourceOnlyApi:true,plannerCalls:6,checks:checks.map(id=>({id,passed:true,milliseconds:1}))};
+ a.equal(validateWitness(witness,source,12).accepted,true);a.equal(checks.length,13);
+ for(const change of [x=>x.checks.pop(),x=>x.checks[1].id=x.checks[0].id,x=>x.synthetic=false,x=>x.sourceOnlyApi=false,x=>x.plannerCalls=0,x=>x.source='b'.repeat(64),x=>x.checks[0].passed=false]){const w=structuredClone(witness);change(w);a.throws(()=>validateWitness(w,source,12));}
+ a.throws(()=>validateWitness(witness,source,11));
+ const failed={...witness,passed:false,checks:witness.checks.slice(0,2),failedCheck:checks[2]};const r=validateWitness(failed,source,2);a.equal(r.accepted,false);a.equal(r.passed,2);a.equal(r.unrun.length,10);
+});
+
+test('security packet keeps original GPU limits while binding tracked-source compilation and exact checks',()=>{
+ const {validateGpuPacket}=require('./penta-core-repair-window.cjs');const p=JSON.parse(fs.readFileSync('QA/HANDOFF/D108_NATIVE_GPU_SECURITY_2026-12-09.json'));validateGpuPacket(p,true,true);
+ for(const change of [x=>x.host.source_only_build.excluded_path='apps/api/Intelligence/Penta/PentaQueryPlanner.cs',x=>x.host.source_only_build.targets_path='../unreviewed.targets',x=>x.host.check_profile='unknown',x=>x.host.harness='.build-check/d96-host/harness/SqlHarness.dll',x=>x.cases.pop()]){const q=structuredClone(p);change(q);a.throws(()=>validateGpuPacket(q,true,true));}
+});
+
+test('security evidence is retained byte-for-byte before exact digest acknowledgement',()=>{
+ const path=require('node:path'),crypto=require('node:crypto'),{privateHostTemp,retainSecurityWitness}=require('./penta-query-host-probe.cjs');
+ const {checks}=require('./penta-query-security-checks.cjs'),parent=crypto.randomUUID().replaceAll('-',''),sqlRun='b'.repeat(32),source='c'.repeat(64);
+ const folder=path.resolve('.build-check/security-witness-unit',parent),dir=path.join(privateHostTemp(folder,parent),'AcademyDesk-QA',sqlRun);fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(folder,{recursive:true});
+ const file=path.join(dir,'native-query-security.json'),bytes=Buffer.from(JSON.stringify({passed:true,source,parent,runId:sqlRun,plannerCalls:6,synthetic:true,sourceOnlyApi:true,checks:checks.map(id=>({id,passed:true,milliseconds:1}))}));fs.writeFileSync(file,bytes);
+ a.equal(retainSecurityWitness({folder,parent,sqlRun,source,calls:12}).accepted,true);a.deepEqual(fs.readFileSync(path.join(folder,'host-security-checks.json')),bytes);
+ a.equal(fs.readFileSync(file+'.ack','utf8'),crypto.createHash('sha256').update(bytes).digest('hex'));
+});
+
+test('invalid security evidence is never acknowledged or presented as accepted',()=>{
+ const path=require('node:path'),crypto=require('node:crypto'),{privateHostTemp,retainSecurityWitness}=require('./penta-query-host-probe.cjs');
+ const parent=crypto.randomUUID().replaceAll('-',''),sqlRun='b'.repeat(32),folder=path.resolve('.build-check/security-witness-unit',parent),dir=path.join(privateHostTemp(folder,parent),'AcademyDesk-QA',sqlRun);fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(folder,{recursive:true});
+ const file=path.join(dir,'native-query-security.json');fs.writeFileSync(file,JSON.stringify({parent:'wrong',runId:sqlRun}));a.throws(()=>retainSecurityWitness({folder,parent,sqlRun,source:'c'.repeat(64),calls:12}));a.equal(fs.existsSync(file+'.ack'),false);a.equal(fs.existsSync(path.join(folder,'host-security-checks.json')),false);
+});

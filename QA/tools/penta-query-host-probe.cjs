@@ -1,6 +1,16 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto'),a=require('node:assert/strict');
 const {verify,checks}=require('./penta-query-host-checks.cjs');
+const securityChecks=require('./penta-query-security-checks.cjs');
+function checksFor(host){a.ok(host.check_profile===undefined||host.check_profile==='security-v1','Unknown protected check profile');return host.check_profile?securityChecks.checks:checks;}
+function retainSecurityWitness({folder,parent,sqlRun,source,calls}){
+ a.match(parent,/^[0-9a-f]{32}$/);a.match(sqlRun,/^[0-9a-f]{32}$/);
+ const file=path.join(privateHostTemp(folder,parent),'AcademyDesk-QA',sqlRun,'native-query-security.json');
+ a.ok(fs.statSync(file).size<=65536,'Native witness bound');const raw=fs.readFileSync(file),witness=JSON.parse(raw);
+ a.equal(witness.runId,sqlRun);a.equal(witness.parent,parent);const verdict=securityChecks.validateWitness(witness,source,calls);
+ const target=path.join(folder,'host-security-checks.json'),fd=fs.openSync(target,'w');try{fs.writeFileSync(fd,raw);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+ fs.writeFileSync(file+'.ack',crypto.createHash('sha256').update(raw).digest('hex'));return verdict;
+}
 const command=(file,args)=>cp.execFileSync(file,args,{encoding:'utf8',windowsHide:true,timeout:30000,stdio:['ignore','pipe','pipe']}).trim();
 const docker=args=>command('docker',args),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function validateSqlIdentity(x,parent,image){
@@ -25,6 +35,7 @@ function stopHost(s){
  command('powershell',['-NoProfile','-Command',`$p=Get-CimInstance Win32_Process -Filter 'ProcessId = ${s.hostPid}'; if($p -and $p.CommandLine.Contains(${q(s.hostScript)}) -and $p.CommandLine.Contains(${q(s.hostHarness)})){taskkill /PID ${s.hostPid} /T /F | Out-Null}`]);
 }
 async function run({root,folder,parent,baseUrl,source,proposal,deadline,stopCore,update,aborted}){
+ const security=proposal.host.check_profile==='security-v1';
  const script=path.join(root,'QA/tools/SqlHarness/Run-ReconciledPayment.ps1'),harness=path.join(root,proposal.host.harness);
  // Host keys/SQL manifest must never be inside the Core-mounted /qa directory.
  const temp=privateHostTemp(folder,parent);fs.mkdirSync(temp,{recursive:true});
@@ -34,11 +45,22 @@ async function run({root,folder,parent,baseUrl,source,proposal,deadline,stopCore
   cwd:root,windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,TEMP:temp,TMP:temp,
    QA_CLOUD_FINANCE_RECONCILIATION:'1',QA_INTERACTIVE_DEMO:'1',QA_DEMO_QUERIES:'1',QA_DEMO_PASSWORD:password,
    QA_DEMO_QUERY_URL:baseUrl,QA_DEMO_QUERY_SECONDS:'900',QA_PENTA_MODEL_PARENT_RUN:parent,
+   QA_NATIVE_QUERY_SECURITY:security?'1':'',QA_EXPECT_QUERY_SOURCE:source,
    DOTNET_GCHeapHardLimit:'20000000'}});
  update({hostPid:child.pid,hostScript:script,hostHarness:harness,hostSqlImage:proposal.host.sql_image,sql:true});
  let sqlRun,fixture,exit=null,err;child.once('error',e=>{err=e;});child.once('close',n=>{exit=n;});
  let tail='';child.stdout.on('data',b=>{log.write(b);tail=(tail+b.toString()).slice(-8000);const match=tail.match(/QA PentaFoundation run=([0-9a-f]{32})/);if(match)sqlRun=match[1];});child.stderr.on('data',b=>log.write(b));
  try{
+  if(security){
+   let witness,witnessFile;
+   while(Date.now()<deadline&&!aborted()){
+    if(sqlRun){const file=path.join(temp,'AcademyDesk-QA',sqlRun,'native-query-security.json');if(fs.existsSync(file)){a.ok(fs.statSync(file).size<=65536,'Native witness bound');witness=JSON.parse(fs.readFileSync(file));witnessFile=file;break;}}
+    if(err||exit!==null)throw Error('Native security host exited without its result');await sleep(500);
+   }
+   a.ok(witness,'Native security did not finish');a.equal(witness.runId,sqlRun);a.equal(witness.parent,parent);
+   const capture=path.join(folder,'private-completions'),calls=fs.existsSync(capture)?fs.readdirSync(capture).filter(x=>/^completion-\d+[.]json$/.test(x)).length:0;
+   return retainSecurityWitness({folder,parent,sqlRun,source,calls});
+  }
   const readyDeadline=Math.min(deadline,Date.now()+180000);
   while(Date.now()<readyDeadline&&!aborted()){
    if(err)throw Error('Owned SQL host failed to start');if(exit!==null)throw Error('Owned SQL host exited before fixture readiness');
@@ -65,4 +87,4 @@ async function run({root,folder,parent,baseUrl,source,proposal,deadline,stopCore
  }
 }
 function privateHostTemp(folder,parent){a.match(parent,/^[0-9a-f]{32}$/);return path.join(path.dirname(folder),'host-private-'+parent,'temp');}
-module.exports={privateHostTemp,validateSqlIdentity,ownedSql,cleanupSql,stopHost,run,checks};
+module.exports={privateHostTemp,validateSqlIdentity,ownedSql,cleanupSql,stopHost,run,checks,checksFor,retainSecurityWitness};

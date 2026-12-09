@@ -1,0 +1,24 @@
+<Project>
+  <!-- Explicit QA import only. Never imported by the application project. -->
+  <Target Name="PentaSourceOnlyApiProof" BeforeTargets="CoreCompile"
+          Condition="'$(MSBuildProjectName)' == 'AcademyDesk.Api'">
+    <Error Condition="'$(PentaQaSourceOnly)' != 'true' or '$(PentaQaCompileProof)' == ''"
+           Text="Source-only API verification requires explicit QA scope and a compile-input witness." />
+    <Exec Command="git -C &quot;$(MSBuildProjectDirectory)&quot; ls-files --error-unmatch Intelligence/Penta/PentaAcademyReadContracts.cs"
+          IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" ConsoleToMSBuild="true" StandardOutputImportance="Low" StandardErrorImportance="Low">
+      <Output TaskParameter="ExitCode" PropertyName="PentaLocalDtoTrackedExit" />
+    </Exec>
+    <Error Condition="'$(PentaLocalDtoTrackedExit)' != '1'"
+           Text="Refusing to exclude tracked API work or continue without a valid Git source check." />
+    <PropertyGroup>
+      <PentaPreservedDtoPath>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/Intelligence/Penta/PentaAcademyReadContracts.cs'))</PentaPreservedDtoPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <PentaExcludedLocalCompile Include="@(Compile)" Condition="'%(Compile.FullPath)' == '$(PentaPreservedDtoPath)'" />
+      <Compile Remove="@(PentaExcludedLocalCompile)" />
+    </ItemGroup>
+    <Error Condition="Exists('$(PentaPreservedDtoPath)') and '@(PentaExcludedLocalCompile->Count())' != '1'"
+           Text="The exact local DTO compile item was not isolated; refusing a misleading source-only witness." />
+    <WriteLinesToFile File="$(PentaQaCompileProof)" Lines="@(Compile->'%(FullPath)')" Overwrite="true" />
+  </Target>
+</Project>

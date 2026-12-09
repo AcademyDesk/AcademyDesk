@@ -1,5 +1,26 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D109 actual-model query security — 9 December 2026
+
+- [x]13/13new protected query checks PASS,6real planner calls/12completions:
+  actor/tenant/role/module revocation before requests and after real interpretation;
+  pending duplicate/recovery without redispatch; mandatory completion/GET audit
+  rollback; preserved context/receipt and unchanged1000/600reconciled ledger.
+- [x]Tracked-source-only API build0warnings/0errors, original untracked DTO retained
+  unchanged; compiler-input witness and runtime type exclusion verified.
+- [x]Durable source/run/parent-bound result retained before SHA256 acknowledgement;
+  55model-free guard tests PASS. D108collector failure retained as FAILED.
+- [x]Accepted14/26 suites not repeated; Mini source/weights/prompts unchanged.
+- [ ]Real browser/demo/device acceptance, governed conversational writes and
+  dependent student/batch/enrollment, positive all-role16family coverage, grounded
+  intelligence/performance/visual parity, CI/private inputs and staging/release.
+
+All original critical records/BUG-AI-0001 OPEN;90%unproven,Mini/Plus/Pro unqualified,
+Ultra deferred. No main/Azure/downloads/paid resources/default promotion.
+[Report](REPORTS/D108_D109_NATIVE_QUERY_SECURITY_2026-12-09.md).
+[Next: Sol High](HANDOFF/D110_GOVERNED_OPERATIONAL_CONVERSATION_2026-12-09.md).
+
+
 ## D106 real model + protected SQL read acceptance — 9 December 2026
 
 - [x] Current Mini d5f3e90 on cached native75 4B:14/14PASS,22actual completions.
