@@ -1,5 +1,18 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D111 shared batch creation - current acceptance
+
+- [x] Shared Manual/future-host batch domain service; SQL caller transaction required, common academy/admission locks, optional fields and wire contracts retained.
+- [x] Existing SQL unique-name constraint now returns400 instead of duplicate-key500; duplicate codes remain guarded.
+- [x] Final70/70 API tests;22/22 protected Identity/SQL checks, including5/5 mixed Manual/shared races (201/400, one batch/audit, no429) and administrator/platform/shared audit rollback.
+- [x] Fresh source-only build clean; actual assembly type check; original7containers/local DTO/evidence preserved and owned cleanup complete.
+- [x] Base3183b49c ordinary CI PASS; paired Core access still FAIL. No model replay or promotion.
+- [ ] Protected batch adapter, exact task-step/approval/receipt binding and dependent student/batch/enrollment conversation; positive all-role16family and remaining UI/device/CI/staging/release gates.
+
+All original critical records/BUG-AI-0001 OPEN;90%unproven, Mini/Plus/Pro unqualified; Ultra deferred. Sol High next.
+
+[Report](../REPORTS/D111_SHARED_BATCH_CREATION.md) | [Next](../HANDOFF/D112_TASK_EXECUTION_BINDING.md).
+
 ## D109 actual-model query security — 9 December 2026
 
 - [x]13/13new protected query checks PASS,6real planner calls/12completions:

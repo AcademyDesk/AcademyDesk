@@ -4,7 +4,6 @@ using AcademyDesk.Api.Infrastructure;
 using AcademyDesk.Api.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
 
 namespace AcademyDesk.Api.Controllers;
 
@@ -12,8 +11,6 @@ namespace AcademyDesk.Api.Controllers;
 [Route("api/academies/{academyId:guid}/batches")]
 public sealed class BatchesController(AcademyDeskDbContext dbContext) : ControllerBase
 {
-    // Embedded schedule JSON must accept the same property casing as form requests.
-    private static readonly JsonSerializerOptions MeetingTimeJsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<BatchSummary>>> List(Guid academyId, CancellationToken token)
@@ -25,11 +22,15 @@ public sealed class BatchesController(AcademyDeskDbContext dbContext) : Controll
     }
 
     [HttpPost]
+    [AtomicAcademyMutation(IncludePlatformOwner = true)]
     public async Task<ActionResult<BatchSummary>> Create(Guid academyId, CreateBatchRequest request, CancellationToken token)
     {
-        if (!await dbContext.Academies.AnyAsync(x => x.Id == academyId, token)) return NotFound();
-        var problem = await Validate(academyId, request, token); if (problem is not null) return BadRequest(new { message = problem });
-        var batch = new Batch { AcademyId = academyId, Name = request.Name.Trim() }; Apply(batch, request); dbContext.Batches.Add(batch); await dbContext.SaveChangesAsync(token); return Created($"/api/academies/{academyId}/batches/{batch.Id}", Summary(batch, 0));
+        var result = await new BatchCreationService(dbContext).CreateAsync(academyId, request, token);
+        if (result.HttpStatus == 404) return NotFound();
+        if (result.HttpStatus == 400) return BadRequest(new { message = result.Error });
+        if (result.HttpStatus != 201) return StatusCode(result.HttpStatus, new { message = result.Error });
+        var batch = result.Batch!;
+        return Created($"/api/academies/{academyId}/batches/{batch.Id}", Summary(batch, 0));
     }
 
     [HttpPut("{batchId:guid}")]
@@ -43,42 +44,16 @@ public sealed class BatchesController(AcademyDeskDbContext dbContext) : Controll
         if (!await EnrollmentAdmissionBoundary.TryLockAsync(dbContext, academyId, token))
             return StatusCode(503, new { message = EnrollmentAdmissionBoundary.BusyMessage });
         var batch = await dbContext.Batches.SingleOrDefaultAsync(x => x.AcademyId == academyId && x.Id == batchId, token); if (batch is null) return NotFound();
-        var problem = await Validate(academyId, request, token, batchId); if (problem is not null) return BadRequest(new { message = problem });
+        var problem = await new BatchCreationService(dbContext).ValidateAsync(academyId, request, token, batchId); if (problem is not null) return BadRequest(new { message = problem });
         var active = await dbContext.Enrollments.CountAsync(x => x.AcademyId == academyId && x.BatchId == batchId && x.Status == "Active", token); if (request.Capacity < active) return BadRequest(new { message = $"Capacity cannot be lower than the {active} active enrolments." });
         if (!await scheduling.TryReassignBatchTeacherAsync(batch, request.TeacherId, token))
             return Conflict(new { message = "Teacher clash: this teacher is already scheduled during a class in this batch." });
-        Apply(batch, request); batch.IsActive = request.IsActive;
+        BatchCreationService.Apply(batch, request); batch.IsActive = request.IsActive;
         await dbContext.SaveChangesAsync(token);
         if (ownedTransaction is not null) await ownedTransaction.CommitAsync(token);
         return Ok(Summary(batch, active));
     }
 
-    private async Task<string?> Validate(Guid academyId, BatchRequest r, CancellationToken token, Guid? ignore = null)
-    {
-        if (string.IsNullOrWhiteSpace(r.Name) || r.Capacity is < 1 or > 1000 || r.WaitlistCapacity is < 0 or > 1000) return "Enter a batch name, capacity between 1 and 1000, and a valid waitlist capacity.";
-        if (r.EndDate.HasValue && r.StartDate.HasValue && r.EndDate < r.StartDate) return "End date cannot be earlier than the start date.";
-        if (!new[] { "InPerson", "Online", "Hybrid" }.Contains((r.DeliveryMode ?? "InPerson").Replace(" ", ""), StringComparer.OrdinalIgnoreCase)) return "Delivery mode must be InPerson, Online, or Hybrid.";
-        if ((r.DeliveryMode ?? "").Replace(" ", "") is "Online" or "Hybrid" && string.IsNullOrWhiteSpace(r.MeetingLink)) return "A meeting link is required for online and hybrid classes.";
-        if (!string.IsNullOrWhiteSpace(r.MeetingDaysJson))
-        {
-            try
-            {
-                var sessions = JsonSerializer.Deserialize<List<BatchMeetingTime?>>(r.MeetingDaysJson, MeetingTimeJsonOptions);
-                var validDays = new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
-                if (sessions is null || sessions.Count == 0 || sessions.Any(x => x is null || !validDays.Contains(x.Day, StringComparer.OrdinalIgnoreCase) || !TimeOnly.TryParse(x.StartTime, out _)))
-                    return "Select a valid class time for every teaching day.";
-            }
-            catch (JsonException) { return "Class times could not be read. Please select the teaching days again."; }
-        }
-        if (!new[] { "Open", "Waitlist", "Closed" }.Contains((r.EnrollmentStatus ?? "Open").Trim(), StringComparer.OrdinalIgnoreCase)) return "Enrolment status must be Open, Waitlist, or Closed.";
-        if (!await dbContext.Courses.AnyAsync(x => x.Id == r.CourseId && x.AcademyId == academyId, token)) return "The selected course does not belong to this academy.";
-        if (r.BranchId.HasValue && !await dbContext.Branches.AnyAsync(x => x.Id == r.BranchId && x.AcademyId == academyId, token)) return "The selected branch does not belong to this academy.";
-        if (r.TeacherId.HasValue && !await dbContext.Teachers.AnyAsync(x => x.Id == r.TeacherId && x.AcademyId == academyId, token)) return "The selected teacher does not belong to this academy.";
-        var code = Clean(r.BatchCode); if (code is not null && await dbContext.Batches.AnyAsync(x => x.AcademyId == academyId && x.Id != ignore && x.BatchCode == code, token)) return "That batch code is already in use.";
-        return null;
-    }
-    private static void Apply(Batch x, BatchRequest r) { x.Name = r.Name.Trim(); x.BatchCode = Clean(r.BatchCode); x.CourseId = r.CourseId; x.TeacherId = r.TeacherId; x.BranchId = r.BranchId; x.Capacity = r.Capacity; x.WaitlistCapacity = r.WaitlistCapacity; x.ClassType = r.ClassType ?? "Group"; x.SessionMinutes = r.SessionMinutes ?? 60; x.SessionsPerWeek = r.SessionsPerWeek ?? 1; x.MeetingDaysJson = Clean(r.MeetingDaysJson); x.MeetingLink = Clean(r.MeetingLink); x.DeliveryMode = string.IsNullOrWhiteSpace(r.DeliveryMode) ? "InPerson" : r.DeliveryMode.Replace(" ", "").Trim(); x.MeetingPattern = Clean(r.MeetingPattern); x.RoomName = Clean(r.RoomName); x.EnrollmentStatus = string.IsNullOrWhiteSpace(r.EnrollmentStatus) ? "Open" : r.EnrollmentStatus.Trim(); x.AdminNotes = Clean(r.AdminNotes); x.StartDate = r.StartDate; x.EndDate = r.EndDate; }
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static BatchSummary Summary(Batch x, int active) => new(x.Id, x.Name, x.BatchCode, x.CourseId, x.TeacherId, x.BranchId, x.Capacity, x.WaitlistCapacity, x.DeliveryMode, x.MeetingPattern, x.MeetingLink, x.RoomName, x.EnrollmentStatus, x.AdminNotes, x.StartDate, x.EndDate, x.IsActive, active, x.ClassType, x.SessionMinutes, x.SessionsPerWeek, x.MeetingDaysJson);
 }
 
