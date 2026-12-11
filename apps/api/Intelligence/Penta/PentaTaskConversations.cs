@@ -28,7 +28,7 @@ internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion
 /// planner call outside SQL -> current authorization -> encrypted state/receipt
 /// and mandatory audit in one transaction. NO domain dispatch/approval endpoint.
 /// </summary>
-public sealed class PentaTaskConversations(AcademyDeskDbContext db, IdentityDbContext identity,
+public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, IdentityDbContext identity,
     PentaTaskRuntimeAccess access, IPentaTaskPlanner planner, IDataProtectionProvider protection, TimeProvider clock)
 {
     private const string Marker = "academy-tasks:v1";
@@ -110,6 +110,8 @@ public sealed class PentaTaskConversations(AcademyDeskDbContext db, IdentityDbCo
                 await db.SaveChangesAsync(token); await claim.CommitAsync(token); return new(200, receipt);
             }
             if (session.Version != input.ExpectedVersion || session.PendingRequestId is not null) return new(409);
+            if (await HasBoundBatchOperation(session, token))
+                return new(409, Error: "This plan has a bound batch operation. Recover it or cancel the unexecuted operation before changing the plan.");
             if (session.Version >= 50 || await db.PentaMiniTurns.CountAsync(x => x.AcademyId == academy && x.CreatedAtUtc >= Now.Date, token) >= 500 ||
                 await db.PentaMiniTurns.CountAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId && x.CreatedAtUtc >= Now.Date, token) >= 100)
                 return new(429);

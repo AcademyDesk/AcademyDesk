@@ -49,7 +49,7 @@ public sealed partial class PentaChatController(PentaMiniOrchestrator chat, Pent
                 : new(result.Status);
         });
 
-    private async Task<ActionResult> Safely(Func<Task<PentaConversationOutcome>> operation)
+    private async Task<ActionResult> Safely(Func<Task<PentaConversationOutcome>> operation, bool mutation = false)
     {
         try { return Result(await operation()); }
         catch (Exception ex) when (ex is DbException or DbUpdateException or CryptographicException or InvalidOperationException)
@@ -57,7 +57,9 @@ public sealed partial class PentaChatController(PentaMiniOrchestrator chat, Pent
             // No SQL text, prompts, credentials or record values in failure logs.
             // A failed audit/store transaction must never become a success receipt.
             logger.LogWarning("PENTA store/read failed ({FailureType}); trace {TraceId}", ex.GetType().Name, HttpContext.TraceIdentifier);
-            return StatusCode(503, new { message = "PENTA could not verify or record this read. Do not repeat a pending request. Start a new conversation or use the manual workspace." });
+            return StatusCode(503, new { message = mutation
+                ? "PENTA could not verify or record this operation. Recover this same operation before retrying; a failed response does not confirm whether a batch was created."
+                : "PENTA could not verify or record this read. Do not repeat a pending request. Start a new conversation or use the manual workspace." });
         }
     }
     private ActionResult Result(PentaConversationOutcome result) => result.HttpStatus switch

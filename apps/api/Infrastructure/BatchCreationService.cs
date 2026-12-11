@@ -36,7 +36,8 @@ internal sealed class BatchCreationService(AcademyDeskDbContext db)
         if (string.IsNullOrWhiteSpace(r.Name) || r.Capacity is < 1 or > 1000 || r.WaitlistCapacity is < 0 or > 1000) return "Enter a batch name, capacity between 1 and 1000, and a valid waitlist capacity.";
         if (r.EndDate.HasValue && r.StartDate.HasValue && r.EndDate < r.StartDate) return "End date cannot be earlier than the start date.";
         if (!new[] { "InPerson", "Online", "Hybrid" }.Contains((r.DeliveryMode ?? "InPerson").Replace(" ", ""), StringComparer.OrdinalIgnoreCase)) return "Delivery mode must be InPerson, Online, or Hybrid.";
-        if ((r.DeliveryMode ?? "").Replace(" ", "") is "Online" or "Hybrid" && string.IsNullOrWhiteSpace(r.MeetingLink)) return "A meeting link is required for online and hybrid classes.";
+        var onlineMode = (r.DeliveryMode ?? "").Replace(" ", "");
+        if ((onlineMode.Equals("Online", StringComparison.OrdinalIgnoreCase) || onlineMode.Equals("Hybrid", StringComparison.OrdinalIgnoreCase)) && string.IsNullOrWhiteSpace(r.MeetingLink)) return "A meeting link is required for online and hybrid classes.";
         if (!string.IsNullOrWhiteSpace(r.MeetingDaysJson))
         {
             try

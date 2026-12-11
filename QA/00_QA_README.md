@@ -1,5 +1,17 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D112 protected batch operation candidate - 11 December 2026
+
+- [x] Typed batch details from the exact protected task step; current host authorization, explicit approval, atomic shared-domain execution, cancellation and audited GET-only receipt recovery.
+- [x] Current190/190 API tests and45/45 real Identity/HTTP/SQL checks, including5/5 protected-versus-Manual races (201/400, one batch/audit, no429), post-approval revocation and required-audit rollback.
+- [x] Independent Testing-only/default-off gate; visible conversation version binds the host-derived plan revision. Existing CI now includes this SQL packet and its exact completion guard.
+- [x] Original seven containers/local DTO/evidence preserved; owned resources removed. No model inference, downloads, main/Azure or promotion.
+- [ ] Result-aware student/batch/enrollment coordination, resolved approval labels, chat/review/recovery UI and real4B compound conversations; all-role16-family and existing device/CI/staging/release gates.
+
+The candidate freezes a bound plan until unexecuted cancellation; after success, result-aware continuation is still needed. Model catalog flags remain false. All original critical records/BUG-AI-0001 OPEN;90%unproven, Mini/Plus/Pro unqualified, Ultra deferred. Sol High next.
+
+[Report](REPORTS/D112_PROTECTED_TASK_BATCH_2026-12-11.md) | [Next](HANDOFF/D113_RESULT_AWARE_TASK_COORDINATION_2026-12-11.md).
+
 ## D111 shared batch creation - current acceptance
 
 - [x] Shared Manual/future-host batch domain service; SQL caller transaction required, common academy/admission locks, optional fields and wire contracts retained.

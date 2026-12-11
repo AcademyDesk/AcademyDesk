@@ -8,6 +8,16 @@ namespace AcademyDesk.Api.Tests;
 
 public sealed class BatchCreationServiceTests
 {
+    [Theory]
+    [InlineData("online")]
+    [InlineData("hYbRiD")]
+    public async Task Accepted_case_insensitive_online_modes_still_require_a_meeting_link(string mode)
+    {
+        using var db=new AcademyDeskDbContext(new DbContextOptionsBuilder<AcademyDeskDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var academy=new Academy{Name="Synthetic"};var course=new ProgramCourse{AcademyId=academy.Id,Name="Synthetic"};db.AddRange(academy,course);await db.SaveChangesAsync();
+        var result=await new BatchCreationService(db).CreateAsync(academy.Id,Request(course.Id) with{DeliveryMode=mode},default);
+        Assert.Equal(400,result.HttpStatus);Assert.Equal("A meeting link is required for online and hybrid classes.",result.Error);Assert.Empty(await db.Batches.ToArrayAsync());
+    }
     private static CreateBatchRequest Request(Guid course,string? code=null,Guid? teacher=null,Guid? branch=null) =>
         new("  Synthetic group  ",code,course,teacher,branch,12,0,null,null,null,null,null,null,null);
 
