@@ -22,7 +22,8 @@ This is **not enrollment execution**. The dependent preparation endpoint returns
 | Check | Result |
 | --- | --- |
 | Fresh source-only API/test build and SQL harness build | PASS; 0 warnings / 0 errors |
-| Affected task, batch-field and loaded servicing tests | 125/125 PASS; zero skipped |
+| Full combined API suite on published c7dfef39 implementation | 2866/2866 PASS; zero skipped |
+| Affected task, batch-field and loaded servicing subset | 125/125 PASS; zero skipped; included in the full total |
 | New actual Identity/protected HTTP/disposable SQL packet | 21/21 PASS |
 | Existing protected batch packet on the same API/harness | 45/45 PASS; 5/5 protected/Manual races, one 201 and one 400, no 429 |
 | Verified dependency and retained receipt | Actual BatchId/ReceiptId, one batch, zero enrollment writes; old execute retry does not redispatch |
@@ -40,13 +41,17 @@ Private evidence under `.build-check/d114-native`:
 - Harness SHA256 `f789f1654d012cfcac050abb93d20b74d5f1d5e97b4eee2c03329689984cdfff`.
 - Build/test logs, TRX, compiler inputs, exact runner/source snapshots and runtime/inventory manifests retained privately. The workflow-only edit was separately parsed and checked against the genuine completed log.
 
+Full combined-suite packet `2f71cea0d64845f685a591c708a5d188` is bound to published implementation `c7dfef39846e2060686b49291dea70fcea958675` and the same API/harness hashes above. Test assembly SHA256 `3c6619c11e7477c3afe6d43f04f0bc7f8e8fbb12fa7171749bb2a92fb552d5c3`. Its TRX independently records2866 total/passed,0failed/skipped. Evidence remains private in `.build-check/d114-full-2f71cea0d64845f685a591c708a5d188`. The125 subset is not added to2866.
+
 ## Retained failures and CI
 
 - Packet `75c685a01c2a4a17abcde4c538a1a604` had a successful native 21-case console run but its collector incorrectly expected22. It remains **FAILED**; the corrected collector ran afresh for the accepted packet above.
 - Packet `58e80aae4d434e519aca87969e0db8ca` refused startup below the unchanged3GiB admission guard. No SQL started. Authorized cache/working-set cleanup preceded a fresh bounded run.
 - A local attempt to parse the workflow with Python found PyYAML unavailable. No dependency was installed. Parsing all shell blocks as PowerShell was corrected to parsing only the changed PowerShell block; bash was not reclassified as PowerShell and no product change was needed.
 - At review, [D113 exact CI48749884821](https://github.com/AcademyDesk/AcademyDesk/actions/runs/48749884821) had passed strict dependency audit, API tests, npm audit/types/lint and harness build; ordinary SQL remained in progress. Its paired Core job failed the required private-source access gate. This is not a whole-run pass. D114 requires its own exact-SHA CI; newer publication may cancel the parent run.
-- D113 full2861/2861 is the prior servicing-source baseline, not a D114 full-suite result. The current local combined result is125 affected tests plus21/45 SQL packets. Do not add unrelated historical counts into a fabricated full current-source total.
+- The initial full-suite512MiB process heap exhausted memory and was stopped after verifying ownership. The fresh1.5GiB packet `4b9754b27ec64f96b419c6eff1d1d50f` aborted with testhost out-of-memory after2708 passes; it remains FAILED and is not full acceptance. The unchanged full suite then passed2866/2866 on a fresh bounded3GiB process heap, retaining3GiB admission,512MiB system safety and180-second time guards. No assertions/source were weakened.
+- [D114 implementation CI48753001287](https://github.com/AcademyDesk/AcademyDesk/actions/runs/48753001287) passed production guards, strict NuGet audit, API regressions, npm audit/types/lint and harness build; SQL was still in progress at final observation. Its required paired Core job failed private-source access. The report-only follow-up has identical application source but still needs its own exact-SHA CI observation.
+- D113 full2861/2861 remains the prior servicing-source baseline. Current D114 full acceptance is2866/2866,125 affected subset and21/45 SQL packets; historical totals are not combined.
 
 ## Next and production status
 
