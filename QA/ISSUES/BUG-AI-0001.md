@@ -1,5 +1,16 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D113 Identity security servicing - 11 December 2026
+
+- [x] Fixed the newly flagged10.0.12 Identity dependency line with10.0.16 packages/runtime; repository/CI SDK10.0.405 and pinned container runtime. Audit gates retained.
+- [x] Full2861/2861 API tests, protected batch45/45 with5/5 races, session revocation36/36 and real refresh-concurrency SQL/HTTP PASS on the patched runtime;15 release guards PASS.
+- [x] Qualified isolated D: SDK/caches, actual loaded-version assertions, private synthetic temp outside Git; original work/evidence/models/seven containers preserved.
+- [ ] Exact new CI/Linux image and private Core access; result-aware conversational coordination/UI/real-model outcomes and existing device/staging/release gates.
+
+No production qualification, main/Azure or model promotion. Original critical issues/BUG-AI-0001 OPEN;90%unproven. Sol High next.
+
+[Report](../REPORTS/D113_IDENTITY_SERVICING_2026-12-11.md) | [Next](../HANDOFF/D114_RESULT_COORDINATION_2026-12-11.md).
+
 ## D112 protected batch operation candidate - 11 December 2026
 
 - [x] Typed batch details from the exact protected task step; current host authorization, explicit approval, atomic shared-domain execution, cancellation and audited GET-only receipt recovery.

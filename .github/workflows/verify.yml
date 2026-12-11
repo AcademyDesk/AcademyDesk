@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.403'
+          dotnet-version: '10.0.405'
       - uses: actions/setup-node@v4
         with:
           node-version: '24.19.0'
@@ -156,6 +156,9 @@ jobs:
         run: |
           docker image inspect mcr.microsoft.com/mssql/server:2022-latest --format '{{json .RepoDigests}}' > .build-check/ci/sql-image-digests.json
           docker image inspect mcr.microsoft.com/azure-storage/azurite:latest --format '{{json .RepoDigests}}' > .build-check/ci/azurite-image-digests.json
+          docker run --rm --network none --entrypoint dotnet academydesk-ci-api:${{ github.sha }} --list-runtimes > .build-check/ci/api-runtimes.txt
+          grep -E '^Microsoft.AspNetCore.App 10\.0\.16 ' .build-check/ci/api-runtimes.txt
+          grep -E '^Microsoft.NETCore.App 10\.0\.16 ' .build-check/ci/api-runtimes.txt
       - name: Ensure verification did not modify tracked source
         run: git diff --exit-code
       - name: Summarize source and verification outcomes
@@ -232,7 +235,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.403'
+          dotnet-version: '10.0.405'
       - name: Prepare pure Core bridge fixture dependencies
         run: |
           mkdir -p .build-check/paired-ci
