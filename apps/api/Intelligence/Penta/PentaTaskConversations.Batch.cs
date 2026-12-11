@@ -67,6 +67,7 @@ public sealed partial class PentaTaskConversations
         var state = ReadState(session);
         if (state.AuthorityVersion != authority.Version || state.Plan is { } scoped && scoped.Scope != Scope(authority, conversation)) return new(403);
         if (session.PendingRequestId is not null || state.Plan is not { } plan) return BatchChanged();
+        var committed = access.ResultCoordinationEnabled ? await VerifiedBatchResults(session, plan, authority, token) : [];
         var id = new Guid(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { BatchPurpose, academy, authority.ActorId, conversation, request })).AsSpan(0, 16));
         var row = await db.PentaOnboardingDrafts.SingleOrDefaultAsync(x => x.Id == id && x.AcademyId == academy &&
             x.ActorUserId == authority.ActorId && x.SessionId == conversation, token);
@@ -76,10 +77,11 @@ public sealed partial class PentaTaskConversations
             // The visible conversation version binds its entire protected plan.
             // Derive the internal revision when omitted; never ask a client to guess it.
             if (preparation!.ExpectedVersion != session.Version || preparation.PlanRevision.HasValue && preparation.PlanRevision != plan.Revision ||
+                committed.Any(x => x.StepId == preparation.StepId) ||
                 await HasBoundBatchOperation(session, token)) return BatchChanged();
             var step = plan.Steps.SingleOrDefault(x => x.Id == preparation.StepId);
             if (step?.ToolKey != PentaTaskCatalog.BatchCreate) return BatchChanged();
-            var payload = BatchPayload(plan, step.Id, authority.Tools);
+            var payload = BatchPayload(plan, step.Id, authority.Tools, committed);
             if (PentaBatchCreationFields.Read(payload) is not { } details) return new(400, Error: "Complete the batch details, including its course, capacity and online meeting link when needed.");
             var problem = await new BatchCreationService(db).ValidateAsync(academy, details, token);
             if (problem is not null) return new(400, Error: problem);
@@ -100,9 +102,10 @@ public sealed partial class PentaTaskConversations
         if (stored is null) return BatchChanged();
         if (stored.AuthorityVersion != authority.Version) return new(403);
         if (row.ExpiresAtUtc <= Now && row.Status != BatchPrefix + "Succeeded") return new(410);
-        if (session.Version != row.ContextVersion || plan.Revision != stored.PlanRevision ||
+        if ((!access.ResultCoordinationEnabled && (session.Version != row.ContextVersion || plan.Revision != stored.PlanRevision)) ||
             plan.Steps.SingleOrDefault(x => x.Id == stored.StepId) is not { } current || current.Revision != stored.StepRevision ||
-            !PentaOperationalPayload.MatchesDigest(BatchPayload(plan, stored.StepId, authority.Tools)!, stored.PayloadHash)) return BatchChanged();
+            !PentaOperationalPayload.MatchesDigest(BatchPayload(plan, stored.StepId, authority.Tools,
+                committed.Where(x => x.StepId != stored.StepId).ToArray())!, stored.PayloadHash)) return BatchChanged();
         if (preparation is not null && (preparation.ExpectedVersion != row.ContextVersion || preparation.PlanRevision.HasValue && preparation.PlanRevision != stored.PlanRevision || preparation.StepId != stored.StepId)) return BatchChanged();
         if (decision is not null && (decision.PayloadHash != stored.PayloadHash ||
             decision.Revision != row.Revision && !(action == BatchAction.Execute && row.Status == BatchPrefix + "Succeeded" && decision.Revision == row.Revision - 1))) return BatchChanged();
@@ -146,15 +149,16 @@ public sealed partial class PentaTaskConversations
         await transaction.CommitAsync(token); return saved;
     }
 
-    // Until the coordinator carries verified host results through later plan edits,
-    // freeze a bound plan rather than letting edits rewrite an approved/committed step.
+    // Mutable approvals remain frozen. With verified-result coordination enabled,
+    // completed receipts protect their own steps without freezing unrelated work.
     private Task<bool> HasBoundBatchOperation(PentaMiniSession session, CancellationToken token) =>
         db.PentaOnboardingDrafts.AnyAsync(x => x.AcademyId == session.AcademyId && x.ActorUserId == session.ActorUserId &&
-            x.SessionId == session.Id && x.Status.StartsWith(BatchPrefix) && x.Status != BatchPrefix + "Cancelled", token);
+            x.SessionId == session.Id && x.Status.StartsWith(BatchPrefix) && x.Status != BatchPrefix + "Cancelled" &&
+            (!access.ResultCoordinationEnabled || (x.Status == BatchPrefix + "Prepared" || x.Status == BatchPrefix + "Authorized") && x.ExpiresAtUtc > Now), token);
 
-    private string? BatchPayload(PentaTaskPlan plan, string step, IReadOnlySet<string> tools)
+    private string? BatchPayload(PentaTaskPlan plan, string step, IReadOnlySet<string> tools, IReadOnlyList<PentaTaskHostResult>? results = null)
     {
-        try { return PentaTaskPlanning.PreparePayload(plan, step, [], tools, Today); }
+        try { return PentaTaskPlanning.PreparePayload(plan, step, results ?? [], tools, Today); }
         catch (ArgumentException) { return null; }
     }
     private IDataProtector BatchProtector(PentaOnboardingDraft row) => protection.CreateProtector(BatchPurpose, row.Id.ToString("D"),

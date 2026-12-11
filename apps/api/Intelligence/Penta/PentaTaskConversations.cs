@@ -26,7 +26,8 @@ internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion
 /// <summary>
 /// Actual protected SQL draft conversations, default-off. Durable claim -> one
 /// planner call outside SQL -> current authorization -> encrypted state/receipt
-/// and mandatory audit in one transaction. NO domain dispatch/approval endpoint.
+/// and mandatory audit in one transaction. Base turns do not dispatch mutations;
+/// the separate Testing-only operation adapters own explicit approval/commit.
 /// </summary>
 public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, IdentityDbContext identity,
     PentaTaskRuntimeAccess access, IPentaTaskPlanner planner, IDataProtectionProvider protection, TimeProvider clock)
@@ -98,6 +99,8 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             scope = Scope(authority, conversation);
             state = ReadState(session);
             if (state.AuthorityVersion != authority.Version || state.Plan is { } existing && existing.Scope != scope) return new(403);
+            if (access.ResultCoordinationEnabled && state.Plan is { } checkedPlan)
+                await VerifiedBatchResults(session, checkedPlan, authority, token);
             var old = await db.PentaMiniTurns.SingleOrDefaultAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId &&
                 x.SessionId == conversation && x.RequestId == input.RequestId, token);
             if (old is not null)
@@ -142,10 +145,14 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         var owned = await Own(academy, authority.ActorId, conversation, token);
         if (owned is null || owned.ExpiresAtUtc <= Now || owned.PendingRequestId != input.RequestId || owned.Version != input.ExpectedVersion) return new(409);
         PentaTaskDecision decision;
+        var committed = access.ResultCoordinationEnabled && state.Plan is { } currentPlan
+            ? await VerifiedBatchResults(owned, currentPlan, currentAuthority, token) : [];
         try { decision = interpretation.Proposal is { } proposal
-            ? PentaTaskDialogue.Apply(scope, input.RequestId, proposal, state.Plan, authority.Tools, Today)
+            ? PentaTaskDialogue.Apply(scope, input.RequestId, proposal, state.Plan, authority.Tools, Today, committed)
             : new("ERROR", state.Plan, "PENTA task planning is unavailable. Your draft is retained and Manual remains available."); }
-        catch (ArgumentException) { decision = new("ERROR", state.Plan, "PENTA could not validate that task interpretation. Your previous draft is retained."); }
+        catch (ArgumentException) { decision = new("ERROR", state.Plan, committed.Count > 0
+            ? "Completed work and your previous draft are retained. Changes to completed records need a separate approved action."
+            : "PENTA could not validate that task interpretation. Your previous draft is retained."); }
         string protectedState;
         try { protectedState = Protect(academy, authority.ActorId, conversation,
             new(PentaTaskDialogue.Contract, owned.Version + 1, authority.Version, decision.Plan)); }
@@ -155,7 +162,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             protectedState = Protect(academy, authority.ActorId, conversation, state with { SessionVersion = owned.Version + 1 });
         }
         var value = new PentaTaskTurnReceipt(conversation, input.RequestId, owned.Version + 1, decision.Kind,
-            decision.Message, PentaTaskDialogue.View(decision.Plan), input.Text);
+            decision.Message, PentaTaskDialogue.View(decision.Plan, committed), input.Text);
         var serialized = JsonSerializer.Serialize(value);
         if (serialized.Length > 40000) throw new InvalidOperationException("Task receipt bound exceeded.");
         var encrypted = Protector(academy, authority.ActorId, conversation).Protect(serialized);

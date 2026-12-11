@@ -22,6 +22,9 @@ public sealed class PentaTaskRuntimeAccess(IdentityDbContext identity, AcademyDe
     internal bool BatchCreationEnabled => Enabled && environment.IsEnvironment("Testing") &&
         config.GetValue<bool>("Penta:Tasks:BatchCreationEnabled");
 
+    internal bool ResultCoordinationEnabled => BatchCreationEnabled &&
+        config.GetValue<bool>("Penta:Tasks:ResultCoordinationEnabled");
+
     internal async Task<PentaTaskAuthority?> ResolveAsync(ClaimsPrincipal principal, Guid academy, CancellationToken token)
     {
         if (!Enabled || principal.Identity?.IsAuthenticated != true || academy == Guid.Empty ||

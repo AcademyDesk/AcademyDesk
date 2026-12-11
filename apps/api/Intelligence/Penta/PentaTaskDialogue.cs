@@ -20,8 +20,10 @@ internal static class PentaTaskDialogue
                     DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
 
     internal static PentaTaskDecision Apply(PentaOperationalScope scope, Guid requestId, JsonElement reply,
-        PentaTaskPlan? current, IReadOnlySet<string> permitted, DateOnly today)
+        PentaTaskPlan? current, IReadOnlySet<string> permitted, DateOnly today,
+        IReadOnlyList<PentaTaskHostResult>? committedResults = null)
     {
+        committedResults ??= [];
         try
         {
             Require(reply, "contract", "request_ref", "kind", "plan", "edits");
@@ -43,16 +45,18 @@ internal static class PentaTaskDialogue
                     var id = edit.GetProperty("step_id").GetString()!;
                     if (!seen.Add(id)) throw Invalid();
                     var fields = JsonSerializer.Serialize(new { set = edit.GetProperty("set"), remove = edit.GetProperty("remove") });
-                    plan = PentaTaskPlanning.Edit(plan, id, plan.Revision, fields, permitted, today);
+                    plan = PentaTaskPlanning.Edit(plan, id, plan.Revision, fields, permitted, today, committedResults);
                 }
-                return new("DRAFT", plan, Present(plan));
+                return new("DRAFT", plan, Present(plan, committedResults));
             }
             if (edits.GetArrayLength() != 0) throw Invalid();
             return kind switch {
                 "clarify" => new("CLARIFICATION_REQUIRED", current, current is null ?
-                    "Tell me what you would like to create or update, including any details you already have. You can combine related tasks." : Present(current)),
-                "status" => new("STATUS", current, current is null ? "There is no task draft in this conversation yet." : Present(current)),
+                    "Tell me what you would like to create or update, including any details you already have. You can combine related tasks." : Present(current, committedResults)),
+                "status" => new("STATUS", current, current is null ? "There is no task draft in this conversation yet." : Present(current, committedResults)),
                 // This endpoint ONLY owns drafts. It has no dispatch/approval operation.
+                "cancel" when committedResults.Count > 0 => new("UNSUPPORTED", current,
+                    "Completed work is saved. Cancel pending operations individually; changing completed records needs a separate approved action."),
                 "cancel" => new("CANCELLED", null, "The pending draft has been cancelled. No academy records were changed."),
                 "unsupported" => new("UNSUPPORTED", current, "That operation is not connected to this task-planning preview yet. Your manual workspace remains available."),
                 _ => throw Invalid() };
@@ -61,21 +65,28 @@ internal static class PentaTaskDialogue
         { throw Invalid(); }
     }
 
-    internal static string Present(PentaTaskPlan plan)
+    internal static string Present(PentaTaskPlan plan, IReadOnlyList<PentaTaskHostResult>? committedResults = null)
     {
-        var issues = plan.Steps.SelectMany(step => step.Issues.Select(issue => (step, issue))).Take(3).ToArray();
-        var prefix = $"I have kept {plan.Steps.Count} related task{(plan.Steps.Count == 1 ? "" : "s")} in your draft. ";
-        if (issues.Length == 0) return prefix + "The draft is ready for backend validation and review. Nothing has been executed.";
+        var done = (committedResults ?? []).Select(x => x.StepId).ToHashSet(StringComparer.Ordinal);
+        var pending = plan.Steps.Where(x => !done.Contains(x.Id)).ToArray();
+        var issues = pending.SelectMany(step => step.Issues.Select(issue => (step, issue))).Take(3).ToArray();
+        var prefix = done.Count > 0 ? $"{done.Count} of {plan.Steps.Count} tasks have verified saved outcomes. " :
+            $"I have kept {plan.Steps.Count} related task{(plan.Steps.Count == 1 ? "" : "s")} in your draft. ";
+        if (pending.Length == 0) return prefix + "All planned work is complete.";
+        if (issues.Length == 0) return prefix + (done.Count > 0 ? "The remaining work needs backend validation and approval." :
+            "The draft is ready for backend validation and review. Nothing has been executed.");
         return prefix + "I still need: " + string.Join("; ", issues.Select(row =>
             row.issue.Field is { } field ? $"{row.step.Id}: {Regex.Replace(field, "(?<=[a-z])(?=[A-Z])", " ")} ({row.issue.Code})" :
-                $"{row.step.Id}: {row.issue.Message}")) + ". No academy records have been changed.";
+                $"{row.step.Id}: {row.issue.Message}")) + (done.Count == 0 ? ". No academy records have been changed." : ". Completed work is retained.");
     }
 
-    internal static JsonElement View(PentaTaskPlan? plan) => JsonSerializer.SerializeToElement(plan?.Steps.Select(step => new {
+    internal static JsonElement View(PentaTaskPlan? plan, IReadOnlyList<PentaTaskHostResult>? committedResults = null) => JsonSerializer.SerializeToElement(plan?.Steps.Select(step => new {
         id = step.Id, tool_key = step.ToolKey, revision = step.Revision, fields = step.Fields,
         bindings = step.Bindings.ToDictionary(x => x.Key, x => new { step_id = x.Value.StepId, output = x.Value.Output }),
         depends_on = step.Dependencies, issues = step.Issues.Select(x => new { field = x.Field, code = x.Code, message = x.Message }),
-        status = step.Status, execution_enabled = false }).ToArray() ?? []);
+        status = committedResults?.Any(x => x.StepId == step.Id) == true ? "succeeded" :
+            step.Issues.Count == 0 && step.Dependencies.Count > 0 && step.Dependencies.All(id => committedResults?.Any(x => x.StepId == id) == true)
+                ? "ready-for-host-validation" : step.Status, execution_enabled = false }).ToArray() ?? []);
 
     private static void Require(JsonElement value, params string[] expected)
     {
