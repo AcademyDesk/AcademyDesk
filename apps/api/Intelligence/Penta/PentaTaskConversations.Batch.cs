@@ -67,7 +67,7 @@ public sealed partial class PentaTaskConversations
         var state = ReadState(session);
         if (state.AuthorityVersion != authority.Version || state.Plan is { } scoped && scoped.Scope != Scope(authority, conversation)) return new(403);
         if (session.PendingRequestId is not null || state.Plan is not { } plan) return BatchChanged();
-        var committed = access.ResultCoordinationEnabled ? await VerifiedBatchResults(session, plan, authority, token) : [];
+        var committed = access.ResultCoordinationEnabled ? await VerifiedTaskResults(session, plan, authority, token) : [];
         var id = new Guid(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { BatchPurpose, academy, authority.ActorId, conversation, request })).AsSpan(0, 16));
         var row = await db.PentaOnboardingDrafts.SingleOrDefaultAsync(x => x.Id == id && x.AcademyId == academy &&
             x.ActorUserId == authority.ActorId && x.SessionId == conversation, token);
@@ -78,7 +78,7 @@ public sealed partial class PentaTaskConversations
             // Derive the internal revision when omitted; never ask a client to guess it.
             if (preparation!.ExpectedVersion != session.Version || preparation.PlanRevision.HasValue && preparation.PlanRevision != plan.Revision ||
                 committed.Any(x => x.StepId == preparation.StepId) ||
-                await HasBoundBatchOperation(session, token)) return BatchChanged();
+                await HasBoundTaskOperation(session, token)) return BatchChanged();
             var step = plan.Steps.SingleOrDefault(x => x.Id == preparation.StepId);
             if (step?.ToolKey != PentaTaskCatalog.BatchCreate) return BatchChanged();
             var payload = BatchPayload(plan, step.Id, authority.Tools, committed);
@@ -151,10 +151,12 @@ public sealed partial class PentaTaskConversations
 
     // Mutable approvals remain frozen. With verified-result coordination enabled,
     // completed receipts protect their own steps without freezing unrelated work.
-    private Task<bool> HasBoundBatchOperation(PentaMiniSession session, CancellationToken token) =>
+    private Task<bool> HasBoundTaskOperation(PentaMiniSession session, CancellationToken token) =>
         db.PentaOnboardingDrafts.AnyAsync(x => x.AcademyId == session.AcademyId && x.ActorUserId == session.ActorUserId &&
-            x.SessionId == session.Id && x.Status.StartsWith(BatchPrefix) && x.Status != BatchPrefix + "Cancelled" &&
-            (!access.ResultCoordinationEnabled || (x.Status == BatchPrefix + "Prepared" || x.Status == BatchPrefix + "Authorized") && x.ExpiresAtUtc > Now), token);
+            x.SessionId == session.Id && (
+            x.Status.StartsWith(BatchPrefix) && x.Status != BatchPrefix + "Cancelled" &&
+            (!access.ResultCoordinationEnabled || (x.Status == BatchPrefix + "Prepared" || x.Status == BatchPrefix + "Authorized") && x.ExpiresAtUtc > Now) ||
+            access.ResultCoordinationEnabled && (x.Status == EnrollmentTaskPrefix + "Prepared" || x.Status == EnrollmentTaskPrefix + "Authorized") && x.ExpiresAtUtc > Now), token);
 
     private string? BatchPayload(PentaTaskPlan plan, string step, IReadOnlySet<string> tools, IReadOnlyList<PentaTaskHostResult>? results = null)
     {

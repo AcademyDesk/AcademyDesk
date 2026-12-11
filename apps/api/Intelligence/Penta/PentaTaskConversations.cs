@@ -100,7 +100,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             state = ReadState(session);
             if (state.AuthorityVersion != authority.Version || state.Plan is { } existing && existing.Scope != scope) return new(403);
             if (access.ResultCoordinationEnabled && state.Plan is { } checkedPlan)
-                await VerifiedBatchResults(session, checkedPlan, authority, token);
+                await VerifiedTaskResults(session, checkedPlan, authority, token);
             var old = await db.PentaMiniTurns.SingleOrDefaultAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId &&
                 x.SessionId == conversation && x.RequestId == input.RequestId, token);
             if (old is not null)
@@ -113,7 +113,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
                 await db.SaveChangesAsync(token); await claim.CommitAsync(token); return new(200, receipt);
             }
             if (session.Version != input.ExpectedVersion || session.PendingRequestId is not null) return new(409);
-            if (await HasBoundBatchOperation(session, token))
+            if (await HasBoundTaskOperation(session, token))
                 return new(409, Error: "This plan has a bound batch operation. Recover it or cancel the unexecuted operation before changing the plan.");
             if (session.Version >= 50 || await db.PentaMiniTurns.CountAsync(x => x.AcademyId == academy && x.CreatedAtUtc >= Now.Date, token) >= 500 ||
                 await db.PentaMiniTurns.CountAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId && x.CreatedAtUtc >= Now.Date, token) >= 100)
@@ -146,7 +146,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         if (owned is null || owned.ExpiresAtUtc <= Now || owned.PendingRequestId != input.RequestId || owned.Version != input.ExpectedVersion) return new(409);
         PentaTaskDecision decision;
         var committed = access.ResultCoordinationEnabled && state.Plan is { } currentPlan
-            ? await VerifiedBatchResults(owned, currentPlan, currentAuthority, token) : [];
+            ? await VerifiedTaskResults(owned, currentPlan, currentAuthority, token) : [];
         try { decision = interpretation.Proposal is { } proposal
             ? PentaTaskDialogue.Apply(scope, input.RequestId, proposal, state.Plan, authority.Tools, Today, committed)
             : new("ERROR", state.Plan, "PENTA task planning is unavailable. Your draft is retained and Manual remains available."); }

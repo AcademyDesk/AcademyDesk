@@ -14,14 +14,16 @@ public sealed partial class PentaTaskConversations
 {
     // The encrypted, committed operation rows ARE the ledger. Never trust a model,
     // browser result claim or a second unaudited copy of produced record IDs.
-    private async Task<IReadOnlyList<PentaTaskHostResult>> VerifiedBatchResults(PentaMiniSession session, PentaTaskPlan plan,
+    private async Task<IReadOnlyList<PentaTaskHostResult>> VerifiedTaskResults(PentaMiniSession session, PentaTaskPlan plan,
         PentaTaskAuthority authority, CancellationToken token)
     {
         var rows = await db.PentaOnboardingDrafts.AsNoTracking().Where(x => x.AcademyId == session.AcademyId &&
-            x.ActorUserId == session.ActorUserId && x.SessionId == session.Id && x.Status == BatchPrefix + "Succeeded").ToArrayAsync(token);
+            x.ActorUserId == session.ActorUserId && x.SessionId == session.Id &&
+            (x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded")).ToArrayAsync(token);
         var results = new List<PentaTaskHostResult>();
         var bodies = new List<BatchBody>();
-        foreach (var row in rows)
+        var enrollments = new List<EnrollmentTaskBody>();
+        foreach (var row in rows.Where(x => x.Status == BatchPrefix + "Succeeded"))
         {
             var body = OpenBatch(row);
             var step = body is null ? null : plan.Steps.SingleOrDefault(x => x.Id == body.StepId);
@@ -33,10 +35,26 @@ public sealed partial class PentaTaskConversations
                 new Dictionary<string, Guid> { ["BatchId"] = receipt.BatchId }));
             bodies.Add(body);
         }
+        foreach (var row in rows.Where(x => x.Status == EnrollmentTaskPrefix + "Succeeded"))
+        {
+            var body = OpenEnrollmentTask(row);
+            var step = body is null ? null : plan.Steps.SingleOrDefault(x => x.Id == body.StepId);
+            if (body?.Receipt is not { } receipt || step?.ToolKey != PentaEnrollmentFields.CreateTool ||
+                body.AuthorityVersion != authority.Version || step.Revision != body.StepRevision ||
+                results.Any(x => x.StepId == body.StepId) || !await EnrollmentTaskReceiptExists(row, body, token))
+                throw new InvalidOperationException("The committed task result could not be verified.");
+            results.Add(new(plan.Scope, step.Id, step.ToolKey, step.Revision, receipt.ReceiptId.ToString("D"),
+                new Dictionary<string, Guid> { ["EnrollmentId"] = receipt.Enrollment.Id }));
+            enrollments.Add(body);
+        }
         foreach (var body in bodies)
             if (!PentaOperationalPayload.MatchesDigest(BatchPayload(plan, body.StepId, authority.Tools,
                 results.Where(x => x.StepId != body.StepId).ToArray())!, body.PayloadHash))
                 throw new InvalidOperationException("The committed task inputs could not be verified.");
+        foreach (var body in enrollments)
+            if (EnrollmentTaskSource(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
+                results.Where(x => x.StepId != body.StepId).ToArray()) != body.SourceHash)
+                throw new InvalidOperationException("The committed enrollment inputs could not be verified.");
         return results;
     }
 
@@ -60,7 +78,7 @@ public sealed partial class PentaTaskConversations
         if (state.AuthorityVersion != authority.Version || state.Plan is not { } plan || plan.Scope != Scope(authority, conversation)) return new(403);
         var step = plan.Steps.SingleOrDefault(x => x.Id == stepId);
         if (step is null || !authority.Tools.Contains(step.ToolKey)) return new(404);
-        var results = await VerifiedBatchResults(session, plan, authority, token);
+        var results = await VerifiedTaskResults(session, plan, authority, token);
         string payload;
         try { payload = PentaTaskPlanning.PreparePayload(plan, stepId, results, authority.Tools, Today); }
         catch (ArgumentException) { return new(409, Error: "This task is completed or still needs details or verified dependency results."); }

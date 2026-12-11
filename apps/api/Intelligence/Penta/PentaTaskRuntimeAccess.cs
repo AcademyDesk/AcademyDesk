@@ -25,11 +25,16 @@ public sealed class PentaTaskRuntimeAccess(IdentityDbContext identity, AcademyDe
     internal bool ResultCoordinationEnabled => BatchCreationEnabled &&
         config.GetValue<bool>("Penta:Tasks:ResultCoordinationEnabled");
 
+    internal bool EnrollmentCreationEnabled => ResultCoordinationEnabled &&
+        config.GetValue<bool>("Penta:Tasks:EnrollmentCreationEnabled");
+
+    internal string? SecurityStamp(ClaimsPrincipal principal) => principal.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType);
+
     internal async Task<PentaTaskAuthority?> ResolveAsync(ClaimsPrincipal principal, Guid academy, CancellationToken token)
     {
         if (!Enabled || principal.Identity?.IsAuthenticated != true || academy == Guid.Empty ||
             !Guid.TryParse(users.GetUserId(principal), out var actorId)) return null;
-        var stamp = principal.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType);
+        var stamp = SecurityStamp(principal);
         if (string.IsNullOrEmpty(stamp)) return null;
         var actor = await identity.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == actorId, token);
         if (actor is not { IsActive: true, IsPlatformOwner: false } || actor.AcademyId != academy || actor.SecurityStamp != stamp) return null;

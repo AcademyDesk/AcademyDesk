@@ -1,5 +1,17 @@
 # Academy Desk handoff
 
+## D115 protected dependent enrollment — 11 December 2026
+
+- [x] Real approved batch → verified BatchId → enrollment validation/review/approval/atomic save and GET-only receipt recovery, using existing domain services. Scoped learner/batch labels and frozen date/status are reviewable.
+- [x] Full current **2879/2879 API tests** (138 affected subset); **45/45 enrollment SQL checks with5/5 task/Manual races**, plus original21/21 result and45/45 batch checks/5races on the same source-only API.
+- [x] Current authority, duplicate/capacity/foreign references, audit rollback, ciphertext/domain/audit/dependency tampering, replay/cancellation/expiry and completed-history protection pass. Original seven containers/DTO/evidence preserved; owned resources cleaned and Docker stopped.
+- [x] Parent CI48753948521 ordinary job SUCCESS; paired private-Core access FAIL. New exact45-case CI guard added; observe this publication's exact run.
+- [ ] New-student intake chain, real-model completed-outcome context, premium chat approval/recovery UI and actual4B compound/unseen qualification; existing all-role16-family/PENTA5/Brain/device/staging/release gates.
+
+Existing learner used; scripted planner; Testing-only/default-off. All six original critical chains/BUG-AI-0001 OPEN;90% unproven; Mini/Plus/Pro unqualified;Ultra deferred. No main/Azure/promotion. **Sol High next.**
+
+[Report](QA/REPORTS/D115_PROTECTED_TASK_ENROLLMENT_2026-12-11.md) | [Next](QA/HANDOFF/D116_STUDENT_CHAIN_AND_MODEL_CONTEXT_2026-12-11.md).
+
 ## D114 verified task-result coordination — 11 December 2026
 
 - [x] Saved batch receipt/domain/audit becomes the trusted dependency result; conversation continues, unfinished steps can change and completed work cannot be rewritten/replayed.

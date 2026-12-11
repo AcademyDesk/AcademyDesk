@@ -79,7 +79,7 @@ jobs:
         shell: pwsh
         run: |
           $harness = Join-Path $PWD '.build-check/ci-sql/bin/SqlHarness/debug/SqlHarness.dll'
-          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskResults', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
+          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
             $env:QA_PENTA_HOST_SECURITY = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_TASKS_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_QUERIES_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
@@ -105,6 +105,12 @@ jobs:
                 $result = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKRESULT REGRESSION 21/21; verified batch receipt to enrollment fields; no enrollment execution or model qualification\.$')
                 if ($result.Count -ne 1) {
                   throw 'The verified task-result SQL packet did not complete all21 checks.'
+                }
+              }
+              if ($module -eq 'PentaTaskEnrollment') {
+                $enrollment = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKENROLL REGRESSION 45/45;5/5 mixed task/Manual races; actual batch-to-enrollment commits; scripted planner only\.$')
+                if ($enrollment.Count -ne 1) {
+                  throw 'The protected task-enrollment SQL packet did not complete all45 checks and5 mixed races.'
                 }
               }
               "SQL module ${module}: PASS" >> $env:GITHUB_STEP_SUMMARY

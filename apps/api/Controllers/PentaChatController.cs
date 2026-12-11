@@ -58,7 +58,7 @@ public sealed partial class PentaChatController(PentaMiniOrchestrator chat, Pent
             // A failed audit/store transaction must never become a success receipt.
             logger.LogWarning("PENTA store/read failed ({FailureType}); trace {TraceId}", ex.GetType().Name, HttpContext.TraceIdentifier);
             return StatusCode(503, new { message = mutation
-                ? "PENTA could not verify or record this operation. Recover this same operation before retrying; a failed response does not confirm whether a batch was created."
+                ? "PENTA could not verify or record this operation. Recover this same operation before retrying; a failed response does not confirm whether academy records were changed."
                 : "PENTA could not verify or record this read. Do not repeat a pending request. Start a new conversation or use the manual workspace." });
         }
     }

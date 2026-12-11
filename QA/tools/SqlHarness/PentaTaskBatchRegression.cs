@@ -21,6 +21,7 @@ internal static partial class SqlHarnessEntryPoint
         internal Guid Course = course;
         internal Guid? Teacher, Branch;
         internal Guid? EnrollmentStudent;
+        internal Guid? EnrollmentBatch;
         internal string EditStep = "batch";
         internal string Name = "Synthetic protected batch", Code = "QA-TASK-BATCH", Kind = "create";
         internal bool OmitCourse;
@@ -34,9 +35,14 @@ internal static partial class SqlHarnessEntryPoint
             if (Branch.HasValue) fields["BranchId"] = Field("reference", Branch.Value.ToString("D"));
             var steps = new List<object> { new { id = "batch", tool_key = PentaTaskCatalog.BatchCreate, tool_revision = 1, fields,
                 bindings = new Dictionary<string, object>(), depends_on = Array.Empty<string>() } };
-            if (EnrollmentStudent is { } student) steps.Add(new { id = "enroll", tool_key = PentaEnrollmentFields.CreateTool, tool_revision = 1,
-                fields = new { StudentId = Field("reference", student.ToString("D")) },
-                bindings = new { BatchId = new { step_id = "batch", output = "BatchId" } }, depends_on = Array.Empty<string>() });
+            if (EnrollmentStudent is { } student) {
+                var enrollmentFields = new Dictionary<string, object> { ["StudentId"] = Field("reference", student.ToString("D")) };
+                var enrollmentBindings = new Dictionary<string, object>();
+                if (EnrollmentBatch is { } batch) enrollmentFields["BatchId"] = Field("reference", batch.ToString("D"));
+                else enrollmentBindings["BatchId"] = new { step_id = "batch", output = "BatchId" };
+                steps.Add(new { id = "enroll", tool_key = PentaEnrollmentFields.CreateTool, tool_revision = 1,
+                    fields = enrollmentFields, bindings = enrollmentBindings, depends_on = Array.Empty<string>() });
+            }
             object? plan = Kind == "create" ? new { contract = PentaTaskPlanning.Contract, base_revision = 0, steps } : null;
             object set = EditStep == "batch" ? new { Name = Field("text", Name) } : new { Status = Field("text", "Active") };
             object[] edits = Kind == "edit" ? [new { step_id = EditStep, set, remove = Array.Empty<string>() }] : [];
