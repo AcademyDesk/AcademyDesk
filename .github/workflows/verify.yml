@@ -79,7 +79,7 @@ jobs:
         shell: pwsh
         run: |
           $harness = Join-Path $PWD '.build-check/ci-sql/bin/SqlHarness/debug/SqlHarness.dll'
-          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
+          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaStudentChain', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
             $env:QA_PENTA_HOST_SECURITY = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_TASKS_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_QUERIES_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
@@ -112,6 +112,10 @@ jobs:
                 if ($enrollment.Count -ne 1) {
                   throw 'The protected task-enrollment SQL packet did not complete all45 checks and5 mixed races.'
                 }
+              }
+              if ($module -eq 'PentaStudentChain') {
+                $chain = @(Select-String -LiteralPath $log -Pattern '^PASS: STUDENTCHAIN REGRESSION 40/40;5/5 mixed intake/Manual races; new student batch enrollment committed; scripted planner only\.$')
+                if ($chain.Count -ne 1) { throw 'The protected student-chain SQL packet did not complete all40 checks and5 mixed races.' }
               }
               "SQL module ${module}: PASS" >> $env:GITHUB_STEP_SUMMARY
             } catch {
@@ -156,6 +160,7 @@ jobs:
           npm install --prefix .build-check/ci-browser --ignore-scripts --no-audit --no-fund playwright-core@1.64.1
           node QA/tools/payroll-print-browser.cjs | tee .build-check/ci/payroll-print-browser.log
           node QA/tools/assessment-isolation-browser.cjs | tee .build-check/ci/assessment-isolation-browser.log
+          node QA/tools/penta-task-conversation-browser.cjs | tee .build-check/ci/penta-task-browser.log
       - name: Build API runtime image
         id: api_image
         run: docker build -f apps/api/Dockerfile -t academydesk-ci-api:${{ github.sha }} .
@@ -212,6 +217,7 @@ jobs:
             .build-check/frontend-tests/
             .build-check/payroll-print-browser/
             .build-check/assessment-browser/
+            .build-check/d116-task-browser/
             QA/EVIDENCE/logs/phase-2b-communication-roundtrip-ui.log
             QA/EVIDENCE/logs/phase-2b-communication-roundtrip-sql.log
 

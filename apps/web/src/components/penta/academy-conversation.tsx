@@ -8,11 +8,32 @@ import MiniConversation from "./mini-conversation";
 import { PentaGlyph } from "./penta-glyph";
 import { usePentaWorkspaceProjection } from "./penta-workspace-context";
 import styles from "./role-penta-entry.module.css";
+import TaskConversation from "./task-conversation";
+import { readPentaJson } from "@/lib/penta-onboarding-channel";
+import taskStyles from "./task-conversation.module.css";
 
 /** One entry point negotiates the actual host protocol. A missing query route
  * may retain the explicitly labelled legacy pilot, never claim query coverage. */
 export default function AcademyConversation({ academyId }: { academyId: string }) {
   const [route, setRoute] = useState<"checking" | "query" | "legacy">("checking");
+  const [tasksReady, setTasksReady] = useState(false), [surface, setSurface] = useState<"ask" | "act">("ask");
+  const [taskBlocked, setTaskBlocked] = useState(false);
+  useEffect(() => {
+    const abort = new AbortController(), bearer = portalAccessToken("AcademyAdmin"), epoch = portalSessionEpoch("AcademyAdmin");
+    const current = () => !abort.signal.aborted && portalAccessToken("AcademyAdmin") === bearer && portalSessionEpoch("AcademyAdmin") === epoch;
+    const timer = setTimeout(() => abort.abort(), 6000);
+    void fetch(`${apiUrl}/api/academies/${academyId}/penta/chat/tasks/catalog`, { headers: { Authorization: "Bearer " + bearer, Accept: "application/json" },
+      cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: abort.signal }).then(async response => {
+      if (!response.ok) { await response.body?.cancel(); return; }
+      const value: unknown = await readPentaJson(response, abort.signal);
+      const operationTools = value !== null && typeof value === "object" && "operationTools" in value ? value.operationTools : null;
+      if (current() && Array.isArray(operationTools) &&
+        ["AcademyDesk.StudentOnboarding.Create", "AcademyDesk.Batch.Create", "AcademyDesk.Enrollment.Create"].every(key => operationTools.includes(key))) {
+        setTasksReady(true); setSurface("act");
+      }
+    }).catch(() => { /* An unavailable task bridge never presents usable actions. */ }).finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); abort.abort(); };
+  }, [academyId]);
   useEffect(() => {
     const abort = new AbortController(), bearer = portalAccessToken("AcademyAdmin");
     const timer = setTimeout(() => { setRoute("query"); abort.abort(); }, 6000);
@@ -24,9 +45,13 @@ export default function AcademyConversation({ academyId }: { academyId: string }
       .finally(() => clearTimeout(timer));
     return () => { clearTimeout(timer); abort.abort(); };
   }, [academyId]);
-  return route === "checking" ? <p role="status">Checking the connected conversation protocol…</p>
+  return <>{tasksReady && <div className={taskStyles.modebar} role="group" aria-label="Conversation mode">
+    <button type="button" aria-pressed={surface === "act"} disabled={taskBlocked} onClick={() => setSurface("act")}>Plan & act</button>
+    <button type="button" aria-pressed={surface === "ask"} disabled={taskBlocked} onClick={() => setSurface("ask")}>Ask academy</button>
+    <small>{taskBlocked ? "Finish review or recover the pending outcome before switching." : "The same academy permissions apply in both views."}</small>
+  </div>}{tasksReady && surface === "act" ? <TaskConversation academyId={academyId} active safetyChanged={setTaskBlocked} /> : route === "checking" ? <p role="status">Checking the connected conversation protocol…</p>
     : route === "legacy" ? <><p className={styles.miniNotice}>Only the legacy student-fee pilot is connected here. Teacher, batch and other operations are unavailable in this pilot.</p><MiniConversation academyId={academyId} /></>
-    : <QueryConversation academyId={academyId} />;
+    : <QueryConversation academyId={academyId} />}</>;
 }
 
 export function QueryConversation({ academyId }: { academyId: string }) {

@@ -28,6 +28,12 @@ public sealed class PentaTaskRuntimeAccess(IdentityDbContext identity, AcademyDe
     internal bool EnrollmentCreationEnabled => ResultCoordinationEnabled &&
         config.GetValue<bool>("Penta:Tasks:EnrollmentCreationEnabled");
 
+    internal bool StudentCreationEnabled => ResultCoordinationEnabled &&
+        config.GetValue<bool>("Penta:Tasks:StudentCreationEnabled");
+
+    internal bool OutcomeContextEnabled => ResultCoordinationEnabled &&
+        config.GetValue<bool>("Penta:Tasks:OutcomeContextEnabled");
+
     internal string? SecurityStamp(ClaimsPrincipal principal) => principal.FindFirstValue(users.Options.ClaimsIdentity.SecurityStampClaimType);
 
     internal async Task<PentaTaskAuthority?> ResolveAsync(ClaimsPrincipal principal, Guid academy, CancellationToken token)

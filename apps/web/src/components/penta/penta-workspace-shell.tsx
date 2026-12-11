@@ -9,7 +9,7 @@ import { usePentaManualTheme } from "@/components/penta-manual-theme";
 import { Modal } from "@/vendor/penta-operational/frontend/shared-foundation/src";
 import { PentaGlyph, type PentaGlyphName } from "./penta-glyph";
 import { queryEntityLabel } from "@/lib/penta-query-conversation";
-import { PentaWorkspaceContext, type PentaWorkspaceSnapshot } from "./penta-workspace-context";
+import { PentaWorkspaceContext, PentaTaskWorkspaceContext, PentaTaskReviewContext, type PentaTaskWorkspaceSnapshot, type PentaWorkspaceSnapshot } from "./penta-workspace-context";
 import s from "./penta-workspace-shell.module.css";
 
 const capabilities: { name: string; icon: PentaGlyphName; tagline: string; description: string }[] = [
@@ -30,21 +30,30 @@ export default function PentaWorkspaceShell({ workspace, verified, miniEvaluatio
   const [help, setHelp] = useState<string | null>(null);
   const [section, setSection] = useState<"connections" | "review" | "models" | "new" | null>(null);
   const [projection, setProjection] = useState<PentaWorkspaceSnapshot | null>(null);
+  const [taskProjection, setTaskProjection] = useState<PentaTaskWorkspaceSnapshot | null>(null);
+  const [taskReviewTarget, setTaskReviewTarget] = useState<HTMLElement | null>(null);
   const projectionEpoch = useRef<string | null>(null);
   const publish = useCallback((value: PentaWorkspaceSnapshot | null) => {
     setProjection(value && projectionEpoch.current && projectionEpoch.current===portalSessionEpoch(workspace) && portalAccessToken(workspace) ? value : null);
   }, [workspace]);
+  const publishTasks = useCallback((value: PentaTaskWorkspaceSnapshot | null) => {
+    setTaskProjection(value && projectionEpoch.current === portalSessionEpoch(workspace) && portalAccessToken(workspace) ? value : null);
+  }, [workspace]);
   useEffect(()=>{
     projectionEpoch.current=portalSessionEpoch(workspace);
-    const clear=()=>{projectionEpoch.current=null;setProjection(null);};
+    const clear=()=>{projectionEpoch.current=null;setProjection(null);setTaskProjection(null);};
     const changed=(event:Event)=>{if((event as CustomEvent).detail===workspace)clear();};
     const stored=(event:StorageEvent)=>{if(isPortalSignOutEvent(event,workspace)||portalSessionEpoch(workspace)!==projectionEpoch.current)clear();};
     window.addEventListener(portalSessionChangedEvent,changed);window.addEventListener(portalSignOutEvent,changed);window.addEventListener("storage",stored);
     return()=>{projectionEpoch.current=null;window.removeEventListener(portalSessionChangedEvent,changed);window.removeEventListener(portalSignOutEvent,changed);window.removeEventListener("storage",stored);};
   },[workspace]);
   const snapshot = verified ? projection : null;
+  const taskSnapshot = verified ? taskProjection : null;
+  const conversationAvailable = taskSnapshot?.available ?? snapshot?.available;
+  const conversationPending = taskSnapshot ? taskSnapshot.busy || taskSnapshot.phase === "unknown" || taskSnapshot.operations.some(o => ["Prepared", "Authorized"].includes(o.status)) : snapshot?.pending;
+  const recentTurns = taskSnapshot?.turns ?? snapshot?.turns;
   const latest = snapshot?.turns.at(-1);
-  const providerStatus = !miniEvaluation ? "Host-guided workspace" : snapshot === null ? "Provider status not reported" : snapshot.phase === "checking" ? "Checking provider" : snapshot.available ? "Read provider available" : "Model connection unavailable";
+  const providerStatus = taskSnapshot ? "Protected actions connected" : !miniEvaluation ? "Host-guided workspace" : snapshot === null ? "Provider status not reported" : snapshot.phase === "checking" ? "Checking provider" : snapshot.available ? "Read provider available" : "Model connection unavailable";
   const helpTrigger = useRef<HTMLButtonElement | null>(null);
   const conversation = useRef<HTMLDivElement>(null);
   useEffect(() => { if (help === null) helpTrigger.current?.focus(); }, [help]);
@@ -56,7 +65,7 @@ export default function PentaWorkspaceShell({ workspace, verified, miniEvaluatio
     });
   };
   const navigation = <>
-    <button type="button" className={s.newConversation} disabled={!snapshot?.available || snapshot.pending} onClick={() => {setOverlay(null);setSection("new");}}><span aria-hidden="true">＋</span> New conversation</button>
+    <button type="button" className={s.newConversation} disabled={!conversationAvailable || conversationPending} onClick={() => {setOverlay(null);setSection("new");}}><span aria-hidden="true">＋</span> New conversation</button>
     <p className={s.eyebrow}>YOUR WORKSPACE</p>
     <button type="button" className={s.navActive} onClick={focusConversation}><PentaGlyph name="chat" />Conversation</button>
     <Link href={workspaceHomes[workspace].manual}><PentaGlyph name="grid" />Manual workspace</Link>
@@ -64,8 +73,8 @@ export default function PentaWorkspaceShell({ workspace, verified, miniEvaluatio
     <button type="button" onClick={() => { setOverlay(null); setSection("connections"); }}><PentaGlyph name="connections" />Connections</button>
     <button type="button" onClick={() => { setOverlay(null); setSection("review"); }}><PentaGlyph name="receipt" />Review queue</button>
     <button type="button" className={s.mobileModel} onClick={() => {setOverlay(null);setSection("models");}}><PentaGlyph name="spark" />Model · MINI</button>
-    <div className={s.recent}><p className={s.eyebrow}>CURRENT CONVERSATION</p>{snapshot?.turns.length ? snapshot.turns.slice(-6).map(turn => <button type="button" key={turn.requestId} onClick={() => {
-      setOverlay(null); requestAnimationFrame(() => document.getElementById("penta-turn-" + turn.requestId)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    <div className={s.recent}><p className={s.eyebrow}>CURRENT CONVERSATION</p>{recentTurns?.length ? recentTurns.slice(-6).map(turn => <button type="button" key={turn.requestId} onClick={() => {
+      setOverlay(null); requestAnimationFrame(() => document.getElementById((taskSnapshot ? "penta-task-turn-" : "penta-turn-") + turn.requestId)?.scrollIntoView({ block: "start", behavior: "smooth" }));
     }}><PentaGlyph name="chat" /><span>{turn.inputText}</span></button>) : <p>Verified responses will appear here as you work.</p>}{snapshot?.hasMore && <small>Showing recent responses from this conversation.</small>}</div>
     {workflows && <div className={s.workflowLinks}><p className={s.eyebrow}>PROTECTED WORKFLOWS</p>{workflows}</div>}
   </>;
@@ -77,7 +86,7 @@ export default function PentaWorkspaceShell({ workspace, verified, miniEvaluatio
     <div className={s.contextSection}><p className={s.eyebrow}>ACTION REVIEW</p><p>{latest?.result ? "This response read existing records. It did not change data or send a message." : "Consequential actions keep their host validation and required approvals. Nothing is approved by choosing a model."}</p><button type="button" className={s.textAction} onClick={() => setSection("review")}>Review protected workflows <span aria-hidden="true">↗</span></button></div>
     <div className={s.contextFooter}><PentaGlyph name="shield" />Permission checked. Source attached. You stay in control.</div>
   </>;
-  return <PentaWorkspaceContext.Provider value={publish}><main {...theme} className={`${theme.className} ${s.workspace}`}>
+  return <PentaWorkspaceContext.Provider value={publish}><PentaTaskWorkspaceContext.Provider value={publishTasks}><PentaTaskReviewContext.Provider value={taskReviewTarget}><main {...theme} className={`${theme.className} ${s.workspace}`}>
     <a className={s.skip} href="#penta-conversation">Skip to conversation</a>
     <header className={s.header}>
       <div className={s.brand}><span className={s.mark}><PentaGlyph name="spark" /></span><div><strong>PENTA AI</strong><small>Your intelligent workspace</small></div></div>
@@ -96,8 +105,8 @@ export default function PentaWorkspaceShell({ workspace, verified, miniEvaluatio
         </button><button type="button" className={s.info} aria-label={`About ${capability.name}`} onClick={event => { helpTrigger.current = event.currentTarget; setHelp(capability.name); }}>!</button>
       </div>)}</nav>
       <div className={s.canvas}>
-        <section className={s.conversation} aria-label="PENTA workspace conversation"><div className={s.conversationHeading}><span className={s.eyebrow}>ONE WORKSPACE. FIVE INTELLIGENCES.</span><h1>{workspace === "Platform" ? "Your platform. One intelligent space." : workspace === "Teacher" ? "Your teaching. One intelligent space." : workspace === "Portal" ? "Your learning. One intelligent space." : "Your academy. One intelligent space."}</h1><p>Think out loud. Find the answer. Move work forward.</p></div><div id="penta-conversation" ref={conversation} tabIndex={-1} className={s.conversationBody}>{children}</div></section>
-        <aside className={s.context} aria-label="Workspace context">{context}</aside>
+        <section className={s.conversation} aria-label="PENTA workspace conversation"><div className={s.conversationHeading}><span className={s.eyebrow}>ONE WORKSPACE. FIVE INTELLIGENCES.</span><h1>{workspace === "Platform" ? "Your platform. One intelligent space." : workspace === "Teacher" ? "Your teaching. One intelligent space." : workspace === "Portal" ? "Your learning. One intelligent space." : "Your academy. One intelligent space."}</h1><p>Think out loud. Find the answer. Move work forward.</p></div><div id="penta-conversation" ref={conversation} tabIndex={-1} className={`${s.conversationBody} ${taskSnapshot ? s.taskBody : ""}`}>{children}</div></section>
+        <aside className={s.context} aria-label="Workspace context">{taskSnapshot ? <><div className={s.contextHeading}><PentaGlyph name="receipt" /><h2>Plan & review</h2></div><div ref={setTaskReviewTarget} /></> : context}</aside>
       </div>
     </div>
     <Modal open={overlay === "navigation"} title="Your workspace" onClose={() => setOverlay(null)} drawer><nav className={s.mobileNavigation}>{navigation}</nav></Modal>
@@ -110,7 +119,7 @@ export default function PentaWorkspaceShell({ workspace, verified, miniEvaluatio
       {name:"ULTRA",detail:"Future high-capacity tier",status:"Deferred",current:false},
     ].map(model=><button type="button" key={model.name} disabled={!model.current} aria-pressed={model.current} onClick={()=>setSection(null)}><PentaGlyph name="spark" /><span><strong>{model.name}</strong><small>{model.detail}</small></span><em>{model.status}</em></button>)}</div><p className={s.dialogIntro}>This selector does not load weights, upgrade permissions or redirect a request to an unavailable tier. Mini is not production-qualified.</p></Modal>
     <Modal open={section === "connections"} title="Workspace connections" onClose={() => setSection(null)}><div className={s.connectionTile}><PentaGlyph name="connections" /><div><strong>Academy Desk</strong><p>{verified ? "Authenticated host workspace" : "Workspace verification pending"}</p><small>{providerStatus} · Manual remains available</small></div></div><p className={s.dialogIntro}>Only the academy and records permitted by your signed-in account can be retrieved. No external connector is presented as connected without host verification.</p>{snapshot?.entities.length ? <p>Connected record types: {snapshot.entities.map(queryEntityLabel).join(", ")}.</p> : null}<Link className={s.dialogLink} href={workspaceHomes[workspace].manual}>Open permitted Manual settings and integrations ↗</Link></Modal>
-    <Modal open={section === "review"} title="Action review" onClose={() => setSection(null)}><p>Read results do not require an approval. Creates, updates, deletions and sends must use their protected host workflows and required confirmations.</p><p>No approval queue has been loaded here; an empty display does not mean the academy has no pending work.</p>{workflows ? <div className={s.workflowLinks}>{workflows}</div> : <Link className={s.dialogLink} href={workspaceHomes[workspace].manual}>Open your permitted Manual workspace ↗</Link>}</Modal>
-    <Modal open={section === "new"} title="Start a new conversation?" onClose={() => setSection(null)}><p>This opens a separate conversation and replaces this page’s recovery pointer. The current responses remain protected on the server, but are not listed in the new conversation.</p><button type="button" className={s.dialogLink} disabled={!snapshot?.available || snapshot.pending} onClick={()=>{window.dispatchEvent(new Event("penta-request-new-conversation"));setSection(null);}}>Start new conversation</button></Modal>
-  </main></PentaWorkspaceContext.Provider>;
+    <Modal open={section === "review"} title="Action review" onClose={() => setSection(null)}>{taskSnapshot ? <><p>Review the current conversation’s exact changes in the Plan & review panel. This is not an academy-wide approval queue.</p><ul>{taskSnapshot.operations.filter(o => ["Prepared", "Authorized"].includes(o.status)).map(o => <li key={o.request}>{o.label} · {o.status === "Prepared" ? "Awaiting your review" : "Approved, not yet saved"}</li>)}</ul></> : <><p>Read results do not require an approval. Creates, updates, deletions and sends must use their protected host workflows and required confirmations.</p><p>No approval queue has been loaded here; an empty display does not mean the academy has no pending work.</p></>}{workflows ? <div className={s.workflowLinks}>{workflows}</div> : <Link className={s.dialogLink} href={workspaceHomes[workspace].manual}>Open your permitted Manual workspace ↗</Link>}</Modal>
+    <Modal open={section === "new"} title="Start a new conversation?" onClose={() => setSection(null)}><p>This opens a separate conversation and replaces this page’s recovery pointer. The current responses remain protected on the server, but are not listed in the new conversation.</p><button type="button" className={s.dialogLink} disabled={!conversationAvailable || conversationPending} onClick={()=>{window.dispatchEvent(new Event("penta-request-new-conversation"));setSection(null);}}>Start new conversation</button></Modal>
+  </main></PentaTaskReviewContext.Provider></PentaTaskWorkspaceContext.Provider></PentaWorkspaceContext.Provider>;
 }

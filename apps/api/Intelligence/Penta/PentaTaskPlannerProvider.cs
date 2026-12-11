@@ -42,6 +42,9 @@ public sealed class PentaTaskPlannerProvider(HttpClient http, IConfiguration con
             if (runtime is null || source is null || prompt is null ||
                 !response.Headers.TryGetValues("X-Penta-Task-Contract", out var versions) ||
                 !versions.SequenceEqual(new[] { PentaTaskDialogue.Contract })) return new(null, "RuntimeIdentityFailed");
+            if (hostRequest.TryGetProperty("outcome_context", out _) &&
+                (!response.Headers.TryGetValues("X-Penta-Task-Context", out var contextVersions) ||
+                 !contextVersions.SequenceEqual(new[] { PentaTaskDialogue.OutcomeContract }))) return new(null, "ContextContractFailed");
             var proposal = await PentaMiniProvider.BoundedJsonAsync(response.Content, deadline.Token, 32 * 1024);
             return new(proposal, Runtime: runtime, TaskSourceSha256: source, TaskPromptSha256: prompt);
         }

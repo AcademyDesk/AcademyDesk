@@ -8,10 +8,14 @@ internal sealed record PentaTaskDecision(string Kind, PentaTaskPlan? Plan, strin
 internal static class PentaTaskDialogue
 {
     internal const string Contract = "academy-task-dialogue.v1";
+    internal const string OutcomeContract = "academy-task-outcomes.v1";
 
     internal static JsonElement Request(Guid requestId, string text, PentaTaskPlan? current,
-        IReadOnlySet<string> permitted, DateOnly today) => JsonSerializer.SerializeToElement(new {
+        IReadOnlySet<string> permitted, DateOnly today, IReadOnlyList<PentaTaskHostResult>? results = null) => JsonSerializer.SerializeToElement(new {
             contract = Contract, request_ref = requestId.ToString("D"), text,
+            outcome_context = results is null ? null : new { contract = OutcomeContract,
+                completed = results.Select(result => new { step_id = result.StepId, tool_key = result.ToolKey,
+                    step_revision = result.DraftRevision, receipt_ref = result.ReceiptRef }).ToArray() },
             catalog = PentaTaskRuntimeAccess.Describe(permitted, today),
             tasks = current?.Steps.Select(step => new { id = step.Id, tool_key = step.ToolKey,
                 revision = step.Revision, fields = step.Fields,
@@ -75,9 +79,14 @@ internal static class PentaTaskDialogue
         if (pending.Length == 0) return prefix + "All planned work is complete.";
         if (issues.Length == 0) return prefix + (done.Count > 0 ? "The remaining work needs backend validation and approval." :
             "The draft is ready for backend validation and review. Nothing has been executed.");
-        return prefix + "I still need: " + string.Join("; ", issues.Select(row =>
-            row.issue.Field is { } field ? $"{row.step.Id}: {Regex.Replace(field, "(?<=[a-z])(?=[A-Z])", " ")} ({row.issue.Code})" :
-                $"{row.step.Id}: {row.issue.Message}")) + (done.Count == 0 ? ". No academy records have been changed." : ". Completed work is retained.");
+        var first = issues[0];
+        var subject = first.step.ToolKey switch { PentaOnboardingFields.Tool => "student intake", PentaTaskCatalog.BatchCreate => "new batch",
+            PentaEnrollmentFields.CreateTool => "enrollment", _ => "task" };
+        var question = first.issue.Field is { } field ? $"For the {subject}, please provide {Regex.Replace(field, "(?<=[a-z])(?=[A-Z])", " ")}." :
+            $"For the {subject}: {first.issue.Message}";
+        var upcoming = issues.Skip(1).Where(row => row.issue.Field is not null).Select(row => Regex.Replace(row.issue.Field!, "(?<=[a-z])(?=[A-Z])", " ")).ToArray();
+        return prefix + question + (upcoming.Length > 0 ? " After that, we will collect " + string.Join(" and ", upcoming) + "." : "") +
+            (done.Count == 0 ? " No academy records have been changed." : " Completed work is retained.");
     }
 
     internal static JsonElement View(PentaTaskPlan? plan, IReadOnlyList<PentaTaskHostResult>? committedResults = null) => JsonSerializer.SerializeToElement(plan?.Steps.Select(step => new {

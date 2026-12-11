@@ -156,7 +156,8 @@ public sealed partial class PentaTaskConversations
             x.SessionId == session.Id && (
             x.Status.StartsWith(BatchPrefix) && x.Status != BatchPrefix + "Cancelled" &&
             (!access.ResultCoordinationEnabled || (x.Status == BatchPrefix + "Prepared" || x.Status == BatchPrefix + "Authorized") && x.ExpiresAtUtc > Now) ||
-            access.ResultCoordinationEnabled && (x.Status == EnrollmentTaskPrefix + "Prepared" || x.Status == EnrollmentTaskPrefix + "Authorized") && x.ExpiresAtUtc > Now), token);
+            access.ResultCoordinationEnabled && (x.Status == EnrollmentTaskPrefix + "Prepared" || x.Status == EnrollmentTaskPrefix + "Authorized" ||
+                x.Status == StudentTaskPrefix + "Prepared" || x.Status == StudentTaskPrefix + "Authorized") && x.ExpiresAtUtc > Now), token);
 
     private string? BatchPayload(PentaTaskPlan plan, string step, IReadOnlySet<string> tools, IReadOnlyList<PentaTaskHostResult>? results = null)
     {

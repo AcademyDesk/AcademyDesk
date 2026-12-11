@@ -1,0 +1,61 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs');
+const ts=require(process.env.QA_WEB_TYPESCRIPT||'../../apps/web/node_modules/typescript');
+const {id,createFixture}=require('./penta-task-fixture.cjs');
+function load(name,imports={}){const m={exports:{}};const js=ts.transpileModule(fs.readFileSync('apps/web/src/lib/'+name+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('require','module','exports',js)(key=>{if(!(key in imports))throw Error(key);return imports[key]},m,m.exports);return m.exports;}
+const channel=load('penta-onboarding-channel',{'./api':{}}),lib=load('penta-task-conversation',{'./penta-onboarding-channel':channel});
+function setup(server=createFixture(),storageMap=new Map(),settings={}){
+ let view,seq=60,current=true;
+ const storage={getItem:k=>storageMap.get(k)??null,setItem:(k,v)=>{if(settings.storageFailure)throw Error('Storage unavailable');storageMap.set(k,v)},removeItem:k=>storageMap.delete(k)};
+ const driver=lib.createTaskConversation({academyId:server.academy,epoch:'synthetic-epoch',current:()=>current,signal:new AbortController().signal,
+  send:async(path,method,body)=>{const reply=await server.respond(path,method,body);return Response.json(reply.body,{status:reply.status??200})}},()=>storage,v=>view=v,()=>id(seq++));
+ return{server,driver,storageMap,view:()=>view,close:()=>{current=false}};
+}
+async function save(f,key){const step=f.view().tasks.find(t=>t.id===key);await f.driver.act(step,'prepare');await f.driver.act(step,'approve');await f.driver.act(step,'execute');}
+test('one conversation completes three individually approved actions with derived dependency status',async()=>{
+ const f=setup();await f.driver.initialise();await f.driver.send('Create a student, batch and enrollment.');
+ await save(f,'students');await save(f,'batches');await save(f,'enrollments');
+ a.deepEqual(f.server.effects,{students:1,batches:1,enrollments:1});a.ok(f.view().tasks.every(t=>t.status==='succeeded'));
+ a.equal(f.server.calls.filter(c=>c.path.endsWith('/turns')).length,1);a.equal(f.view().operations.length,3);
+ const persisted=[...f.storageMap.values()].join();a.doesNotMatch(persisted,/Anika|Shah|DateOfBirth|payloadHash|approvalId|password/);
+});
+for(const key of ['students','batches','enrollments'])test('lost '+key+' success is GET-recovered without repeating mutation or prompt',async()=>{
+ const server=createFixture({loseExecute:key}),f=setup(server);await f.driver.initialise();await f.driver.send('Create student, batch, enrollment.');
+ for(const k of ['students','batches','enrollments']){await save(f,k);if(k===key)break;}
+ a.equal(f.view().phase,'unknown');const posts=server.calls.filter(c=>c.method==='POST').length;
+ f.driver.dispose();const resumed=setup(server,f.storageMap);await resumed.driver.initialise();
+ a.equal(resumed.view().phase,'idle');a.equal(server.effects[key],1);a.equal(server.calls.filter(c=>c.method==='POST').length,posts);
+ a.ok(resumed.view().operations.some(o=>o.kind===key&&o.status==='Succeeded'));
+});
+test('simultaneous prompt submissions create one session and one planner turn',async()=>{
+ const f=setup();await f.driver.initialise();await Promise.all([f.driver.send('First prompt'),f.driver.send('Second prompt')]);
+ a.equal(f.server.calls.filter(c=>c.path==='/tasks/conversations').length,1);a.equal(f.server.calls.filter(c=>c.path.endsWith('/turns')).length,1);
+});
+test('prepared action blocks editing until explicit cancellation',async()=>{
+ const f=setup();await f.driver.initialise();await f.driver.send('Create a student.');const step=f.view().tasks[0];await f.driver.act(step,'prepare');
+ const before=f.server.calls.length;a.equal(await f.driver.send('Change it now'),false);a.equal(f.server.calls.length,before);
+ await f.driver.act(step,'cancel');a.equal(f.view().operations[0].status,'Cancelled');a.equal(await f.driver.send('Change the pending details'),true);
+});
+for(const bad of ['hash','request','receipt','credential'])test('malformed '+bad+' cannot become a verified action result',async()=>{
+ const server=createFixture({changeReply:(v,action)=>{if(action!=='execute')return v;if(bad==='hash')v.payloadHash='b'.repeat(64);if(bad==='request')v.requestId=id(999);if(bad==='receipt')v.receipt=null;if(bad==='credential')v.fields.StudentTemporaryPassword={kind:'text',value:'synthetic-forbidden'};return v;}});
+ const f=setup(server);await f.driver.initialise();await f.driver.send('Create student.');await save(f,'students');
+ a.equal(f.view().phase,'unknown');a.ok(!f.view().operations.some(o=>o.status==='Succeeded'));
+});
+test('current-session loss suppresses late records and future dispatch',async()=>{
+ const f=setup();await f.driver.initialise();const before=f.server.calls.length;f.close();a.equal(await f.driver.send('Create student.'),false);a.equal(f.server.calls.length,before);
+});
+test('foreign or malformed stored cursor is purged without a scoped recovery read',async()=>{
+ const map=new Map([['academydesk.penta.task-recovery.v1',JSON.stringify({academy:id(999),epoch:'synthetic-epoch',conversation:id(2),expires:'2030-01-01T00:00:00Z',operations:[]})]]);
+ const f=setup(createFixture(),map);await f.driver.initialise();a.equal(map.size,0);a.equal(f.server.calls.length,1);
+});
+test('unavailable recovery storage prevents prepare from dispatching',async()=>{
+ const flags={},f=setup(createFixture(),new Map(),flags);await f.driver.initialise();await f.driver.send('Create student.');flags.storageFailure=true;
+ const before=f.server.calls.length;await f.driver.act(f.view().tasks[0],'prepare');a.equal(f.server.calls.length,before);a.equal(f.view().phase,'unknown');
+});
+test('pending approval expiry retains completed parents and permits fresh review',async()=>{
+ const options={},f=setup(createFixture(options));await f.driver.initialise();await f.driver.send('Create student and batch.');await save(f,'students');
+ const batch=f.view().tasks.find(t=>t.id==='batches');await f.driver.act(batch,'prepare');options.expire='batches';await f.driver.act(batch,'approve');
+ a.equal(f.view().phase,'idle');a.ok(f.view().operations.some(o=>o.kind==='students'&&o.status==='Succeeded'));
+ a.ok(f.view().operations.some(o=>o.kind==='batches'&&o.status==='Expired'));a.ok(f.storageMap.size>0);a.equal(f.server.effects.students,1);
+ options.expire=null;await f.driver.act(f.view().tasks.find(t=>t.id==='batches'),'prepare');a.equal(f.view().operations.find(o=>o.kind==='batches').status,'Prepared');
+});

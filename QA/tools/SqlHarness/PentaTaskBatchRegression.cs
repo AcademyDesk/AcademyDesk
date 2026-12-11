@@ -22,12 +22,14 @@ internal static partial class SqlHarnessEntryPoint
         internal Guid? Teacher, Branch;
         internal Guid? EnrollmentStudent;
         internal Guid? EnrollmentBatch;
+        internal Dictionary<string, object>? NewStudentFields, StudentEdits;
+        internal JsonElement LastRequest;
         internal string EditStep = "batch";
         internal string Name = "Synthetic protected batch", Code = "QA-TASK-BATCH", Kind = "create";
         internal bool OmitCourse;
         public Task<PentaTaskPlannerOutcome> PlanAsync(JsonElement request, CancellationToken token)
         {
-            Calls++;
+            Calls++; LastRequest = request.Clone();
             object Field(string kind, object value) => new { kind, value };
             var fields = new Dictionary<string, object> { ["Name"] = Field("text", Name), ["BatchCode"] = Field("text", Code), ["Capacity"] = Field("integer", 8) };
             if (!OmitCourse) fields["CourseId"] = Field("reference", Course.ToString("D"));
@@ -35,16 +37,20 @@ internal static partial class SqlHarnessEntryPoint
             if (Branch.HasValue) fields["BranchId"] = Field("reference", Branch.Value.ToString("D"));
             var steps = new List<object> { new { id = "batch", tool_key = PentaTaskCatalog.BatchCreate, tool_revision = 1, fields,
                 bindings = new Dictionary<string, object>(), depends_on = Array.Empty<string>() } };
+            if (NewStudentFields is not null) steps.Insert(0, new { id = "student", tool_key = PentaOnboardingFields.Tool, tool_revision = 1,
+                fields = NewStudentFields, bindings = new Dictionary<string, object>(), depends_on = Array.Empty<string>() });
             if (EnrollmentStudent is { } student) {
-                var enrollmentFields = new Dictionary<string, object> { ["StudentId"] = Field("reference", student.ToString("D")) };
+                var enrollmentFields = new Dictionary<string, object>();
                 var enrollmentBindings = new Dictionary<string, object>();
+                if (NewStudentFields is null) enrollmentFields["StudentId"] = Field("reference", student.ToString("D"));
+                else enrollmentBindings["StudentId"] = new { step_id = "student", output = "StudentId" };
                 if (EnrollmentBatch is { } batch) enrollmentFields["BatchId"] = Field("reference", batch.ToString("D"));
                 else enrollmentBindings["BatchId"] = new { step_id = "batch", output = "BatchId" };
                 steps.Add(new { id = "enroll", tool_key = PentaEnrollmentFields.CreateTool, tool_revision = 1,
                     fields = enrollmentFields, bindings = enrollmentBindings, depends_on = Array.Empty<string>() });
             }
             object? plan = Kind == "create" ? new { contract = PentaTaskPlanning.Contract, base_revision = 0, steps } : null;
-            object set = EditStep == "batch" ? new { Name = Field("text", Name) } : new { Status = Field("text", "Active") };
+            object set = EditStep == "student" ? StudentEdits ?? new Dictionary<string, object>() : EditStep == "batch" ? new { Name = Field("text", Name) } : new { Status = Field("text", "Active") };
             object[] edits = Kind == "edit" ? [new { step_id = EditStep, set, remove = Array.Empty<string>() }] : [];
             return Task.FromResult(new PentaTaskPlannerOutcome(JsonSerializer.SerializeToElement(new {
                 contract = PentaTaskDialogue.Contract, request_ref = request.GetProperty("request_ref").GetString(), kind = Kind, plan, edits })));

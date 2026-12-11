@@ -1,5 +1,35 @@
 # Academy Desk handoff
 
+## D116 full intake-to-enrollment chat candidate — 11 December 2026
+
+- [x] New student → new batch → enrollment connected to prompt-first PENTA chat,
+  required-detail follow-ups, separate exact review/approval/save and verified
+  dependency IDs through existing domain services. No login account provisioning.
+- [x] Current **2895/2895 API tests**, new **40/40 real Identity/HTTP/SQL checks
+  with5/5 intake/Manual races**, existing45 enrollment/5races,21results and45batch/
+  5races PASS on the same source-only API. Optional fields, guardian rules,
+  revocation, duplicates, mandatory-audit rollback and receipt integrity retained.
+- [x] Client14/14; actual Chromium7/7 task UI plus36/36shared shell cases;
+  Next16.4.5 production build/TypeScript/affected lint PASS. Dark/light responsive
+  central chat/right review, readable labels, visible composer, exact approval,
+  saved receipts/Manual links and GET-only lost-response/reload recovery.
+- [x] Versioned optional host-verified outcome context; exact Core acknowledgement,
+  completed-history protection. Mini2cd6c304ab57c68edef46bd8464ebfc99e8697a5 published;
+  selected Linux111/111 and portable Windows81checks PASS.
+- [x] Actual cached4B compound/correction/status3/3 PASS with6real completions;
+  fixed bounded decode budgets, dependency grammar and current-plan classification.
+- [ ] Real model+protectedSQL+browser/unseen acceptance; all-role16family/PENTA5/Brain,
+  six original critical chains, physical-device/private-input/CI/staging/release gates.
+
+Separate scriptedSQL/interceptedbrowser/model evidence is not an integrated live
+end-to-end or90% qualification. Operations remain Testing-only/default-off;
+Ask academy/Manual retained. Mini/Plus/Pro unqualified,Ultra deferred;all original
+critical chains/BUG-AI-0001 OPEN. No main/Azure/promotion. **Sol High next.**
+
+[Report](QA/REPORTS/D116_STUDENT_BATCH_ENROLLMENT_CHAT_2026-12-11.md) |
+[Next](QA/HANDOFF/D117_INTEGRATED_TASK_CONVERSATION_ACCEPTANCE_2026-12-11.md).
+
+
 ## D115 protected dependent enrollment — 11 December 2026
 
 - [x] Real approved batch → verified BatchId → enrollment validation/review/approval/atomic save and GET-only receipt recovery, using existing domain services. Scoped learner/batch labels and frozen date/status are reviewable.

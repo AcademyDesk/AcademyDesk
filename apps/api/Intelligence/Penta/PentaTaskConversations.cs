@@ -20,7 +20,7 @@ public sealed record PentaTaskTurnReceipt(Guid ConversationId, Guid RequestId, l
     string Kind, string Message, JsonElement Tasks, string InputText,
     string Protocol = "academy-task-dialogue.v1", bool ExecutionEnabled = false);
 public sealed record PentaTaskHistory(Guid ConversationId, long Version, DateTime ExpiresAtUtc,
-    IReadOnlyList<PentaTaskTurnReceipt> Turns, Guid? PendingRequestId, bool HasMore);
+    IReadOnlyList<PentaTaskTurnReceipt> Turns, Guid? PendingRequestId, bool HasMore, JsonElement CurrentTasks);
 internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion, long AuthorityVersion, PentaTaskPlan? Plan);
 
 /// <summary>
@@ -30,7 +30,7 @@ internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion
 /// the separate Testing-only operation adapters own explicit approval/commit.
 /// </summary>
 public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, IdentityDbContext identity,
-    PentaTaskRuntimeAccess access, IPentaTaskPlanner planner, IDataProtectionProvider protection, TimeProvider clock)
+    PentaTaskRuntimeAccess access, IPentaTaskPlanner planner, IDataProtectionProvider protection, TimeProvider clock, StudentOnboardingService onboarding)
 {
     private const string Marker = "academy-tasks:v1";
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -51,7 +51,12 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         Audit(academy, authority.ActorId, Guid.Empty, Guid.Empty, "Catalog");
         await db.SaveChangesAsync(token); await tx.CommitAsync(token);
         return new(200, new { protocol = PentaTaskDialogue.Contract, planningOnly = true,
-            executionEnabled = false, tools = PentaTaskRuntimeAccess.Describe(authority.Tools, Today) });
+            executionEnabled = false, tools = PentaTaskRuntimeAccess.Describe(authority.Tools, Today),
+            operationTools = new[] {
+                (Key: PentaOnboardingFields.Tool, Enabled: access.StudentCreationEnabled),
+                (Key: PentaTaskCatalog.BatchCreate, Enabled: access.BatchCreationEnabled),
+                (Key: PentaEnrollmentFields.CreateTool, Enabled: access.EnrollmentCreationEnabled) }
+                .Where(x => x.Enabled && authority.Tools.Contains(x.Key)).Select(x => x.Key).ToArray() });
     }
 
     public async Task<PentaConversationOutcome> CreateAsync(ClaimsPrincipal principal, Guid academy, CancellationToken token)
@@ -85,6 +90,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             input.Text.Any(c => char.IsControl(c) && c is not '\n' and not '\r' and not '\t')) return new(400);
         var connection = AcademyIdentityTransaction.Validate(db, identity);
         PentaTaskAuthority authority; PentaTaskStoredState state; PentaOperationalScope scope;
+        IReadOnlyList<PentaTaskHostResult> dispatchResults = [];
         var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(input))));
         await using (var claim = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token))
         {
@@ -100,7 +106,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             state = ReadState(session);
             if (state.AuthorityVersion != authority.Version || state.Plan is { } existing && existing.Scope != scope) return new(403);
             if (access.ResultCoordinationEnabled && state.Plan is { } checkedPlan)
-                await VerifiedTaskResults(session, checkedPlan, authority, token);
+                dispatchResults = await VerifiedTaskResults(session, checkedPlan, authority, token);
             var old = await db.PentaMiniTurns.SingleOrDefaultAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId &&
                 x.SessionId == conversation && x.RequestId == input.RequestId, token);
             if (old is not null)
@@ -128,7 +134,8 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         // The host sends only allowed metadata and the actor's bounded draft,
         // never tenant/role claims, security stamps or an unrestricted transcript.
         PentaTaskPlannerOutcome interpretation;
-        try { interpretation = await planner.PlanAsync(PentaTaskDialogue.Request(input.RequestId, input.Text.Trim(), state.Plan, authority.Tools, Today), token); }
+        try { interpretation = await planner.PlanAsync(PentaTaskDialogue.Request(input.RequestId, input.Text.Trim(), state.Plan, authority.Tools, Today,
+            access.OutcomeContextEnabled ? dispatchResults : null), token); }
         catch (Exception error) when (error is HttpRequestException or IOException or JsonException or OperationCanceledException)
         { interpretation = new(null, "Unavailable"); }
         token.ThrowIfCancellationRequested(); // durable pending claim, no blind redispatch
@@ -228,9 +235,12 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         var first = rows.Count == 0 ? 0 : rows.Min(x => x.ExpectedVersion);
         var more = rows.Count > 0 && await db.PentaMiniTurns.AnyAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId &&
             x.SessionId == conversation && x.ProtectedReceipt != null && x.ExpectedVersion < first, token);
+        var results = access.ResultCoordinationEnabled && state.Plan is { } plan
+            ? await VerifiedTaskResults(session, plan, authority, token) : [];
         Audit(academy, authority.ActorId, conversation, Guid.Empty, "History");
         await db.SaveChangesAsync(token); await tx.CommitAsync(token);
-        return new(200, new PentaTaskHistory(conversation, session.Version, session.ExpiresAtUtc, receipts, session.PendingRequestId, more));
+        return new(200, new PentaTaskHistory(conversation, session.Version, session.ExpiresAtUtc, receipts, session.PendingRequestId, more,
+            PentaTaskDialogue.View(state.Plan, results)));
     }
 
     private PentaTaskStoredState ReadState(PentaMiniSession session)

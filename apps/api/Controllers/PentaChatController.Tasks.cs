@@ -5,6 +5,12 @@ namespace AcademyDesk.Api.Controllers;
 
 public sealed partial class PentaChatController
 {
+    [HttpGet("tasks/references"), Microsoft.AspNetCore.Authorization.Authorize(AuthenticationSchemes = "Identity.Bearer")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public Task<ActionResult> TaskReferences(Guid academyId, string entity, string? query,
+        [FromServices] PentaTaskConversations tasks, CancellationToken token) =>
+        Safely(() => tasks.ReferencesAsync(User, academyId, entity, query, token));
+
     [HttpGet("tasks/conversations/{conversationId:guid}/steps/{stepId}/preparation")]
     [Microsoft.AspNetCore.Authorization.Authorize(AuthenticationSchemes = "Identity.Bearer")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

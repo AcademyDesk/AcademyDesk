@@ -85,7 +85,7 @@ public sealed partial class PentaTaskConversations
             if (assessed.Preview is not { } admission) return new(assessed.HttpStatus, Error: assessed.Error);
             if (await db.PentaOnboardingDrafts.CountAsync(x => x.AcademyId == academy && x.CreatedAtUtc >= Now.Date, token) >= 100 ||
                 await db.PentaOnboardingDrafts.CountAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId && x.CreatedAtUtc >= Now.Date, token) >= 20) return new(429);
-            var source = EnrollmentTaskSource(plan, step, authority.Tools, committed)
+            var source = TaskSourceHash(plan, step, authority.Tools, committed)
                 ?? throw new InvalidOperationException("The enrollment source could not be verified.");
             row = new PentaOnboardingDraft { Id = id, AcademyId = academy, ActorUserId = authority.ActorId, SessionId = conversation,
                 ContextVersion = session.Version, Revision = 1, Status = EnrollmentTaskPrefix + "Prepared", ProtectedBody = "",
@@ -103,7 +103,7 @@ public sealed partial class PentaTaskConversations
         if (row.ExpiresAtUtc <= Now && row.Status != EnrollmentTaskPrefix + "Succeeded") return new(410);
         var current = plan.Steps.SingleOrDefault(x => x.Id == stored.StepId);
         if (current?.ToolKey != PentaEnrollmentFields.CreateTool || current.Revision != stored.StepRevision ||
-            stored.SourceHash != EnrollmentTaskSource(plan, current, authority.Tools, committed.Where(x => x.StepId != current.Id).ToArray())) return EnrollmentTaskChanged();
+            stored.SourceHash != TaskSourceHash(plan, current, authority.Tools, committed.Where(x => x.StepId != current.Id).ToArray())) return EnrollmentTaskChanged();
         if (preparation is not null && (preparation.ExpectedVersion != row.ContextVersion || preparation.PlanRevision.HasValue && preparation.PlanRevision != stored.PlanRevision || preparation.StepId != stored.StepId)) return EnrollmentTaskChanged();
         if (decision is not null && (decision.PayloadHash != stored.PayloadHash || decision.Revision != row.Revision &&
             !(action == EnrollmentTaskAction.Execute && row.Status == EnrollmentTaskPrefix + "Succeeded" && decision.Revision == row.Revision - 1))) return EnrollmentTaskChanged();
@@ -151,7 +151,7 @@ public sealed partial class PentaTaskConversations
     private static string EnrollmentTaskDigest(string source, EnrollmentCreatePreview admission) =>
         EnrollmentTaskHash(new { tool = PentaEnrollmentFields.CreateTool, revision = 1, source, admission });
     private static string EnrollmentTaskHash<T>(T value) => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));
-    private string? EnrollmentTaskSource(PentaTaskPlan plan, PentaTaskDraft step, IReadOnlySet<string> tools, IReadOnlyList<PentaTaskHostResult> results)
+    private string? TaskSourceHash(PentaTaskPlan plan, PentaTaskDraft step, IReadOnlySet<string> tools, IReadOnlyList<PentaTaskHostResult> results)
     {
         try { return EnrollmentTaskHash(new {
             payload = PentaTaskPlanning.PreparePayload(plan, step.Id, results, tools, Today),

@@ -134,7 +134,7 @@ public sealed class PentaTaskRuntimeTests
             File.WriteAllText(vector, json);
     }
 
-    private sealed class Transport(string body, bool identity = true, string? source = null, string? prompt = null, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
+    private sealed class Transport(string body, bool identity = true, string? source = null, string? prompt = null, HttpStatusCode status = HttpStatusCode.OK, string? context = null) : HttpMessageHandler
     {
         public int Calls; public string? Target;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
@@ -146,6 +146,7 @@ public sealed class PentaTaskRuntimeTests
             result.Headers.TryAddWithoutValidation("X-Penta-Task-Contract", PentaTaskDialogue.Contract);
             if(source is not null) result.Headers.TryAddWithoutValidation("X-Penta-Task-Source", source);
             if(prompt is not null) result.Headers.TryAddWithoutValidation("X-Penta-Task-Prompt", prompt);
+            if(context is not null) result.Headers.TryAddWithoutValidation("X-Penta-Task-Context", context);
             return Task.FromResult(result);
         }
     }
@@ -153,6 +154,20 @@ public sealed class PentaTaskRuntimeTests
         new(new HttpClient(transport),new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> {
             ["Penta:Enabled"]="true",["Penta:Tasks:Enabled"]="true",["Penta:Tasks:BaseUrl"]=url }).Build(),new Environment(environment));
     private static JsonElement Request => JsonSerializer.SerializeToElement(new { contract=PentaTaskDialogue.Contract });
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("unrecognized", false)]
+    [InlineData("academy-task-outcomes.v1", true)]
+    public async Task Outcome_context_requires_explicit_compatible_response_contract(string? context, bool accepted)
+    {
+        var transport = new Transport("{}", source: new('1', 64), prompt: new('2', 64), context: context);
+        var request = JsonSerializer.SerializeToElement(new { contract = PentaTaskDialogue.Contract,
+            outcome_context = new { contract = PentaTaskDialogue.OutcomeContract, completed = Array.Empty<object>() } });
+        var result = await Provider(transport).PlanAsync(request, default);
+        Assert.Equal(accepted, result.Proposal is not null); Assert.Equal(1, transport.Calls);
+        if (!accepted) Assert.Equal("ContextContractFailed", result.Error);
+    }
 
     [Fact]
     public async Task Separate_transport_requires_per_response_task_provenance_and_never_dispatches_legacy_chat()

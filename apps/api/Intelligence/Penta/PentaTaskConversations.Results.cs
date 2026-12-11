@@ -19,10 +19,23 @@ public sealed partial class PentaTaskConversations
     {
         var rows = await db.PentaOnboardingDrafts.AsNoTracking().Where(x => x.AcademyId == session.AcademyId &&
             x.ActorUserId == session.ActorUserId && x.SessionId == session.Id &&
-            (x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded")).ToArrayAsync(token);
+            (x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded" || x.Status == StudentTaskPrefix + "Succeeded")).ToArrayAsync(token);
         var results = new List<PentaTaskHostResult>();
         var bodies = new List<BatchBody>();
         var enrollments = new List<EnrollmentTaskBody>();
+        var students = new List<StudentTaskBody>();
+        foreach (var row in rows.Where(x => x.Status == StudentTaskPrefix + "Succeeded"))
+        {
+            var body = OpenStudentTask(row);
+            var step = body is null ? null : plan.Steps.SingleOrDefault(x => x.Id == body.StepId);
+            if (body?.Receipt is not { } receipt || step?.ToolKey != PentaOnboardingFields.Tool ||
+                body.AuthorityVersion != authority.Version || step.Revision != body.StepRevision ||
+                results.Any(x => x.StepId == body.StepId) || !await StudentTaskReceiptExists(row, body, token))
+                throw new InvalidOperationException("The committed student result could not be verified.");
+            results.Add(new(plan.Scope, step.Id, step.ToolKey, step.Revision, receipt.ReceiptId.ToString("D"),
+                new Dictionary<string, Guid> { ["StudentId"] = receipt.StudentId }));
+            students.Add(body);
+        }
         foreach (var row in rows.Where(x => x.Status == BatchPrefix + "Succeeded"))
         {
             var body = OpenBatch(row);
@@ -52,9 +65,13 @@ public sealed partial class PentaTaskConversations
                 results.Where(x => x.StepId != body.StepId).ToArray())!, body.PayloadHash))
                 throw new InvalidOperationException("The committed task inputs could not be verified.");
         foreach (var body in enrollments)
-            if (EnrollmentTaskSource(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
+            if (TaskSourceHash(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
                 results.Where(x => x.StepId != body.StepId).ToArray()) != body.SourceHash)
                 throw new InvalidOperationException("The committed enrollment inputs could not be verified.");
+        foreach (var body in students)
+            if (TaskSourceHash(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
+                results.Where(x => x.StepId != body.StepId).ToArray()) != body.SourceHash)
+                throw new InvalidOperationException("The committed student inputs could not be verified.");
         return results;
     }
 
