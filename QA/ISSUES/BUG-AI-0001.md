@@ -1,5 +1,19 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D117 integrated intake evidence — 13 December 2026 — remains OPEN
+
+Actual cached4B/Core/Identity/API/SQL/browser intake chain passes13/13 browser and
+13/13 native checks with11 actual completions. Student→batch→enrollment, correction,
+explicit approvals, accurate saved status, GET-only recovery and AI-down Manual
+save verified. Fixed actual UTC expiry and optional-date serialization defects;
+2895/2895 API and strengthened40/40 SQL/5races pass. No model change required.
+
+This is one admin outcome, not acceptance of teacher/all-domain conversational
+intelligence or all roles/16families. BUG-AI-0001 stays OPEN;90% unproven; no model/
+tier/default promotion. Existing release gates remain. See
+[D117 report](../REPORTS/D117_REAL_MODEL_STUDENT_CHAIN_2026-12-13.md) and
+[D118 next](../HANDOFF/D118_HELD_OUT_TASK_ACCEPTANCE_2026-12-13.md).
+
 ## D116 full intake-to-enrollment chat candidate — 11 December 2026
 
 - [x] New student → new batch → enrollment connected to prompt-first PENTA chat,

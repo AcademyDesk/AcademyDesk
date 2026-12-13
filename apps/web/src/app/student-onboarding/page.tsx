@@ -33,6 +33,8 @@ export default function StudentOnboardingPage() {
     setSaving(true);
     const formElement = event.currentTarget; const form = new FormData(formElement);
     const body = Object.fromEntries(form) as Record<string, unknown>;
+    // An untouched optional calendar is an absent date, not an invalid date string.
+    body.admissionDate = form.get("admissionDate") || null;
     for (const name of [
       "allowParentPortalAccess",
       "allowAcademicProgress",

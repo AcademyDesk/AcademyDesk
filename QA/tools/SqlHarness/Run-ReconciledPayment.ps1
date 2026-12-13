@@ -84,7 +84,7 @@ try {
     $env:QA_SQL_SA_PASSWORD = 'Qa!a9' + [Guid]::NewGuid().ToString('N')
     $env:MSSQL_SA_PASSWORD = $env:QA_SQL_SA_PASSWORD
     $qaParentLabels = @()
-    if ($env:QA_DEMO_QUERIES -eq '1') {
+    if ($env:QA_DEMO_QUERIES -eq '1' -or $env:QA_DEMO_TASKS -eq '1') {
         if ($Module -ne 'PentaFoundation' -or $env:QA_PENTA_MODEL_PARENT_RUN -notmatch '^[0-9a-f]{32}$') { throw 'Invalid model fixture parent.' }
         $qaParentLabels = @('--label', "academydesk.qa.parent=$env:QA_PENTA_MODEL_PARENT_RUN")
     }

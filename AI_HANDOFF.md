@@ -1,5 +1,32 @@
 # Academy Desk handoff
 
+## D117 real 4B → Identity/API/SQL → chat acceptance — 13 December 2026
+
+- [x] **13/13 actual browser + 13/13 independent native checks**, 11 real cached
+  4B completions: new student/missing DOB/scoped course/new batch/enrollment,
+  unfinished correction, individual approvals, lost-reply GET recovery, reload,
+  verified status, Core downtime and successful Manual save/return.
+- [x] Fixed two reproduced integration defects: SQL expiry lost its UTC wire marker,
+  blocking approval; untouched optional Manual admission date serialized as an
+  invalid empty string. Strict client/domain validation unchanged; red proof retained.
+- [x] Current **2895/2895 API**, strengthened **40/40 SQL with5/5 mixed races**,
+  **3/3 form checks**, final Next build/TypeScript and affected lint PASS. Exact
+  hashes/failed packets/current-versus-historical evidence in report.
+- [x] All three real linked rows/audits/receipts verified; finance unchanged, no
+  accounts provisioned. Dark/light screenshots inspected. Seven original containers,
+  unrelated source/models/evidence preserved; owned test resources cleaned.
+- [ ] Held-out/minor/cancel/partial-failure and broader live security/role outcomes;
+  all-role16family/PENTA5/Brain, original critical/device/private-input/CI/staging gates.
+
+Only this admin intake slice has integrated acceptance. Testing-only/default-off;
+Mini/Plus/Pro unqualified, Ultra deferred,90% unproven. Original six critical chains
+and BUG-AI-0001 OPEN. Parent ordinary CI48814237019 SUCCESS; required paired private
+Core access FAIL; Mini full CI48813946334 FAIL on original missing inputs. No main,
+Azure, external inference or model/default promotion. **Stay Sol High next.**
+
+[Report](QA/REPORTS/D117_REAL_MODEL_STUDENT_CHAIN_2026-12-13.md) |
+[Next](QA/HANDOFF/D118_HELD_OUT_TASK_ACCEPTANCE_2026-12-13.md).
+
 ## D116 full intake-to-enrollment chat candidate — 11 December 2026
 
 - [x] New student → new batch → enrollment connected to prompt-first PENTA chat,

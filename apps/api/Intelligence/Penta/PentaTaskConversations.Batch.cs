@@ -195,7 +195,7 @@ public sealed partial class PentaTaskConversations
             ActorUserId = row.ActorUserId, EntityType = "PentaTaskBatchDraft", EntityId = row.Id, Action = action, OccurredAtUtc = Now });
         await db.SaveChangesAsync(token);
         return new(status, new PentaBatchOperationView(request, body.StepId, row.ContextVersion, body.PlanRevision, body.StepRevision, row.Revision,
-            row.Status[BatchPrefix.Length..], body.PayloadHash, row.ExpiresAtUtc, body.Request, body.ApprovalId, body.Receipt));
+            row.Status[BatchPrefix.Length..], body.PayloadHash, TaskWireUtc(row.ExpiresAtUtc), body.Request, body.ApprovalId, body.Receipt));
     }
     private static PentaConversationOutcome BatchChanged() => new(409, Error: "The batch request changed or could not be verified. Read the same operation before retrying.");
 }

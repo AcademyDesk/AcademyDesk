@@ -1,5 +1,27 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D117 real integrated intake outcome — 13 December 2026
+
+- [x] Real cached4B → Core → real Identity/protected API/disposable SQL → React chat:
+  **13/13 browser and13/13 native checks**, 11 completions. Three separately
+  approved linked saves, missing-detail/course follow-ups, correction, exact saved
+  status, GET-only lost-response/reload recovery and AI-down Manual success.
+- [x] Reproduced/fixed UTC expiry serialization and blank optional admission-date
+  submission; no relaxed approval, domain or browser validation.
+- [x] Current2895/2895 API,40/40 native student chain with5/5 races,3/3 Manual form,
+  final production build/TypeScript/affected lint PASS. Actual dark/light inspected.
+- [x] Finance unchanged, no accounts created; retained source-bound failures and
+  native witness bytes; original7containers/source/models/evidence preserved.
+- [ ] Unseen/minor/cancel/partial-failure/live-security extension, all-role16families,
+  PENTA5/Brain, original six critical/device/private-input/CI/staging/release gates.
+
+One admin business outcome accepted;100% coverage/90% usage remain unproven.
+Testing-only/default-off;Mini/Plus/Pro unqualified,Ultra deferred;original critical
+chains/BUG-AI-0001 OPEN. No main/Azure/promotion. **Sol High next.**
+
+[Report](QA/REPORTS/D117_REAL_MODEL_STUDENT_CHAIN_2026-12-13.md) |
+[Next](QA/HANDOFF/D118_HELD_OUT_TASK_ACCEPTANCE_2026-12-13.md).
+
 ## D116 full intake-to-enrollment chat candidate — 11 December 2026
 
 - [x] New student → new batch → enrollment connected to prompt-first PENTA chat,

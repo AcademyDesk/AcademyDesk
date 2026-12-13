@@ -195,7 +195,7 @@ public sealed partial class PentaTaskConversations
             ActorUserId = row.ActorUserId, EntityType = "PentaTaskEnrollmentDraft", EntityId = row.Id, Action = action, OccurredAtUtc = Now });
         await db.SaveChangesAsync(token);
         return new(status, new PentaTaskEnrollmentView(request, body.StepId, row.ContextVersion, body.PlanRevision, body.StepRevision, row.Revision,
-            row.Status[EnrollmentTaskPrefix.Length..], body.PayloadHash, row.ExpiresAtUtc, body.Admission,
+            row.Status[EnrollmentTaskPrefix.Length..], body.PayloadHash, TaskWireUtc(row.ExpiresAtUtc), body.Admission,
             new((student.FirstName + " " + student.LastName).Trim(), batch), body.ApprovalId, body.Receipt));
     }
     private static PentaConversationOutcome EnrollmentTaskChanged() => new(409, Error: "The enrollment request changed or could not be verified. Read the same operation before retrying.");

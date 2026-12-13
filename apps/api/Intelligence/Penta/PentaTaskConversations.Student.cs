@@ -192,7 +192,7 @@ public sealed partial class PentaTaskConversations
             ActorUserId = row.ActorUserId, EntityType = "PentaTaskStudentDraft", EntityId = row.Id, Action = action, OccurredAtUtc = Now });
         await db.SaveChangesAsync(token);
         return new(status, new PentaTaskStudentView(request, body.StepId, row.ContextVersion, body.PlanRevision, body.StepRevision, row.Revision,
-            row.Status[StudentTaskPrefix.Length..], body.PayloadHash, row.ExpiresAtUtc, payload.RootElement.GetProperty("fields").Clone(),
+            row.Status[StudentTaskPrefix.Length..], body.PayloadHash, TaskWireUtc(row.ExpiresAtUtc), payload.RootElement.GetProperty("fields").Clone(),
             (details!.StudentFirstName + " " + details.StudentLastName).Trim(), body.ApprovalId, body.Receipt));
     }
     private static PentaConversationOutcome StudentTaskChanged() => new(409, Error: "The student request changed or could not be verified. Read the same operation before retrying.");

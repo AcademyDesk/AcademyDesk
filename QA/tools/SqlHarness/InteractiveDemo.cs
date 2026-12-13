@@ -18,7 +18,8 @@ internal static partial class SqlHarnessEntryPoint
     private static async Task ServeInteractiveDemoAsync(QaRunManifest manifest)
     {
         const int apiPort = 54999;
-        const string origin = "http://127.0.0.1:3000";
+        var origin = "http://127.0.0.1:3000";
+        var taskMode = Environment.GetEnvironmentVariable("QA_DEMO_TASKS") == "1";
         var password = Environment.GetEnvironmentVariable("QA_DEMO_PASSWORD");
         if (string.IsNullOrWhiteSpace(password) || password.Length < 16)
             throw new InvalidOperationException("An ephemeral local demo password is required.");
@@ -31,6 +32,19 @@ internal static partial class SqlHarnessEntryPoint
         settings["Penta:Mini:BaseUrl"] = Environment.GetEnvironmentVariable("QA_DEMO_MINI_URL") ?? "http://127.0.0.1:8000/";
         var queryMode = Environment.GetEnvironmentVariable("QA_DEMO_QUERIES") == "1";
         var seconds = 12 * 60 * 60;
+        if (taskMode)
+        {
+            if (queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
+                !Guid.TryParseExact(Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), "N", out _) ||
+                !int.TryParse(Environment.GetEnvironmentVariable("QA_DEMO_TASK_SECONDS"), out seconds) || seconds is < 60 or > 900)
+                throw new InvalidOperationException("A separate bounded task fixture is required.");
+            var taskUrl = TaskDemoLoopback(Environment.GetEnvironmentVariable("QA_DEMO_TASK_URL"));
+            origin = TaskDemoLoopback(Environment.GetEnvironmentVariable("QA_DEMO_TASK_WEB_URL")).TrimEnd('/');
+            foreach (var flag in new[] { "Enabled", "BatchCreationEnabled", "ResultCoordinationEnabled", "StudentCreationEnabled", "EnrollmentCreationEnabled", "OutcomeContextEnabled" })
+                settings["Penta:Tasks:" + flag] = "true";
+            settings["Penta:Tasks:BaseUrl"] = taskUrl;
+            settings["Penta:Mini:Enabled"] = "false";
+        }
         if (queryMode)
         {
             if (!Uri.TryCreate(Environment.GetEnvironmentVariable("QA_DEMO_QUERY_URL"), UriKind.Absolute, out var url) ||
@@ -133,6 +147,7 @@ internal static partial class SqlHarnessEntryPoint
                 PentaRequire((await users.CreateAsync(user, password)).Succeeded && (await users.AddToRoleAsync(user, role)).Succeeded, "Demo identity creation failed.");
             }
         }
+        var taskBaseline = taskMode ? await TaskDemoFingerprint(factory) : null;
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders(); builder.WebHost.UseUrls($"http://127.0.0.1:{apiPort}");
         await using var bridge = builder.Build();
@@ -162,7 +177,8 @@ internal static partial class SqlHarnessEntryPoint
         var stop = Path.Combine(manifest.Root, "stop-interactive-demo");
         File.WriteAllText(Path.Combine(manifest.Root, "demo-ready.json"), JsonSerializer.Serialize(new { run = manifest.RunId, academyId = academy.Id,
             origin, api = $"http://127.0.0.1:{apiPort}", learners = learners.Length, teachers = teachers.Length, batches = batches.Length, stop,
-            expiresAtUtc = DateTime.UtcNow.AddSeconds(seconds), synthetic = true, queryMode,
+            expiresAtUtc = DateTime.UtcNow.AddSeconds(seconds), synthetic = true, queryMode, taskMode,
+            courseId = taskMode ? (Guid?)courses[3].Id : null,
             foreignAcademyId = queryMode ? (Guid?)foreignAcademy.Id : null,
             learnerId = learners[11].Id, teacherIds = teachers.Select(x => x.Id).ToArray(),
             batchIds = batches.Select(x => x.Id).ToArray(), classId = sessions[3].Id }));
@@ -170,5 +186,6 @@ internal static partial class SqlHarnessEntryPoint
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (!File.Exists(stop) && DateTime.UtcNow < deadline) await Task.Delay(1000);
         await bridge.StopAsync();
+        if (taskMode) await VerifyTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!);
     }
 }

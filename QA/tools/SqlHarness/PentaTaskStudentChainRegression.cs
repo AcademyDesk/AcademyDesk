@@ -41,7 +41,13 @@ internal static partial class SqlHarnessEntryPoint
             if (!anonymous) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token ?? bearer);
             if (body is not null) request.Content = JsonContent.Create(body); return await (host ?? client).SendAsync(request); }
         async Task<T> Value<T>(string method, string path, object? body, HttpStatusCode expected) { using var response = await Send(method, path, body);
-            RequireFinanceStatus(response, expected, "student chain " + method); return (await response.Content.ReadFromJsonAsync<T>())!; }
+            RequireFinanceStatus(response, expected, "student chain " + method);
+            var raw = await response.Content.ReadAsByteArrayAsync(); using var json = JsonDocument.Parse(raw);
+            if (typeof(T).GetProperty("ExpiresAtUtc") is not null &&
+                (!json.RootElement.TryGetProperty("expiresAtUtc", out var expires) || expires.ValueKind != JsonValueKind.String ||
+                 !expires.GetString()!.EndsWith('Z') || expires.GetDateTime().Kind != DateTimeKind.Utc))
+                throw new InvalidOperationException("The actual SQL-backed task expiry must serialize as explicit UTC.");
+            return JsonSerializer.Deserialize<T>(raw, new JsonSerializerOptions(JsonSerializerDefaults.Web))!; }
         async Task<string> Snapshot() => await Db(async db => JsonSerializer.Serialize(new {
             students = await db.Students.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync(), guardians = await db.Guardians.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync(),
             links = await db.StudentGuardians.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync(), batches = await db.Batches.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync(),

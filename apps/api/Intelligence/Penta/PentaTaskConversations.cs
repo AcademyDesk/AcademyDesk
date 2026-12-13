@@ -77,7 +77,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         session.ProtectedState = Protect(academy, authority.ActorId, session.Id, new(PentaTaskDialogue.Contract, 0, authority.Version, null));
         db.PentaMiniSessions.Add(session); Audit(academy, authority.ActorId, session.Id, Guid.Empty, "Created");
         await db.SaveChangesAsync(token); await tx.CommitAsync(token);
-        return new(201, new MiniSessionView(session.Id, 0, session.ExpiresAtUtc));
+        return new(201, new MiniSessionView(session.Id, 0, TaskWireUtc(session.ExpiresAtUtc)));
     }
 
     public async Task<PentaConversationOutcome> TurnAsync(ClaimsPrincipal principal, Guid academy, Guid conversation,
@@ -239,7 +239,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             ? await VerifiedTaskResults(session, plan, authority, token) : [];
         Audit(academy, authority.ActorId, conversation, Guid.Empty, "History");
         await db.SaveChangesAsync(token); await tx.CommitAsync(token);
-        return new(200, new PentaTaskHistory(conversation, session.Version, session.ExpiresAtUtc, receipts, session.PendingRequestId, more,
+        return new(200, new PentaTaskHistory(conversation, session.Version, TaskWireUtc(session.ExpiresAtUtc), receipts, session.PendingRequestId, more,
             PentaTaskDialogue.View(state.Plan, results)));
     }
 
@@ -266,6 +266,9 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         if (value.Length > 12000) throw new ArgumentException("Task state bound exceeded.");
         return value;
     }
+    // These columns contain UTC ticks. SQL Server datetime2 reloads them with
+    // Unspecified Kind; restore the wire marker without changing ticks/rules.
+    private static DateTime TaskWireUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
     private static PentaOperationalScope Scope(PentaTaskAuthority authority, Guid conversation) => new(authority.AcademyId.ToString("D"),
         authority.ActorId.ToString("D"), "academydesk", conversation.ToString("D"), authority.Version, 1);
     private Task<int> Lock(Guid academy, CancellationToken token) => db.Database.ExecuteSqlInterpolatedAsync(

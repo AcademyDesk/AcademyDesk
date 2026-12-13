@@ -1,5 +1,25 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D117 real integrated intake acceptance — 13 December 2026
+
+- [x] Actual cached4B/Core/Identity/API/SQL/React: **13/13 browser +13/13 native**,
+  11 completions; all three individually approved saves, follow-ups/correction,
+  lost-reply GET/reload recovery, accurate saved status and Core-down Manual save.
+- [x] Red→green UTC-wire regression and real-browser blank optional-date400 fixed;
+  current2895/2895 API,40/40 SQL with5/5 races,3/3 form, final build/types/lint PASS.
+- [x] Native exact rows/audits/encrypted receipts, unchanged finance/Identity user
+  count; seven original containers/source/evidence retained and owned cleanup PASS.
+- [ ] Held-out/minor/cancel/partial-failure/live security/all-role outcomes, original
+  six critical records, physical-device/private-input/CI/staging/release gates.
+
+Not90% or production qualification. Mini/Plus/Pro unqualified;Ultra deferred;
+Testing-only/default-off, BUG-AI-0001/original critical records OPEN. Parent ordinary
+CI48814237019 SUCCESS; private-Core required job FAIL; Mini full CI48813946334 FAIL.
+No main/Azure/promotion. **Sol High next.**
+
+[Report](REPORTS/D117_REAL_MODEL_STUDENT_CHAIN_2026-12-13.md) |
+[Next](HANDOFF/D118_HELD_OUT_TASK_ACCEPTANCE_2026-12-13.md).
+
 ## D116 full intake-to-enrollment chat candidate — 11 December 2026
 
 - [x] New student → new batch → enrollment connected to prompt-first PENTA chat,
