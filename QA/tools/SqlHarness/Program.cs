@@ -267,7 +267,8 @@ static async Task VerifyRealHttpAsync(QaRunManifest manifest, bool classMediaOnl
     {
         if (auditMode == "--audit-penta-foundation" && Environment.GetEnvironmentVariable("QA_INTERACTIVE_DEMO") == "1")
         {
-            if (Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1") await VerifyNativeQuerySecurityAsync(manifest);
+            if (Environment.GetEnvironmentVariable("QA_NATIVE_TASK_SECURITY") == "1") await VerifyNativeTaskSecurityAsync(manifest);
+            else if (Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1") await VerifyNativeQuerySecurityAsync(manifest);
             else await ServeInteractiveDemoAsync(manifest);
             return;
         }

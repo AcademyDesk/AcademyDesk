@@ -1,5 +1,24 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D119 real task security and dependency fix — 17 December 2026
+
+- [x] D118 published2230ae50, retained acceptance/source checked without repeating it.
+- [x] **19/19 native protected API/Identity/SQL checks**,3 actual4B calls/9completions:
+  current authority, cross-actor/tenant denial, required-audit rollback, in-flight
+  actor/audit refusal, restored approved save and GET recovery. Finance unchanged.
+- [x] Exactly3 semver patch nodes; full/production audits0, isolated production
+  build/types/90segments and22 current client/form checks PASS. Local deps refreshed;
+  API/source unchanged. Owned cleanup and original7containers/source/evidence PASS.
+- [ ] Remaining in-flight/context/role outcomes; readable review labels/theme QA;
+  all-role16families/PENTA5/Brain, graph cancellation, original six critical/device/
+  private-input/CI/staging/release gates.100%coverage/90%usage not yet demonstrated.
+
+Testing-only/default-off;Mini/Plus/Pro unqualified,Ultra deferred. No main/Azure/
+promotion;original critical chains/BUG-AI-0001 OPEN. **Sol High next.**
+
+[Report](QA/REPORTS/D119_TASK_SECURITY_AND_DEPENDENCIES_2026-12-17.md) |
+[Next](QA/HANDOFF/D120_REVIEW_AND_REMAINING_ACCEPTANCE_2026-12-17.md).
+
 ## D118 conditional intake accepted13December; publication17December2026
 
 - [x] Real4B/Identity/API/SQL/React: **15/15 browser +16/16 native**,14 completions.

@@ -1,5 +1,34 @@
 # Academy Desk handoff
 
+## D119 live authority and dependency servicing — 17 December 2026
+
+- [x] Published interrupted D118 Academy checkpoint2230ae50; Mini d890490 remains
+  synced. Retained13December15browser/16native result distinguished from new runs.
+- [x] New **19/19 protected Identity/API/SQL checks PASS**,3 real4B planner requests/
+  9 completions: actor/tenant/role/module-policy preflight and post-approval denial,
+  actor/tenant isolation, required prepare/approve/execute/GET audit rollback,
+  in-flight actor revocation/completion-audit failure and GET-only receipt recovery.
+- [x] One explicitly approved restored student save;1000 invoice/600 Reconciled
+  ledger unchanged. Exact native witness retained/acknowledged before owned SQL
+  cleanup;86+7 migrations; source and original7container integrity PASS.
+- [x] Fresh CI49978379850 exposed semver advisory GHSA-rfgr-cjwv-66j6, published
+  after old acceptance. Exactly3 lock nodes patched within major; isolated/full/
+  production audits0, Next build/types/90segments and22client/form checks PASS.
+  Primary local install refreshed offline from validated cache; no other dependency
+  or package.json change. API binary/source unchanged; prior2895 not rerun.
+- [ ] Exact new CI, required private-Core credential, original Mini archives,
+  remaining in-flight/context/role outcomes, review labels/theme proof and original
+  critical/device/staging/release gates.90%usage/100%coverage remain unproven.
+
+Bounded RAM staging retained5GiB/3GiB admission and all safety limits; one Docker
+engine-only restart preserved original7stopped containers. Working-set trim did
+not close documents/apps or stop system protection services. No main/Azure/model
+promotion. Mini/Plus/Pro unqualified,Ultra deferred;original critical records and
+BUG-AI-0001 OPEN. **Sol High for next integration/security; Medium for visual-only.**
+
+[Report](QA/REPORTS/D119_TASK_SECURITY_AND_DEPENDENCIES_2026-12-17.md) |
+[Next](QA/HANDOFF/D120_REVIEW_AND_REMAINING_ACCEPTANCE_2026-12-17.md).
+
 ## D118 completed; publication resumed 17 December 2026
 
 - [x] Retained13December actual4B/Core/Identity/API/SQL/React result: **15/15

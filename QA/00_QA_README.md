@@ -1,5 +1,24 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D119 native authority and compatible dependency servicing — 17 December2026
+
+- [x] **19/19 actual4B/protected API/Identity/disposableSQL** checks;3 real planner
+  requests/9 completions. Revocation/isolation/audit rollback/recovery and one
+  authorized restored intake verified; original1000/600 ledger unchanged.
+- [x] Native exact retained-byte witness acknowledged before owned cleanup;
+ 86 application+7 Identity migrations and original7container/source preservation PASS.
+- [x] Fresh semver CI audit blocker fixed in exactly3 lock nodes; full/production
+  audits0, isolated build/types/90segments and22 client/form checks PASS. No new
+  browser/device or full API-suite rerun claimed; unchanged API retains prior proof.
+- [ ] Exact new CI/private-Core token/original Mini archives, remaining security/
+  context/all-role outcomes, review labels/theme, critical/device/staging gates.
+
+Testing-only/default-off;Mini/Plus/Pro unqualified,Ultra deferred;90%unproven and
+original critical records/BUG-AI-0001 OPEN. No main/Azure/promotion. Sol High next.
+
+[Report](REPORTS/D119_TASK_SECURITY_AND_DEPENDENCIES_2026-12-17.md) |
+[Next](HANDOFF/D120_REVIEW_AND_REMAINING_ACCEPTANCE_2026-12-17.md).
+
 ## D118 acceptance13December; publication resumed17December2026
 
 - [x] **15/15 actual browser +16/16 native**,14 real4B completions: minor/guardian

@@ -1,5 +1,14 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D119 authority evidence — 17 December2026 — remains OPEN
+
+New actual4B/Identity/API/SQL packet passes19/19 security checks with3 actual
+planner calls/9 completions: current permission/isolation, post-approval revocation,
+mandatory-audit rollback, in-flight actor/audit refusal and receipt recovery.
+This strengthens independent host enforcement and does not qualify all teacher/
+other-role semantics or90%outcomes. No issue/tier/default closure or promotion.
+See [D119 report](../REPORTS/D119_TASK_SECURITY_AND_DEPENDENCIES_2026-12-17.md).
+
 ## D118 acceptance13December; recorded17December2026 — remains OPEN
 
 Actual4B tests exposed intake/enrollment ambiguity and guardian fields expanded
