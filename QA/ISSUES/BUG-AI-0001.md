@@ -1,5 +1,18 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D118 acceptance13December; recorded17December2026 — remains OPEN
+
+Actual4B tests exposed intake/enrollment ambiguity and guardian fields expanded
+into extra goals. Host semantic/field-ownership context repairs those stages;
+frozen questions/limits remain. Runtime d509469:15/15 browser +16/16 native PASS,
+14 completions; Core113/113. Minor guardian intake, duplicate400/409/reload and
+explicit cancellation verified; finance/saved parent retained. Fresh rejected
+prepare pointer fix passes19 client checks. Failed/partial packets retained.
+
+This admin slice does not qualify teacher/all-role/16-family behavior or90% usage.
+BUG-AI-0001 stays OPEN. Review labels and graph-level cancellation remain tracked.
+See [D118 report](../REPORTS/D118_GUARDIAN_CANCELLATION_2026-12-13.md).
+
 ## D117 integrated intake evidence — 13 December 2026 — remains OPEN
 
 Actual cached4B/Core/Identity/API/SQL/browser intake chain passes13/13 browser and

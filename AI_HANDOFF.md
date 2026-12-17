@@ -1,5 +1,31 @@
 # Academy Desk handoff
 
+## D118 completed; publication resumed 17 December 2026
+
+- [x] Retained13December actual4B/Core/Identity/API/SQL/React result: **15/15
+  browser +16/16 native PASS**,14 completions. Guardian/minor intake, duplicate
+  batch400/learner409/reload, correction, approved-operation cancellation,
+  completed-parent protection, fresh singleton intake and unsaved cancellation.
+- [x] Fresh rejected prepare recovery fixed; unknown replies/existing approvals
+  retain recovery. Client19/19, selected Core113/113, harness/web builds/types/lint PASS.
+- [x] Model routing/decomposition grounded in host entity/field/reference/output
+  semantics. Frozen questions, limits, host authority and4B weights retained.
+- [x] Mini published d8904905ec445d68729fcd85b2d4a9408f42862b; actual runtime source
+  d509469dcfeaaf4ef3cb861a9a0429cffd79a4cd. Original seven containers/source/
+  evidence retained, owned cleanup PASS; finance and six Identity users unchanged.
+- [ ] D119 live task security/context and all-role16families/PENTA5/Brain; original
+  critical/device/private-input/CI/staging gates. Review labels/theme proof and
+  graph-level cancel-all-pending remain separate work.
+
+These are retained13December passes, not tests rerun on17December. Mini full CI
+49076077507 FAILED; inspect its exact failures. Parent Academy ordinary CI49071194084
+SUCCESS; required private Core access blocked. Testing-only/default-off;
+Mini/Plus/Pro unqualified,Ultra deferred,90%unproven; original six critical chains/
+BUG-AI-0001 OPEN. No main/Azure/promotion. **Sol High next.**
+
+[Report](QA/REPORTS/D118_GUARDIAN_CANCELLATION_2026-12-13.md) |
+[Next](QA/HANDOFF/D119_LIVE_TASK_SECURITY_2026-12-13.md).
+
 ## D117 real 4B → Identity/API/SQL → chat acceptance — 13 December 2026
 
 - [x] **13/13 actual browser + 13/13 independent native checks**, 11 real cached

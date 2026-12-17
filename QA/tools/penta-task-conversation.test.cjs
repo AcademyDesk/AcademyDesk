@@ -12,6 +12,24 @@ function setup(server=createFixture(),storageMap=new Map(),settings={}){
  return{server,driver,storageMap,view:()=>view,close:()=>{current=false}};
 }
 async function save(f,key){const step=f.view().tasks.find(t=>t.id===key);await f.driver.act(step,'prepare');await f.driver.act(step,'approve');await f.driver.act(step,'execute');}
+
+for(const code of [400,409,422])test('declined fresh prepare '+code+' does not poison reload of completed work',async()=>{
+ const server=createFixture(),original=server.respond;server.respond=async(path,method,body)=>path.includes('/batches/')&&path.endsWith('/prepare')?{status:code,body:{message:'That batch name is already in use.'}}:original(path,method,body);
+ const f=setup(server);await f.driver.initialise();await f.driver.send('Create student, batch and enrollment.');await save(f,'students');
+ await f.driver.act(f.view().tasks.find(t=>t.id==='batches'),'prepare');a.equal(f.view().phase,'idle');a.equal(f.view().notice,'That batch name is already in use.');
+ f.driver.dispose();const resumed=setup(server,f.storageMap);const posts=server.calls.filter(c=>c.method==='POST').length;await resumed.driver.initialise();
+ a.equal(resumed.view().phase,'idle');a.equal(server.calls.filter(c=>c.method==='POST').length,posts);a.equal(resumed.view().operations.length,1);a.equal(resumed.view().operations[0].status,'Succeeded');a.equal(server.effects.students,1);a.equal(server.effects.batches,0);
+});
+test('server failure during fresh preparation retains the unknown operation pointer',async()=>{
+ const server=createFixture(),original=server.respond;server.respond=async(path,method,body)=>path.includes('/batches/')&&path.endsWith('/prepare')?{status:500,body:{message:'Unavailable'}}:original(path,method,body);
+ const f=setup(server);await f.driver.initialise();await f.driver.send('Create a batch.');await f.driver.act(f.view().tasks.find(t=>t.id==='batches'),'prepare');
+ a.equal(f.view().phase,'unknown');a.ok([...f.storageMap.values()].some(raw=>JSON.parse(raw).operations.some(o=>o.kind==='batches')));
+});
+test('rejected execution keeps its existing approved operation recoverable',async()=>{
+ const server=createFixture(),original=server.respond;server.respond=async(path,method,body)=>path.includes('/batches/')&&path.endsWith('/execute')?{status:400,body:{message:'That batch name is already in use.'}}:original(path,method,body);
+ const f=setup(server);await f.driver.initialise();await f.driver.send('Create a batch.');const step=f.view().tasks.find(t=>t.id==='batches');await f.driver.act(step,'prepare');await f.driver.act(step,'approve');await f.driver.act(step,'execute');
+ a.equal(f.view().operations[0].status,'Authorized');f.driver.dispose();const resumed=setup(server,f.storageMap);await resumed.driver.initialise();a.equal(resumed.view().phase,'idle');a.equal(resumed.view().operations[0].status,'Authorized');a.equal(server.effects.batches,0);
+});
 test('one conversation completes three individually approved actions with derived dependency status',async()=>{
  const f=setup();await f.driver.initialise();await f.driver.send('Create a student, batch and enrollment.');
  await save(f,'students');await save(f,'batches');await save(f,'enrollments');

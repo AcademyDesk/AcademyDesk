@@ -1,5 +1,24 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D118 acceptance13December; publication resumed17December2026
+
+- [x] **15/15 actual browser +16/16 native**,14 real4B completions: minor/guardian
+  intake, duplicate400/409/reload, explicit approval cancellation, saved-parent
+  preservation, separate singleton and unsaved-draft cancellation.
+- [x] Rejected fresh prepare pointer fix; client19/19 PASS. Host semantic field
+  ownership repairs model intent/goal grouping; Core113/113, harness/web build/
+  types/lint PASS. Frozen tests/limits retained; finance/Identity counts unchanged.
+- [x] Original source/evidence/seven containers preserved; exact native bytes and
+  owned cleanup PASS. These are retained13December checks, not new17December runs.
+- [ ] D119 security/contexts/all-role outcomes; original critical/device/private-
+  input/CI/staging gates, review labels/theme QA and graph cancellation.
+
+Testing-only/default-off;Mini/Plus/Pro unqualified,Ultra deferred,90%unproven;
+original critical chains/BUG-AI-0001 OPEN. No main/Azure/promotion. Sol High next.
+
+[Report](REPORTS/D118_GUARDIAN_CANCELLATION_2026-12-13.md) |
+[Next](HANDOFF/D119_LIVE_TASK_SECURITY_2026-12-13.md).
+
 ## D117 real integrated intake acceptance — 13 December 2026
 
 - [x] Actual cached4B/Core/Identity/API/SQL/React: **13/13 browser +13/13 native**,

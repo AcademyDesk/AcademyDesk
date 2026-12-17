@@ -185,6 +185,12 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
       patch({ operations: [...view.operations.filter(o => o.step !== step.id), result], notice: result.status === "Succeeded" ? `${result.label} saved. Receipt verified.` : "" });
       await history();
     } catch (error) {
+      // A definitive validation rejection created no fresh operation to recover.
+      // Keep unknown replies and existing approved/saved operations recoverable.
+      if (current() && cursor && action === "prepare" && !old && error instanceof Rejected && [400, 409, 422].includes(error.code)) {
+        cursor.operations = cursor.operations.filter(o => o.request !== p.request);
+        try { persist(); } catch (storageError) { denied(storageError); return; }
+      }
       if (error instanceof Rejected && error.code === 410) { try { await expired(p); } catch (readError) { denied(readError); } }
       else denied(error);
     } finally { patch({ busy: false }); }

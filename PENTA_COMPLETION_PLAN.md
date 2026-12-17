@@ -1,5 +1,26 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D118 conditional intake accepted13December; publication17December2026
+
+- [x] Real4B/Identity/API/SQL/React: **15/15 browser +16/16 native**,14 completions.
+  Minor guardian follow-up/save, duplicate400/409 and GET-only reload, correction,
+  cancelled approval, completed-parent protection, fresh singleton and unsaved
+  cancellation. No extra records/accounts; finance unchanged.
+- [x] Fresh prepare rejection recovery fixed; client19/19 PASS. Model classification
+  uses host semantics/field ownership; Core113/113, harness/web builds/types/lint PASS.
+- [x] Source-bound original witness retained; original7containers/evidence preserved,
+  exact owned cleanup PASS. Mini d890490 published (runtime d509469).
+- [ ] D119 real task security/context; all-role16families/PENTA5/Brain, original
+  critical/device/private-input/CI/staging gates; review labels/theme QA and
+  graph-level cancellation. No repeat of unchanged accepted tests.
+
+One admin outcome slice;100%coverage/90%usage unproven. Testing-only/default-off;
+Mini/Plus/Pro unqualified,Ultra deferred;original critical chains/BUG-AI-0001 OPEN.
+No main/Azure/promotion. **Sol High next.**
+
+[Report](QA/REPORTS/D118_GUARDIAN_CANCELLATION_2026-12-13.md) |
+[Next](QA/HANDOFF/D119_LIVE_TASK_SECURITY_2026-12-13.md).
+
 ## D117 real integrated intake outcome — 13 December 2026
 
 - [x] Real cached4B → Core → real Identity/protected API/disposable SQL → React chat:
