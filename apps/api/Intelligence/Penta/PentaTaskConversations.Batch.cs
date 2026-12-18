@@ -19,9 +19,10 @@ public sealed record PentaBatchPreparation([property: JsonRequired] long Expecte
 public sealed record PentaBatchDecision([property: JsonRequired] long Revision,
     [property: JsonRequired] string PayloadHash, Guid? ApprovalId = null, string? Intent = null);
 public sealed record PentaBatchReceipt(Guid ReceiptId, Guid AuditId, Guid BatchId, DateTime CompletedAtUtc);
+public sealed record PentaBatchReferenceLabels(string Course, string? Branch, string? Teacher);
 public sealed record PentaBatchOperationView(Guid RequestId, string StepId, long ContextVersion, long PlanRevision,
     long StepRevision, long Revision, string Status, string PayloadHash, DateTime ExpiresAtUtc,
-    CreateBatchRequest Details, Guid? ApprovalId, PentaBatchReceipt? Receipt);
+    CreateBatchRequest Details, Guid? ApprovalId, PentaBatchReceipt? Receipt, PentaBatchReferenceLabels? Labels = null);
 
 public sealed partial class PentaTaskConversations
 {
@@ -30,7 +31,8 @@ public sealed partial class PentaTaskConversations
     private const string BatchExecutionAudit = "PentaTaskBatchCreated";
     private enum BatchAction { Prepare, Read, Approve, Execute, Cancel }
     private sealed record BatchBody(string StepId, long PlanRevision, long StepRevision, long AuthorityVersion,
-        string PayloadHash, CreateBatchRequest Request, Guid? ApprovalId = null, PentaBatchReceipt? Receipt = null);
+        string PayloadHash, CreateBatchRequest Request, Guid? ApprovalId = null, PentaBatchReceipt? Receipt = null,
+        PentaBatchReferenceLabels? Labels = null);
 
     internal Task<PentaConversationOutcome> PrepareBatchAsync(ClaimsPrincipal user, Guid academy, Guid conversation, Guid request,
         PentaBatchPreparation? input, CancellationToken token) => BatchAsync(BatchAction.Prepare, user, academy, conversation, request, input, null, token);
@@ -85,12 +87,14 @@ public sealed partial class PentaTaskConversations
             if (PentaBatchCreationFields.Read(payload) is not { } details) return new(400, Error: "Complete the batch details, including its course, capacity and online meeting link when needed.");
             var problem = await new BatchCreationService(db).ValidateAsync(academy, details, token);
             if (problem is not null) return new(400, Error: problem);
+            var labels = await ResolveBatchLabels(academy, details, token);
+            if (labels is null) return BatchChanged();
             if (await db.PentaOnboardingDrafts.CountAsync(x => x.AcademyId == academy && x.CreatedAtUtc >= Now.Date, token) >= 100 ||
                 await db.PentaOnboardingDrafts.CountAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId && x.CreatedAtUtc >= Now.Date, token) >= 20) return new(429);
             row = new PentaOnboardingDraft { Id = id, AcademyId = academy, ActorUserId = authority.ActorId, SessionId = conversation,
                 ContextVersion = session.Version, Revision = 1, Status = BatchPrefix + "Prepared", ProtectedBody = "",
                 ExpiresAtUtc = new[] { session.ExpiresAtUtc, Now.AddMinutes(10) }.Min(), CreatedAtUtc = Now };
-            var body = new BatchBody(step.Id, plan.Revision, step.Revision, authority.Version, PentaOperationalPayload.Digest(payload!), details);
+            var body = new BatchBody(step.Id, plan.Revision, step.Revision, authority.Version, PentaOperationalPayload.Digest(payload!), details, Labels: labels);
             if (SealBatch(row, body).Length > 14500) return new(400, Error: "The batch details are too long to review safely.");
             db.PentaOnboardingDrafts.Add(row);
             var result = await StoreBatch(row, body, request, "PentaTaskBatchPrepared", 201, token);
@@ -109,6 +113,12 @@ public sealed partial class PentaTaskConversations
         if (preparation is not null && (preparation.ExpectedVersion != row.ContextVersion || preparation.PlanRevision.HasValue && preparation.PlanRevision != stored.PlanRevision || preparation.StepId != stored.StepId)) return BatchChanged();
         if (decision is not null && (decision.PayloadHash != stored.PayloadHash ||
             decision.Revision != row.Revision && !(action == BatchAction.Execute && row.Status == BatchPrefix + "Succeeded" && decision.Revision == row.Revision - 1))) return BatchChanged();
+        if (stored.Labels is null)
+        {
+            var labels = await ResolveBatchLabels(academy, stored.Request, token);
+            if (labels is null) return BatchChanged();
+            stored = stored with { Labels = labels };
+        }
 
         if (action == BatchAction.Read || action == BatchAction.Prepare)
         {
@@ -187,6 +197,22 @@ public sealed partial class PentaTaskConversations
         await db.AuditLogs.AsNoTracking().AnyAsync(x => x.Id == receipt.AuditId && x.AcademyId == row.AcademyId &&
             x.ActorUserId == row.ActorUserId && x.EntityId == row.Id && x.EntityType == "PentaTaskBatchDraft" && x.Action == BatchExecutionAudit, token);
 
+    private async Task<PentaBatchReferenceLabels?> ResolveBatchLabels(Guid academy, CreateBatchRequest details, CancellationToken token)
+    {
+        // Resolve display names only after current authority and protected operation
+        // checks. Freeze them with the reviewed IDs, including on legacy recovery;
+        // later renames cannot silently replace the text an owner approved.
+        var course = await db.Courses.AsNoTracking().Where(x => x.AcademyId == academy && x.Id == details.CourseId)
+            .Select(x => x.Name).SingleOrDefaultAsync(token);
+        var branch = details.BranchId is { } branchId ? await db.Branches.AsNoTracking()
+            .Where(x => x.AcademyId == academy && x.Id == branchId).Select(x => x.Name).SingleOrDefaultAsync(token) : null;
+        var teacher = details.TeacherId is { } teacherId ? await db.Teachers.AsNoTracking()
+            .Where(x => x.AcademyId == academy && x.Id == teacherId)
+            .Select(x => (x.FirstName + " " + x.LastName).Trim()).SingleOrDefaultAsync(token) : null;
+        return string.IsNullOrWhiteSpace(course) || details.BranchId.HasValue && string.IsNullOrWhiteSpace(branch) ||
+            details.TeacherId.HasValue && string.IsNullOrWhiteSpace(teacher) ? null : new(course, branch, teacher);
+    }
+
     private async Task<PentaConversationOutcome> StoreBatch(PentaOnboardingDraft row, BatchBody body, Guid request, string action, int status, CancellationToken token)
     {
         row.ProtectedBody = SealBatch(row, body); row.UpdatedAtUtc = Now;
@@ -195,7 +221,7 @@ public sealed partial class PentaTaskConversations
             ActorUserId = row.ActorUserId, EntityType = "PentaTaskBatchDraft", EntityId = row.Id, Action = action, OccurredAtUtc = Now });
         await db.SaveChangesAsync(token);
         return new(status, new PentaBatchOperationView(request, body.StepId, row.ContextVersion, body.PlanRevision, body.StepRevision, row.Revision,
-            row.Status[BatchPrefix.Length..], body.PayloadHash, TaskWireUtc(row.ExpiresAtUtc), body.Request, body.ApprovalId, body.Receipt));
+            row.Status[BatchPrefix.Length..], body.PayloadHash, TaskWireUtc(row.ExpiresAtUtc), body.Request, body.ApprovalId, body.Receipt, body.Labels));
     }
     private static PentaConversationOutcome BatchChanged() => new(409, Error: "The batch request changed or could not be verified. Read the same operation before retrying.");
 }

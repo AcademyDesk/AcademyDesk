@@ -1,5 +1,14 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D120 review usability and native chain — 18 December 2026 — remains OPEN
+
+Protected batch reviews now show host-resolved reference names with exact IDs,
+frozen review snapshots and safe legacy recovery. Current2895 API,52batch SQL,
+40student/batch/enrollment SQL (ten included races),30client/form and7synthetic
+browser cases pass. These are host/UI checks, not a new real-model verdict or
+teacher/all-role/90% qualification. Mini unchanged; no promotion or issue closure.
+See [D120 report](../REPORTS/D120_READABLE_BATCH_REVIEWS_2026-12-18.md).
+
 ## D119 authority evidence — 17 December2026 — remains OPEN
 
 New actual4B/Identity/API/SQL packet passes19/19 security checks with3 actual

@@ -1,5 +1,22 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D120 readable reviews and current chain acceptance — 18 December 2026
+
+- [x] Host-sourced frozen batch reference names, exact IDs, legacy/recovery/rename
+  integrity and explicit review consent; no model-supplied authority or labels.
+- [x] Current **2895/2895 API**, **52/52 batch SQL**, **40/40 student/batch/enrollment
+  SQL**, including5/5 races per SQL suite. Real Identity/audit rollback/finance
+  unchanged,86+7 migrations and original7containers/exact owned cleanup PASS.
+- [x] **30/30 client/form**, isolated build/types/affected lint and **7/7** actual
+  React/Chromium synthetic-transport cases across320/768/1440 and asserted themes.
+- [ ] Exact new CI/private Core token/original Mini inputs, remaining live security/
+  all-role outcomes, critical/device/staging/restore/migration/rollback gates.
+
+No new model load/qualification;Testing-only/default-off;Mini/Plus/Pro unqualified,
+Ultra deferred;90%unproven;original critical records/BUG-AI-0001 OPEN. Sol High next.
+[Report](REPORTS/D120_READABLE_BATCH_REVIEWS_2026-12-18.md) |
+[Next](HANDOFF/D121_SECURITY_AND_OUTCOME_ACCEPTANCE_2026-12-18.md).
+
 ## D119 native authority and compatible dependency servicing — 17 December2026
 
 - [x] **19/19 actual4B/protected API/Identity/disposableSQL** checks;3 real planner

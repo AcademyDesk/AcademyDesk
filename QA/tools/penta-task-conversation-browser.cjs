@@ -5,7 +5,7 @@ const a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:p
 const {start}=require('./penta-browser-harness.cjs'),{id,createFixture}=require('./penta-task-fixture.cjs');
 const root=path.resolve(__dirname,'../..');
 async function main(){
- const browser=await start({academyId:id(1),evidence:path.join(root,'.build-check/d116-task-browser'),prefix:'penta-task-'});
+ const browser=await start({academyId:id(1),evidence:path.join(root,'.build-check/d120-task-browser'),prefix:'penta-task-'});
  const cases=[];let failure=null;
  try{
   for(const width of [320,768,1440])for(const theme of ['light','dark']){
@@ -17,6 +17,8 @@ async function main(){
       return{status:404};
     },`localStorage.setItem('academydesk.theme',${JSON.stringify(theme)});`);
     await page.wait(`Boolean(document.querySelector('#penta-task-prompt')&&!document.querySelector('#penta-task-prompt').disabled)`);
+    await page.evaluate(`document.querySelector('[aria-label="Use ${theme} theme"]').click()`);
+    await page.wait(`document.documentElement.dataset.theme===${JSON.stringify(theme)}&&Boolean(document.querySelector('[data-penta-theme="${theme==='dark'?'orbit':'prism'}"]'))`);
     if(width===1440)a.equal(await page.evaluate(`(()=>{const r=document.querySelector('#penta-task-prompt').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()`),true,'Desktop composer must stay visible');
     await page.fill('#penta-task-prompt','Create Anika Shah, a Mathematics group, and enroll her.');
     await page.evaluate(`document.querySelector('#penta-task-prompt').form.requestSubmit()`);
@@ -25,6 +27,21 @@ async function main(){
       await page.click('Review exact changes');
       await page.wait(`Boolean(${page.button('Approve these details')}&&document.querySelector('[aria-label="Task details and approval"] input[type="checkbox"]')&&!document.querySelector('[aria-label="Task details and approval"] input[type="checkbox"]').disabled)`);
       a.equal(await page.evaluate(`(${page.button('Approve these details')}).disabled`),true,'Review must bind an explicit unchecked confirmation');
+      if(label==='new batch'){
+       const fields=await page.evaluate(`document.querySelector('[aria-label="Task details and approval"] dl').innerText`);
+       for(const name of ['Mathematics','Central campus','Meera Sen'])a.ok(fields.includes(name),'Readable host reference '+name);
+       a.doesNotMatch(fields,/[0-9a-f]{8}-[0-9a-f-]{27}/,'Raw IDs belong in the separate disclosure');
+       await page.evaluate(`document.querySelector('[aria-label="Task details and approval"] input[type="checkbox"]').click()`);
+       const posts=server.calls.filter(c=>c.method==='POST').length;await page.reload();
+       await page.wait(`Boolean(${page.button('Approve these details')}&&document.querySelector('[aria-label="Task details and approval"] input[type="checkbox"]')&&!document.querySelector('[aria-label="Task details and approval"] input[type="checkbox"]').disabled)`);
+       a.equal(await page.evaluate(`document.querySelector('[aria-label="Task details and approval"] input[type="checkbox"]').checked`),false,'Reload must require fresh explicit consent');
+       a.equal(server.calls.filter(c=>c.method==='POST').length,posts,'Review recovery must GET only');
+       await page.evaluate(`document.querySelector('[aria-label="Task details and approval"] details').open=true`);
+       const refs=await page.evaluate(`document.querySelector('[aria-label="Task details and approval"] details').innerText`);
+       for(const key of [8,9,11])a.ok(refs.includes(id(key)),'Exact reference is retained');
+       await page.wait(`document.documentElement.dataset.theme===${JSON.stringify(theme)}&&Boolean(document.querySelector('[data-penta-theme="${theme==='dark'?'orbit':'prism'}"]'))`);
+       await page.assertClean();await page.screenshot(`batch-review-${width}-${theme==='dark'?'orbit-dark':'prism-light'}`);
+      }
       await page.evaluate(`document.querySelector('[aria-label="Task details and approval"] input[type="checkbox"]').click()`);
       await page.click('Approve these details');
       await page.click('Save '+label);
@@ -36,7 +53,7 @@ async function main(){
     await page.wait(`document.body?.innerText?.includes('3 of 3 saved')`);
     a.equal(server.calls.filter(c=>c.method==='POST').length,before,'Reload must GET-recover without planner/write replay');
     await page.assertClean();await page.screenshot(`completed-${width}-${theme}`);
-    cases.push({width,theme,threeReviewedSaves:true,getOnlyReload:true,noHorizontalOverflow:true});
+    cases.push({width,theme,assertedTheme:theme==='dark'?'orbit':'prism',readableHostLabels:true,exactIdsRetained:true,consentResetOnReload:true,threeReviewedSaves:true,getOnlyReload:true,noHorizontalOverflow:true});
    }finally{if(page)await page.close();}
   }
   const server=createFixture({loseExecute:'students'});let p;

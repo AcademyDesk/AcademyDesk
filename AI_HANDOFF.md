@@ -1,5 +1,28 @@
 # Academy Desk handoff
 
+## D120 protected readable reviews — 18 December 2026
+
+- [x] Host-verified course/branch/teacher names frozen with exact batch IDs in the
+  encrypted review; legacy recovery, later renames and explicit consent preserved.
+- [x] Current **2895/2895 API**, **52/52 batch SQL** and **40/40 complete student →
+  batch → enrollment SQL**; each SQL suite includes5/5 races. Real Identity/audit
+  rollback/GET recovery/finance preservation and exact owned cleanup PASS.
+- [x] **30/30 client/form**, isolated production build/types/affected lint and
+  **7/7 actual React/Chromium** cases at320/768/1440 in asserted Orbit/Prism PASS.
+  Browser transport is synthetic; no new model load or model qualification.
+- [x] D119 exact CI49982518054 ordinary job succeeded; paired Core remains blocked
+  by private source token. Mini original private archive/full-suite failures remain.
+- [ ] D120 exact-SHA CI; remaining live in-flight/context/all-role/16-family/PENTA5/
+  Brain outcomes; graph cancellation; original critical/device/staging/release gates.
+  Legacy Phase1 documentation validation is blocked by missing private
+  `QA/EVIDENCE/logs/observed-checks.json`; no replacement or PASS fabricated.
+
+Original evidence/models/seven stopped containers/unrelated source retained.
+Testing-only/default-off;Mini/Plus/Pro unqualified,Ultra deferred;90%unproven.
+Original six critical records and BUG-AI-0001 OPEN. No main/Azure/promotion.
+**Sol High next.** [Report](QA/REPORTS/D120_READABLE_BATCH_REVIEWS_2026-12-18.md) |
+[Next](QA/HANDOFF/D121_SECURITY_AND_OUTCOME_ACCEPTANCE_2026-12-18.md).
+
 ## D119 live authority and dependency servicing — 17 December 2026
 
 - [x] Published interrupted D118 Academy checkpoint2230ae50; Mini d890490 remains

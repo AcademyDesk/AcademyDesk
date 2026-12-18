@@ -27,7 +27,7 @@ function createFixture(options = {}) {
     if(action==='prepare'){
       value={requestId:request,stepId:body.stepId,contextVersion:version,planRevision:1,stepRevision:1,revision:1,status:'Prepared',payloadHash:'a'.repeat(64),expiresAtUtc:expires,approvalId:null,receipt:null};
       if(kind==='students')Object.assign(value,{fields:{StudentFirstName:field('text','Anika'),StudentLastName:field('text','Shah'),DateOfBirth:field('date','2000-01-01'),AdmissionDate:field('date','2026-12-11')},studentName:'Anika Shah'});
-      if(kind==='batches')value.details={name:'Mathematics group',courseId:id(8),capacity:8,meetingLink:null};
+      if(kind==='batches')Object.assign(value,{details:{name:'Mathematics group',courseId:id(8),branchId:id(9),teacherId:id(11),capacity:8,meetingLink:null},labels:{course:'Mathematics',branch:'Central campus',teacher:'Meera Sen'}});
       if(kind==='enrollments')Object.assign(value,{admission:{studentId:id(100),batchId:id(101),startDate:'2026-12-11',status:'Active'},labels:{student:'Anika Shah',batch:'Mathematics group'}});
       operations.set(request,value);return{status:201,body:clone(value)};
     }

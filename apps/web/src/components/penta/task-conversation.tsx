@@ -51,7 +51,7 @@ export default function TaskConversation({ academyId, active, safetyChanged }: {
   useEffect(() => { if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight; }, [view.turns.length, view.operations.length, view.busy]);
   const activeStep = view.tasks.find(step => step.id === selected) ?? view.tasks.find(step => step.status !== "succeeded") ?? view.tasks.at(-1);
   const operation = activeStep ? view.operations.find(o => o.step === activeStep.id) : undefined;
-  const binding = operation ? `${operation.request}:${operation.revision}:${operation.payloadHash}` : "";
+  const binding = operation ? `${operation.request}:${operation.revision}:${operation.payloadHash}:${JSON.stringify(operation.referenceLabels ?? {})}` : "";
   const reviewed = binding !== "" && reviewedBinding === binding;
   const blocked = view.operations.some(o => ["Prepared", "Authorized"].includes(o.status));
   const disabled = view.busy || !view.available || view.phase !== "idle";
@@ -77,7 +77,7 @@ export default function TaskConversation({ academyId, active, safetyChanged }: {
             const value = field !== null && typeof field === "object" && "value" in field ? (field as { value: unknown }).value : field;
             return <div key={key}><dt>{fieldLabel(key)}</dt><dd>{operation?.referenceLabels?.[key] ?? fieldText(value)}</dd></div>;
           })}</dl>
-          {operation?.referenceLabels && <details className={s.recordReferences}><summary>Record references</summary>{Object.keys(operation.referenceLabels).map(key => <p key={key}>{fieldLabel(key)}: <code>{fieldText(operation.fields[key])}</code></p>)}</details>}
+          {operation?.referenceLabels && <details className={s.recordReferences}><summary>Record references</summary>{operation.kind === "batches" && <p>Names captured at review time. These record IDs identify the exact selections.</p>}{Object.keys(operation.referenceLabels).map(key => <p key={key}>{fieldLabel(key)}: <code>{fieldText(operation.fields[key])}</code></p>)}</details>}
           {operation?.status === "Prepared" && <><label className={s.consent}><input type="checkbox" checked={reviewed} onChange={e => setReviewedBinding(e.currentTarget.checked ? binding : "")} disabled={disabled} /><span>I reviewed these exact details{operation.kind === "students" ? ", including guardian access. Login accounts are not created here." : "."}</span></label><button type="button" className={s.primary} disabled={disabled || !reviewed} onClick={() => doAction("approve")}>Approve these details</button></>}
           {operation?.status === "Authorized" && <><p>Approved. Save this reviewed action when ready.</p><button type="button" className={s.primary} disabled={disabled} onClick={() => doAction("execute")}>Save {names[operation.kind].toLowerCase()}</button></>}
           {operation && ["Prepared", "Authorized"].includes(operation.status) && <button type="button" disabled={disabled} onClick={() => doAction("cancel")}>Cancel pending action</button>}

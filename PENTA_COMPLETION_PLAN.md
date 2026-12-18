@@ -1,5 +1,24 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D120 readable protected reviews — 18 December 2026
+
+- [x] Course/branch/teacher names resolved by authorized host and frozen with exact
+  batch IDs. Review/recovery/legacy/rename/approval integrity verified.
+- [x] **2895/2895 API**, **52/52 batch SQL**, **40/40 student → batch → enrollment SQL**;
+  ten included races; real Identity/audit rollback/GET recovery/finance unchanged.
+- [x] **30/30 client/form**, build/types/affected lint; **7/7** actual React/Chromium
+  synthetic-transport cases,320/768/1440, asserted Orbit dark and Prism light.
+- [x] Original seven containers/source/models/evidence preserved; owned cleanup.
+  D119 ordinary CI succeeded; paired Core/private Mini archive blockers remain.
+- [ ] D120 exact-SHA CI, remaining live in-flight/context/injection outcomes,
+  all-role16families/PENTA5/Brain, graph cancellation and critical/device/staging/
+  restore/migration/rollback/capacity gates.100%coverage/90%usage still unproven.
+
+Testing-only/default-off;Mini/Plus/Pro unqualified,Ultra deferred;critical records/
+BUG-AI-0001 OPEN. No main/Azure/promotion. **Sol High next.**
+[Report](QA/REPORTS/D120_READABLE_BATCH_REVIEWS_2026-12-18.md) |
+[Next](QA/HANDOFF/D121_SECURITY_AND_OUTCOME_ACCEPTANCE_2026-12-18.md).
+
 ## D119 real task security and dependency fix — 17 December 2026
 
 - [x] D118 published2230ae50, retained acceptance/source checked without repeating it.

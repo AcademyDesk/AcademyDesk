@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AcademyDesk.Api.Controllers;
 using AcademyDesk.Api.Data;
 using AcademyDesk.Api.Domain.Entities;
@@ -9,6 +10,7 @@ using AcademyDesk.Api.Domain.Identity;
 using AcademyDesk.Api.Intelligence.Penta;
 using AcademyDesk.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -140,6 +142,9 @@ internal static partial class SqlHarnessEntryPoint
         await Reject("browser-supplied details and authority rejected", "POST", item.Route + "/prepare", new { expectedVersion = 1, planRevision = 1, stepId = "batch", tenantId = foreign, name = "Injected" }, HttpStatusCode.BadRequest);
         var beforeBatches = await WithDb(db => db.Batches.CountAsync());
         var prepared = await Prepare(item);
+        var courseName = await WithDb(db => db.Courses.Where(x => x.Id == course && x.AcademyId == academy).Select(x => x.Name).SingleAsync());
+        if (prepared.Labels != new PentaBatchReferenceLabels(courseName, null, null)) throw new InvalidOperationException("Batch review did not resolve its own academy course name or invented optional labels.");
+        Pass("host resolves course label and omits unselected optional reference labels");
         if (prepared.Status != "Prepared" || prepared.Revision != 1 || prepared.ApprovalId is not null || prepared.Receipt is not null ||
             prepared.Details.TeacherId is not null || prepared.Details.BranchId is not null || prepared.Details.DeliveryMode != "InPerson" ||
             await WithDb(db => db.Batches.CountAsync()) != beforeBatches) throw new InvalidOperationException("Prepare wrote a batch or invented optional details.");
@@ -237,6 +242,52 @@ internal static partial class SqlHarnessEntryPoint
         await Reject("protected batch refuses foreign teacher reference", "POST", badTeacher.Route + "/prepare", Preparation(), HttpStatusCode.BadRequest); planner.Teacher = null;
         planner.Branch = otherBranch.Id; var badBranch = await Draft("ForeignBranch");
         await Reject("protected batch refuses foreign branch reference", "POST", badBranch.Route + "/prepare", Preparation(), HttpStatusCode.BadRequest); planner.Branch = null;
+        var ownTeacher = new Teacher { AcademyId = academy, FirstName = "Synthetic", LastName = "Review teacher" };
+        var ownBranch = new Branch { AcademyId = academy, Name = "Synthetic review campus" };
+        await WithDb(async db => { db.AddRange(ownTeacher, ownBranch); return await db.SaveChangesAsync(); });
+        planner.Teacher = ownTeacher.Id; planner.Branch = ownBranch.Id;
+        var labelled = await Draft("Labels"); var labelledPrepared = await Prepare(labelled);
+        var expectedLabels = new PentaBatchReferenceLabels(courseName, ownBranch.Name, ownTeacher.FirstName + " " + ownTeacher.LastName);
+        if (labelledPrepared.Labels != expectedLabels || labelledPrepared.Details.TeacherId != ownTeacher.Id || labelledPrepared.Details.BranchId != ownBranch.Id)
+            throw new InvalidOperationException("Review labels are not backed by the exact current academy references.");
+        Pass("host resolves course branch and teacher labels while retaining exact IDs");
+        // Preserve the original envelope binding and only remove the newly optional
+        // display snapshot, reproducing an authentic pre-label protected draft.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AcademyDeskDbContext>();
+            var row = await db.PentaOnboardingDrafts.SingleAsync(x => x.SessionId == labelled.Session);
+            var protector = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>().CreateProtector("academy.task-batch-create.v1",
+                row.Id.ToString("D"), row.AcademyId.ToString("D"), row.ActorUserId.ToString("D"), row.SessionId.ToString("D"),
+                FormattableString.Invariant($"{row.ContextVersion}:{row.Revision}:{row.Status}:{row.ExpiresAtUtc.Ticks}"));
+            var original = JsonNode.Parse(protector.Unprotect(row.ProtectedBody))!.AsObject();
+            if (!original.Remove("Labels")) throw new InvalidOperationException("Legacy label fixture did not remove its snapshot.");
+            row.ProtectedBody = protector.Protect(original.ToJsonString()); await db.SaveChangesAsync();
+        }
+        using (var read = await Send("GET", labelled.Route))
+        { RequireFinanceStatus(read, HttpStatusCode.OK, "legacy protected batch recovery"); var value = (await read.Content.ReadFromJsonAsync<PentaBatchOperationView>())!;
+            if (value.Labels != expectedLabels || value.Revision != labelledPrepared.Revision || value.PayloadHash != labelledPrepared.PayloadHash)
+                throw new InvalidOperationException("Legacy batch recovery failed to add scoped labels without changing approval identity."); }
+        Pass("legacy encrypted draft recovers scoped labels without changing revision or payload digest");
+        await WithDb(async db => { (await db.Courses.SingleAsync(x => x.Id == course)).Name = "Renamed course after review";
+            (await db.Teachers.SingleAsync(x => x.Id == ownTeacher.Id)).LastName = "Renamed teacher after review";
+            (await db.Branches.SingleAsync(x => x.Id == ownBranch.Id)).Name = "Renamed campus after review"; return await db.SaveChangesAsync(); });
+        var callsAtReview = planner.Calls;
+        using (var read = await Send("GET", labelled.Route))
+        { RequireFinanceStatus(read, HttpStatusCode.OK, "label snapshot recovery"); var value = (await read.Content.ReadFromJsonAsync<PentaBatchOperationView>())!;
+            if (value.Labels != expectedLabels || value.PayloadHash != labelledPrepared.PayloadHash || value.Revision != labelledPrepared.Revision || planner.Calls != callsAtReview)
+                throw new InvalidOperationException("GET replaced reviewed labels or dispatched the planner."); }
+        Pass("GET recovery preserves protected review names after reference renames without planner redispatch");
+        var labelledApproved = await Approve(labelled, labelledPrepared);
+        if (labelledApproved.Labels != expectedLabels) throw new InvalidOperationException("Approval changed protected reference labels.");
+        using (var saved = await Send("POST", labelled.Route + "/execute", Decision(labelledApproved)))
+        { RequireFinanceStatus(saved, HttpStatusCode.Created, "labelled batch execution"); var value = (await saved.Content.ReadFromJsonAsync<PentaBatchOperationView>())!;
+            if (value.Labels != expectedLabels || value.Receipt is null || !await WithDb(db => db.Batches.AnyAsync(x => x.Id == value.Receipt.BatchId && x.CourseId == course && x.TeacherId == ownTeacher.Id && x.BranchId == ownBranch.Id)))
+                throw new InvalidOperationException("Labelled batch did not save the reviewed record IDs."); }
+        Pass("approval and real save preserve reviewed label snapshot and exact referenced records");
+        await Reject("labelled receipt cannot disclose names to another actor", "GET", labelled.Route, null, HttpStatusCode.NotFound, other);
+        await Reject("labelled receipt cannot disclose names across tenants", "GET", labelled.Route.Replace(academy.ToString(), foreign.ToString()), null, HttpStatusCode.Forbidden);
+        planner.Teacher = null; planner.Branch = null;
         var expires = await Draft("Expiry"); var expiresPrepared = await Prepare(expires); var expiresApproved = await Approve(expires, expiresPrepared);
         clock.Value = clock.Value.AddMinutes(11);
         await Reject("expired approval cannot execute", "POST", expires.Route + "/execute", Decision(expiresApproved), HttpStatusCode.Gone);

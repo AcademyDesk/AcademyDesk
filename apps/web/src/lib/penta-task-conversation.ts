@@ -64,6 +64,19 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
     if (!object(value.labels) || !text(value.labels.student, 300) || !text(value.labels.batch, 300)) throw fail();
     referenceLabels = { studentId: value.labels.student, batchId: value.labels.batch };
   }
+  if (pointer.kind === "batches" && value.labels !== undefined && value.labels !== null) {
+    if (!object(value.labels) || Object.keys(value.labels).some(k => !["course", "branch", "teacher"].includes(k))) throw fail();
+    referenceLabels = {};
+    for (const key of ["course", "branch", "teacher"]) {
+      const id = fields[`${key}Id`], name = value.labels[key];
+      if (key === "course" || id !== null && id !== undefined) {
+        if (!guid(id) || !text(name, 300) || !name.trim()) throw fail();
+        referenceLabels[`${key}Id`] = name;
+      } else if (name !== null && name !== undefined) throw fail();
+    }
+    if (old?.referenceLabels && JSON.stringify(old.referenceLabels) !== JSON.stringify(referenceLabels)) throw fail();
+  }
+  if (pointer.kind === "batches" && old?.referenceLabels && !referenceLabels) throw fail();
   let recordId: string | null = null, receiptId: string | null = null;
   if (value.status === "Succeeded") {
     if (!object(value.receipt) || !guid(value.receipt.receiptId) || !guid(value.receipt.auditId) || !date(value.receipt.completedAtUtc)) throw fail();
