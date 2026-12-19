@@ -1,6 +1,6 @@
 import { readPentaJson } from "./penta-onboarding-channel";
 
-export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", teachers: "AcademyDesk.Teacher.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create" } as const;
+export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", teachers: "AcademyDesk.Teacher.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create", "enrollment-updates": "AcademyDesk.Enrollment.Update", "enrollment-transfers": "AcademyDesk.Enrollment.Transfer" } as const;
 export type TaskKind = keyof typeof taskTools;
 type Bag = Record<string, unknown>;
 export type TaskStep = { id: string; tool_key: string; revision: number; fields: Record<string, { kind: string; value: string | number | boolean }>;
@@ -28,7 +28,7 @@ export function taskCatalogTools(value: unknown): string[] | null {
     !value.operationTools.every(v => Object.values(taskTools).some(key => key === v))) return null;
   return value.operationTools;
 }
-const kind = (v: unknown): v is TaskKind => v === "students" || v === "teachers" || v === "batches" || v === "enrollments";
+const kind = (v: unknown): v is TaskKind => v === "students" || v === "teachers" || v === "batches" || v === "enrollments" || v === "enrollment-updates" || v === "enrollment-transfers";
 const safeField = (key: string) => /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(key) && !/password|secret|token|username|role/i.test(key);
 const fail = () => new Error("The saved outcome could not be verified. Check this same request before trying another action.");
 class Rejected extends Error { constructor(public code: number, message: string) { super(message); } }
@@ -52,6 +52,18 @@ function turn(value: unknown, conversation: string): TaskTurn {
     !text(value.kind, 64) || !text(value.message, 8000) || !text(value.inputText, 2000) || value.protocol !== "academy-task-dialogue.v1" || value.executionEnabled !== false) throw fail();
   return { ...value, tasks: steps(value.tasks) } as TaskTurn;
 }
+const dateOnly = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+function validateLifecycleChange(value: Bag, k: TaskKind) {
+  const statuses = ["Active", "Waitlisted", "Completed", "Withdrawn", "Cancelled", "Paused"];
+  if (Object.keys(value).sort().join() !== "currentStatus,endDate,enrollmentId,lifecycleReason,sourceBatchId,status,studentId,targetBatchId,tool,transferDate" ||
+    value.tool !== taskTools[k] || !guid(value.enrollmentId) || !guid(value.studentId) || !guid(value.sourceBatchId) ||
+    ![...statuses, "Transferred"].includes(String(value.currentStatus)) || !statuses.includes(String(value.status)) ||
+    !(value.endDate === null || dateOnly(value.endDate)) || !(value.lifecycleReason === null || text(value.lifecycleReason, 1000) && value.lifecycleReason.trim())) throw fail();
+  if (k === "enrollment-updates" ? value.targetBatchId !== null || value.transferDate !== null || value.status !== "Active" && !value.lifecycleReason
+    : value.currentStatus !== "Active" || value.status !== "Active" || !guid(value.targetBatchId) || value.targetBatchId === value.sourceBatchId ||
+      !dateOnly(value.transferDate) || value.endDate !== null || value.lifecycleReason !== null) throw fail();
+}
 function operation(value: unknown, pointer: OperationPointer, old?: TaskOperation): TaskOperation {
   if (!object(value) || value.requestId !== pointer.request || value.stepId !== pointer.step || !number(value.revision) || value.revision < 1 ||
     !number(value.contextVersion, 50) || !number(value.planRevision) || !number(value.stepRevision) || !date(value.expiresAtUtc) ||
@@ -59,11 +71,14 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
     value.approvalId !== null && !guid(value.approvalId) || old && (old.payloadHash !== value.payloadHash || Number(value.revision) < old.revision ||
       old.approvalId !== null && old.approvalId !== value.approvalId || old.status === "Succeeded" && value.status !== "Succeeded")) throw fail();
   if (["Authorized", "Succeeded"].includes(String(value.status)) && !guid(value.approvalId)) throw fail();
-  const source = pointer.kind === "students" || pointer.kind === "teachers" ? value.fields : pointer.kind === "batches" ? value.details : value.admission;
+  const lifecycle = pointer.kind === "enrollment-updates" || pointer.kind === "enrollment-transfers";
+  const source = pointer.kind === "students" || pointer.kind === "teachers" ? value.fields : pointer.kind === "batches" ? value.details : lifecycle ? value.change : value.admission;
   if (!object(source) || Object.keys(source).length > 40 || Object.keys(source).some(key => !safeField(key))) throw fail();
-  const fields = Object.fromEntries(Object.entries(source).map(([key, v]) => [key, object(v) && "kind" in v ? v.value : v]));
+  const fields = Object.fromEntries(Object.entries(source).filter(([key]) => !lifecycle || key !== "tool").map(([key, v]) => [key, object(v) && "kind" in v ? v.value : v]));
   if (Object.values(fields).some(v => !(v === null || typeof v === "boolean" || typeof v === "number" && Number.isFinite(v) || text(v, 4000)))) throw fail();
-  const label = pointer.kind === "students" ? value.studentName : pointer.kind === "teachers" ? value.teacherName : pointer.kind === "batches" ? source.name : object(value.labels) ? `${value.labels.student} → ${value.labels.batch}` : null;
+  if (lifecycle) validateLifecycleChange(source, pointer.kind);
+  if (lifecycle && old && JSON.stringify(Object.keys(fields).sort().map(k => [k, fields[k]])) !== JSON.stringify(Object.keys(old.fields).sort().map(k => [k, old.fields[k]]))) throw fail();
+  const label = pointer.kind === "students" ? value.studentName : pointer.kind === "teachers" ? value.teacherName : pointer.kind === "batches" ? source.name : lifecycle && object(value.labels) ? `${value.labels.student} → ${value.labels.targetBatch ?? value.labels.sourceBatch}` : object(value.labels) ? `${value.labels.student} → ${value.labels.batch}` : null;
   if (!text(label, 1000)) throw fail();
   let referenceLabels: Record<string, string> | undefined;
   if (pointer.kind === "teachers") {
@@ -71,6 +86,14 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
       if (!guid(fields.BranchId) || !text(value.branchLabel, 300) || !value.branchLabel.trim()) throw fail();
       referenceLabels = { BranchId: value.branchLabel };
     } else if (value.branchLabel !== null) throw fail();
+    if (old && JSON.stringify(old.referenceLabels) !== JSON.stringify(referenceLabels)) throw fail();
+  }
+  if (lifecycle) {
+    if (!object(value.labels) || Object.keys(value.labels).sort().join() !== "sourceBatch,student,targetBatch" ||
+      !text(value.labels.student, 300) || !value.labels.student.trim() || !text(value.labels.sourceBatch, 300) || !value.labels.sourceBatch.trim() ||
+      (pointer.kind === "enrollment-transfers" ? !text(value.labels.targetBatch, 300) || !value.labels.targetBatch.trim() : value.labels.targetBatch !== null)) throw fail();
+    referenceLabels = { enrollmentId: `${value.labels.student} · ${value.labels.sourceBatch} · ${source.currentStatus}`, studentId: value.labels.student, sourceBatchId: value.labels.sourceBatch };
+    if (pointer.kind === "enrollment-transfers") referenceLabels.targetBatchId = value.labels.targetBatch as string;
     if (old && JSON.stringify(old.referenceLabels) !== JSON.stringify(referenceLabels)) throw fail();
   }
   if (pointer.kind === "enrollments") {
@@ -94,9 +117,16 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
   if (value.status === "Succeeded") {
     if (!object(value.receipt) || !guid(value.receipt.receiptId) || !guid(value.receipt.auditId) || !date(value.receipt.completedAtUtc)) throw fail();
     const record = pointer.kind === "students" ? value.receipt.studentId : pointer.kind === "teachers" ? value.receipt.teacherId : pointer.kind === "batches" ? value.receipt.batchId : object(value.receipt.enrollment) ? value.receipt.enrollment.id : null;
-    if (!guid(record) || old?.receiptId && old.receiptId !== value.receipt.receiptId) throw fail();
+    if (!guid(record) || old?.recordId && old.recordId !== record || old?.receiptId && old.receiptId !== value.receipt.receiptId) throw fail();
     if (pointer.kind === "enrollments" && (!object(value.receipt.enrollment) || value.receipt.enrollment.studentId !== source.studentId ||
       value.receipt.enrollment.batchId !== source.batchId || value.receipt.enrollment.startDate !== source.startDate || value.receipt.enrollment.status !== source.status)) throw fail();
+    if (lifecycle) {
+      const row = value.receipt.enrollment;
+      if (!object(row) || row.studentId !== source.studentId || row.batchId !== (source.targetBatchId ?? source.sourceBatchId) || row.status !== source.status ||
+        !dateOnly(row.startDate) || !(row.endDate === null || dateOnly(row.endDate)) ||
+        (pointer.kind === "enrollment-updates" ? row.id !== source.enrollmentId || row.endDate !== source.endDate
+          : row.id === source.enrollmentId || row.startDate !== source.transferDate || row.endDate !== null)) throw fail();
+    }
     recordId = record; receiptId = value.receipt.receiptId;
   } else if (value.receipt !== null) throw fail();
   return { ...pointer, revision: value.revision, payloadHash: value.payloadHash, approvalId: value.approvalId as string | null,
@@ -203,7 +233,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
     patch({ busy: true });
     try {
       cursor.operations = [...cursor.operations.filter(o => o.step !== step.id), { kind: p.kind, request: p.request, step: p.step }]; persist();
-      const intent = operationKind === "students" ? "CreateStudentAndOptionalGuardianWithoutAccounts" : operationKind === "teachers" ? "CreateTeacherWithoutAccount" : operationKind === "batches" ? "ApproveBatchCreation" : "ApproveEnrollmentCreate";
+      const intent = operationKind === "students" ? "CreateStudentAndOptionalGuardianWithoutAccounts" : operationKind === "teachers" ? "CreateTeacherWithoutAccount" : operationKind === "batches" ? "ApproveBatchCreation" : operationKind === "enrollment-updates" ? "ApproveEnrollmentUpdate" : operationKind === "enrollment-transfers" ? "ApproveEnrollmentTransfer" : "ApproveEnrollmentCreate";
       const body = action === "prepare" ? { expectedVersion: view.version, stepId: step.id } : {
         revision: old!.revision, payloadHash: old!.payloadHash, ...(action === "approve" ? { intent } : { approvalId: old!.approvalId }) };
       const result = operation(await call(route() + `/${p.kind}/${p.request}/${action}`, "POST", body), p, old);
@@ -220,7 +250,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
       else denied(error);
     } finally { patch({ busy: false }); }
   }
-  async function references(entity: "course" | "branch" | "teacher", query: string) {
+  async function references(entity: "course" | "branch" | "teacher" | "enrollment" | "batch", query: string) {
     if (!current() || !view.available || query.length > 80) return [];
     const v = await call(`/tasks/references?entity=${entity}&query=${encodeURIComponent(query)}`);
     if (!object(v) || v.entity !== entity || !Array.isArray(v.options) || v.options.length > 20 || !v.options.every(o => object(o) && guid(o.id) && text(o.label, 300))) throw fail();

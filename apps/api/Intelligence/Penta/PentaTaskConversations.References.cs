@@ -14,16 +14,27 @@ public sealed partial class PentaTaskConversations
     {
         if (!access.ResultCoordinationEnabled) return new(404);
         if (!db.Database.IsSqlServer()) return new(503);
-        if (entity is not ("course" or "branch" or "teacher") || query?.Length > 80 || query?.Any(char.IsControl) == true) return new(400);
+        if (entity is not ("course" or "branch" or "teacher" or "enrollment" or "batch") || query?.Length > 80 || query?.Any(char.IsControl) == true) return new(400);
+        if (entity is "enrollment" or "batch" && !access.EnrollmentLifecycleEnabled) return new(404);
+        if (entity is "enrollment" or "batch" && (query?.Trim().Length ?? 0) < 2) return new(400);
         var connection = AcademyIdentityTransaction.Validate(db, identity);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
         await using var linked = await AcademyIdentityTransaction.EnlistAsync(db, identity, tx, connection, token);
         await Lock(academy, token);
         var authority = await access.ResolveAsync(principal, academy, token);
-        var tool = entity switch { "course" => PentaTaskCatalog.BatchCreate, "branch" => PentaOnboardingFields.Tool, _ => PentaTeacherCreationFields.Tool };
+        var tool = entity switch { "course" => PentaTaskCatalog.BatchCreate, "branch" => PentaOnboardingFields.Tool, "enrollment" => PentaEnrollmentFields.UpdateTool, "batch" => PentaEnrollmentFields.TransferTool, _ => PentaTeacherCreationFields.Tool };
         if (authority is null || !authority.Tools.Contains(tool)) return new(403);
         var term = query?.Trim() ?? "";
         var rows = entity switch {
+            "enrollment" => await (from enrollment in db.Enrollments.AsNoTracking()
+                join student in db.Students.AsNoTracking() on enrollment.StudentId equals student.Id
+                join batch in db.Batches.AsNoTracking() on enrollment.BatchId equals batch.Id
+                where enrollment.AcademyId == academy && student.AcademyId == academy && batch.AcademyId == academy &&
+                    (student.FirstName.Contains(term) || student.LastName.Contains(term) || batch.Name.Contains(term))
+                orderby student.FirstName, student.LastName, batch.Name, enrollment.Id
+                select new PentaTaskReferenceChoice(enrollment.Id, student.FirstName + " " + student.LastName + " · " + batch.Name + " · " + enrollment.Status)).Take(21).ToArrayAsync(token),
+            "batch" => await db.Batches.AsNoTracking().Where(x => x.AcademyId == academy && x.IsActive && x.EnrollmentStatus == "Open" && x.Name.Contains(term))
+                .OrderBy(x => x.Name).ThenBy(x => x.Id).Take(21).Select(x => new PentaTaskReferenceChoice(x.Id, x.Name)).ToArrayAsync(token),
             "course" => await db.Courses.AsNoTracking().Where(x => x.AcademyId == academy && x.IsActive && x.Name.Contains(term))
                 .OrderBy(x => x.Name).ThenBy(x => x.Id).Take(21).Select(x => new PentaTaskReferenceChoice(x.Id, x.Name)).ToArrayAsync(token),
             "branch" => await db.Branches.AsNoTracking().Where(x => x.AcademyId == academy && x.IsActive && x.Name.Contains(term))

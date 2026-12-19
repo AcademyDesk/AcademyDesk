@@ -79,7 +79,7 @@ jobs:
         shell: pwsh
         run: |
           $harness = Join-Path $PWD '.build-check/ci-sql/bin/SqlHarness/debug/SqlHarness.dll'
-          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskTeacher', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaStudentChain', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
+          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskTeacher', 'PentaTaskEnrollmentLifecycle', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaStudentChain', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
             $env:QA_PENTA_HOST_SECURITY = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_TASKS_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_QUERIES_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
@@ -104,6 +104,13 @@ jobs:
               if ($module -eq 'PentaTaskTeacher') {
                 $teacher = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKTEACHER REGRESSION 40/40;5/5 concurrent duplicate races; teacher to batch committed; scripted planner only\.$')
                 if ($teacher.Count -ne 1) { throw 'The protected task-teacher packet did not complete all40 checks and5 races.' }
+              }
+              if ($module -eq 'PentaTaskEnrollmentLifecycle') {
+                $lifecycle = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKLIFE REGRESSION 50/50;5/5 mixed transfer/Manual races; scripted planner only\.$')
+                $races = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKLIFE mixed transfer/Manual capacity race [1-5]:201/409, one active target, no429$')
+                if ($lifecycle.Count -ne 1 -or $races.Count -ne 5 -or @($races.Line | Sort-Object -Unique).Count -ne 5) {
+                  throw 'The enrollment lifecycle SQL packet did not complete all50 checks and5 distinct mixed races.'
+                }
               }
               if ($module -eq 'PentaTaskResults') {
                 $result = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKRESULT REGRESSION 21/21; verified batch receipt to enrollment fields; no enrollment execution or model qualification\.$')
@@ -166,6 +173,7 @@ jobs:
           node QA/tools/assessment-isolation-browser.cjs | tee .build-check/ci/assessment-isolation-browser.log
           node QA/tools/penta-task-conversation-browser.cjs | tee .build-check/ci/penta-task-browser.log
           node QA/tools/penta-task-teacher-browser.cjs | tee .build-check/ci/penta-task-teacher-browser.log
+          node QA/tools/penta-task-enrollment-lifecycle-browser.cjs | tee .build-check/ci/penta-task-enrollment-lifecycle-browser.log
       - name: Build API runtime image
         id: api_image
         run: docker build -f apps/api/Dockerfile -t academydesk-ci-api:${{ github.sha }} .

@@ -1,5 +1,38 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D125 — lifecycle and current intake conversations accepted — 19 December2026
+
+- [x] Existing-enrollment update/transfer use current domain services and real
+ protected Identity routes; current actor/tenant/module, frozen source/review,
+ separate approval, serializable audit/write/receipt and GET-only recovery.
+ Testing-only flag; no broader role grants, domain/schema or finance replacement.
+- [x] Exact final API artifact fba69dd4:2919 API tests,50 real SQL checks/five mixed
+ Manual capacity races;56 client checks,build/types/lint,14 responsive Orbit/Prism
+ React/Chromium cases with synthetic transport. Earlier45/40 SQL passes retain
+ their exact earlier8895 artifact identity. Failures preserved.
+- [x] Core204 focused tests: mutation/progress separation, typed source quotes,
+ independent action-source scopes and focused decoding; no auto IDs/field repair,
+ permissions or execution. Producer graphs retain joint typed dependencies.
+- [x] Current actual cached4B + React/Identity/protected API/SQL lifecycle:
+ 12/12 browser and12/12 native invariants PASS (9989a5da). Exact initial values,
+ scoped choices/follow-ups, separate approvals, lost-reply/reload GET-only recovery,
+ responsive themes/AI-down fallback; finance/Identity/other records unchanged.
+ Six failed native predecessors retained; current source/export/owned cleanup PASS.
+- [x] Unchanged original current-source student→batch→enrollment regression:
+ 13/13 browser and13/13 native checks (b3e3d19a); approvals, correct links,
+ correction, GET recovery and real Manual save with Core stopped. All26 model
+ completions independently schema/hash/field-ownership validated on the same
+ Core source e2db435b. Full source/export/original7/owned cleanup preserved.
+- [ ] Class create/reschedule and payment chat connections (three of this nine-action
+ batch remain). Six implemented host connections are not six qualified AI families.
+- [ ] Held-out/name-resolution/all-role16-family/PENTA5/Brain/capacity, private CI
+ inputs/paired credential and original critical/device/staging/migration/restore/
+ rollback gates. BUG-AI-0001/original six critical chains OPEN;90% unmeasured.
+
+Quoted extraction/default evaluation remain off outside isolated QA;Mini/Plus/Pro
+ unqualified,Ultra deferred. No main/Azure/paid/external inference/downloads/model
+ or default/tier promotion. Sol High next. [Report](QA/REPORTS/D125_ENROLLMENT_LIFECYCLE_CHAT_2026-12-19.md) | [Next](QA/HANDOFF/D126_CLASS_CONVERSATION_CONNECTIONS_2026-12-19.md).
+
 ## D124 — complete current student intake graph accepted — 19 December2026
 
 - [x] Repaired missing new-student/new-batch enrollment bindings and truncated
@@ -946,3 +979,6 @@ chat turn or promise a date before critical dependencies are proven.
 Preserve current demo work before heavy validation; keep resource guards, private
 credentials/artifacts/evidence and existing worktrees. No new model downloads,
 training/loading outside authorized packets or paid compute without scope approval.
+
+
+D125 published Mini source: `43a361155410dd60552ad7673f049f9d22879c00` on `codex/academy-conversation-core-20261123`, fetched equal0/0; six own source/test/handoff files, staged secret scan0 findings/AST/diff PASS. Unrelated Mini source retained; no activation/default or tier promotion.

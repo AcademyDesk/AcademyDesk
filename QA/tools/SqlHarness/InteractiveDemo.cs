@@ -51,13 +51,13 @@ internal static partial class SqlHarnessEntryPoint
         var seconds = 12 * 60 * 60;
         if (taskMode)
         {
-            if (taskCase is not ("intake" or "guardian-cancel") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
+            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
                 !Guid.TryParseExact(Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), "N", out _) ||
                 !int.TryParse(Environment.GetEnvironmentVariable("QA_DEMO_TASK_SECONDS"), out seconds) || seconds is < 60 or > 900)
                 throw new InvalidOperationException("A separate bounded task fixture is required.");
             var taskUrl = TaskDemoLoopback(Environment.GetEnvironmentVariable("QA_DEMO_TASK_URL"));
             origin = TaskDemoLoopback(Environment.GetEnvironmentVariable("QA_DEMO_TASK_WEB_URL")).TrimEnd('/');
-            foreach (var flag in new[] { "Enabled", "BatchCreationEnabled", "ResultCoordinationEnabled", "StudentCreationEnabled", "EnrollmentCreationEnabled", "OutcomeContextEnabled" })
+            foreach (var flag in new[] { "Enabled", "BatchCreationEnabled", "ResultCoordinationEnabled", "StudentCreationEnabled", "EnrollmentCreationEnabled", "EnrollmentLifecycleEnabled", "OutcomeContextEnabled" })
                 settings["Penta:Tasks:" + flag] = "true";
             settings["Penta:Tasks:BaseUrl"] = taskUrl;
             settings["Penta:Mini:Enabled"] = "false";
@@ -174,6 +174,7 @@ internal static partial class SqlHarnessEntryPoint
             }
         }
         var taskBaseline = taskMode ? await TaskDemoFingerprint(factory) : null;
+        var taskPeopleBaseline = taskMode && taskCase == "enrollment-lifecycle" ? await LifecycleDemoPeopleFingerprint(factory) : null;
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders(); builder.WebHost.UseUrls($"http://127.0.0.1:{apiPort}");
         await using var bridge = builder.Build();
@@ -213,7 +214,8 @@ internal static partial class SqlHarnessEntryPoint
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (!File.Exists(stop) && DateTime.UtcNow < deadline) await Task.Delay(1000);
         await bridge.StopAsync();
-        if (taskMode && taskCase == "guardian-cancel") await VerifyGuardianTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!);
+        if (taskMode && taskCase == "enrollment-lifecycle") await VerifyEnrollmentLifecycleDemo(factory, manifest, academy.Id, taskBaseline!, taskPeopleBaseline!);
+        else if (taskMode && taskCase == "guardian-cancel") await VerifyGuardianTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!);
         else if (taskMode) await VerifyTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!);
     }
 }

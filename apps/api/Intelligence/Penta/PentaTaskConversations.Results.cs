@@ -19,13 +19,14 @@ public sealed partial class PentaTaskConversations
     {
         var rows = await db.PentaOnboardingDrafts.AsNoTracking().Where(x => x.AcademyId == session.AcademyId &&
             x.ActorUserId == session.ActorUserId && x.SessionId == session.Id &&
-            (x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded" ||
+            (x.Status == EnrollmentLifecycleTaskPrefix + "Succeeded" || x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded" ||
              x.Status == StudentTaskPrefix + "Succeeded" || x.Status == TeacherTaskPrefix + "Succeeded")).ToArrayAsync(token);
         var results = new List<PentaTaskHostResult>();
         var bodies = new List<BatchBody>();
         var enrollments = new List<EnrollmentTaskBody>();
         var students = new List<StudentTaskBody>();
         var teachers = new List<TeacherTaskBody>();
+        var lifecycle = new List<EnrollmentLifecycleTaskBody>();
         foreach (var row in rows.Where(x => x.Status == TeacherTaskPrefix + "Succeeded"))
         {
             var body = OpenTeacherTask(row);
@@ -74,6 +75,21 @@ public sealed partial class PentaTaskConversations
                 new Dictionary<string, Guid> { ["EnrollmentId"] = receipt.Enrollment.Id }));
             enrollments.Add(body);
         }
+        foreach (var row in rows.Where(x => x.Status == EnrollmentLifecycleTaskPrefix + "Succeeded"))
+        {
+            var body = OpenEnrollmentLifecycleTask(row);
+            var step = body is null ? null : plan.Steps.SingleOrDefault(x => x.Id == body.StepId);
+            if (body?.Receipt is not { } receipt || step?.ToolKey != body.Change.Tool ||
+                body.AuthorityVersion != authority.Version || step.Revision != body.StepRevision ||
+                results.Any(x => x.StepId == body.StepId) || !await EnrollmentLifecycleTaskReceiptExists(row, body, token))
+                throw new InvalidOperationException("The committed enrollment lifecycle result could not be verified.");
+            results.Add(new(plan.Scope, step.Id, step.ToolKey, step.Revision, receipt.ReceiptId.ToString("D"), new Dictionary<string, Guid>()));
+            lifecycle.Add(body);
+        }
+        foreach (var body in lifecycle)
+            if (TaskSourceHash(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
+                results.Where(x => x.StepId != body.StepId).ToArray()) != body.SourceHash)
+                throw new InvalidOperationException("The committed enrollment lifecycle inputs could not be verified.");
         foreach (var body in bodies)
             if (!PentaOperationalPayload.MatchesDigest(BatchPayload(plan, body.StepId, authority.Tools,
                 results.Where(x => x.StepId != body.StepId).ToArray())!, body.PayloadHash))

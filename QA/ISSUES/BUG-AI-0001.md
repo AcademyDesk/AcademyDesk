@@ -1,5 +1,17 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D125 — bounded enrollment mutation conversation accepted; OPEN
+
+2919 API/50 native SQL/five mixed races,56 client and14 synthetic-transport browser
+checks validate two new host connections. Core204 focused checks and current
+actual4B/Identity/API/SQL lifecycle12browser/12native PASS (9989a5da): exact pause,
+reason/selection/transfer, separate approvals, real receipts/GET recovery, unchanged
+finance/accounts/other records and full owned cleanup. Failed predecessors retained.
+Typed evidence and source-scope attribution repairs do not qualify original teacher
+READ/entity correction or all-role semantics. Current original student-creation regression also passed13browser/13native;
+all26 actual completions independently schema/hash/field-ownership validated. Testing/default-off;no broader grants/model promotion or90%claim.
+[Current report](../REPORTS/D125_ENROLLMENT_LIFECYCLE_CHAT_2026-12-19.md).
+
 ## D124 — full student graph accepted; issue remains OPEN
 
 Current source4a529169:165 focused Core tests, actual4B/React/Identity/API/SQL adult
