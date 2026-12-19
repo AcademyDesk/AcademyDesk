@@ -10,6 +10,7 @@ import { usePentaWorkspaceProjection } from "./penta-workspace-context";
 import styles from "./role-penta-entry.module.css";
 import TaskConversation from "./task-conversation";
 import { readPentaJson } from "@/lib/penta-onboarding-channel";
+import { taskCatalogTools } from "@/lib/penta-task-conversation";
 import taskStyles from "./task-conversation.module.css";
 
 /** One entry point negotiates the actual host protocol. A missing query route
@@ -26,9 +27,8 @@ export default function AcademyConversation({ academyId }: { academyId: string }
       cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: abort.signal }).then(async response => {
       if (!response.ok) { await response.body?.cancel(); return; }
       const value: unknown = await readPentaJson(response, abort.signal);
-      const operationTools = value !== null && typeof value === "object" && "operationTools" in value ? value.operationTools : null;
-      if (current() && Array.isArray(operationTools) &&
-        ["AcademyDesk.StudentOnboarding.Create", "AcademyDesk.Batch.Create", "AcademyDesk.Enrollment.Create"].every(key => operationTools.includes(key))) {
+      const operationTools = taskCatalogTools(value);
+      if (current() && operationTools !== null && operationTools.length > 0) {
         setTasksReady(true); setSurface("act");
       }
     }).catch(() => { /* An unavailable task bridge never presents usable actions. */ }).finally(() => clearTimeout(timer));

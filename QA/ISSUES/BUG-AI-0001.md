@@ -1,5 +1,40 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D122 — teacher creation connected, model field grounding still OPEN
+
+Current2909 API/40teacher SQL/36client/13browser checks pass, including protected
+teacher-to-batch receipts, duplicate contention, audit rollback and both themes.
+Actual4B final packet ec7fede6 passed3/5: missing surname, follow-up, exact approved
+teacher save+GET recovery. Batch preparation failed: supplied CourseId omitted and
+unrequested defaults/date/link generated. Final saved-status/ledger/Identity check
+unrun; no batch save. Selected123 Core tests do not qualify this compound outcome.
+
+Root cause is broader than wrong entity routing: current full-plan argument
+extraction lacks adequate scalar grounding. Candidate prompt changes are NOT a
+complete fix. Add bounded sparse field/source-evidence validation and held-out
+end-to-end checks; keep current host approval/authority/domain/audit safeguards.
+Teacher is a fourth host connection, not production acceptance. Existing critical
+records/this issue remain OPEN;90%unproven;no model/tier/default promotion.
+See [D122 evidence](../REPORTS/D122_TEACHER_CONVERSATION_2026-12-19.md) and
+[next repair](../HANDOFF/D123_GROUNDED_FIELDS_AND_PARITY_2026-12-19.md).
+
+## D122 native provider subfinding — OPEN
+
+The current-source context retest348ca48f passed three revocation checks, then
+failed503 during concurrent request acceptance. Native llama server threw
+`Unexpected empty grammar stack after accepting piece: ? (30)`; Core correctly
+failed closed. This is a native structured-decoding failure, not evidence that
+one person's data leaked into another conversation. Five planner calls/15 attempts
+(14 completions,one HTTP error). Later checks unrun. Earlier same-Core packet
+7fa563b9 passed all seven application checks but its outer monitor failed during
+owned cleanup. Original witnesses remain; no full native regression PASS claimed.
+
+Owned-ID monitor repair passes65 guards including10 cleanup/ownership cases;
+final cleanup/source/export/original7 inventory intact with no monitor abort.
+Next capture exact schema/payload, isolate the native grammar failure, then add
+field-level grounding and held-out/current acceptance. No weaker schema, silent
+retry, synthetic provider, external inference, new permission or model promotion.
+
 ## D121 concurrent task availability — 19 December 2026 — remains OPEN
 
 New actual4B requests reproduced Core503/PoolTimeout under simultaneous plans;

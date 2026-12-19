@@ -1,6 +1,6 @@
 import { readPentaJson } from "./penta-onboarding-channel";
 
-export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create" } as const;
+export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", teachers: "AcademyDesk.Teacher.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create" } as const;
 export type TaskKind = keyof typeof taskTools;
 type Bag = Record<string, unknown>;
 export type TaskStep = { id: string; tool_key: string; revision: number; fields: Record<string, { kind: string; value: string | number | boolean }>;
@@ -22,7 +22,13 @@ const number = (v: unknown, maximum = 1000000): v is number => Number.isSafeInte
 const text = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
 const date = (v: unknown): v is string => text(v, 48) && /Z$/.test(v) && Number.isFinite(Date.parse(v));
 const ref = (v: unknown): v is string => text(v, 64) && /^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(v);
-const kind = (v: unknown): v is TaskKind => v === "students" || v === "batches" || v === "enrollments";
+export function taskCatalogTools(value: unknown): string[] | null {
+  if (!object(value) || value.protocol !== "academy-task-dialogue.v1" || value.executionEnabled !== false || !Array.isArray(value.operationTools) ||
+    value.operationTools.length > Object.keys(taskTools).length || new Set(value.operationTools).size !== value.operationTools.length ||
+    !value.operationTools.every(v => Object.values(taskTools).some(key => key === v))) return null;
+  return value.operationTools;
+}
+const kind = (v: unknown): v is TaskKind => v === "students" || v === "teachers" || v === "batches" || v === "enrollments";
 const safeField = (key: string) => /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(key) && !/password|secret|token|username|role/i.test(key);
 const fail = () => new Error("The saved outcome could not be verified. Check this same request before trying another action.");
 class Rejected extends Error { constructor(public code: number, message: string) { super(message); } }
@@ -53,13 +59,20 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
     value.approvalId !== null && !guid(value.approvalId) || old && (old.payloadHash !== value.payloadHash || Number(value.revision) < old.revision ||
       old.approvalId !== null && old.approvalId !== value.approvalId || old.status === "Succeeded" && value.status !== "Succeeded")) throw fail();
   if (["Authorized", "Succeeded"].includes(String(value.status)) && !guid(value.approvalId)) throw fail();
-  const source = pointer.kind === "students" ? value.fields : pointer.kind === "batches" ? value.details : value.admission;
+  const source = pointer.kind === "students" || pointer.kind === "teachers" ? value.fields : pointer.kind === "batches" ? value.details : value.admission;
   if (!object(source) || Object.keys(source).length > 40 || Object.keys(source).some(key => !safeField(key))) throw fail();
   const fields = Object.fromEntries(Object.entries(source).map(([key, v]) => [key, object(v) && "kind" in v ? v.value : v]));
   if (Object.values(fields).some(v => !(v === null || typeof v === "boolean" || typeof v === "number" && Number.isFinite(v) || text(v, 4000)))) throw fail();
-  const label = pointer.kind === "students" ? value.studentName : pointer.kind === "batches" ? source.name : object(value.labels) ? `${value.labels.student} → ${value.labels.batch}` : null;
+  const label = pointer.kind === "students" ? value.studentName : pointer.kind === "teachers" ? value.teacherName : pointer.kind === "batches" ? source.name : object(value.labels) ? `${value.labels.student} → ${value.labels.batch}` : null;
   if (!text(label, 1000)) throw fail();
   let referenceLabels: Record<string, string> | undefined;
+  if (pointer.kind === "teachers") {
+    if (fields.BranchId !== undefined) {
+      if (!guid(fields.BranchId) || !text(value.branchLabel, 300) || !value.branchLabel.trim()) throw fail();
+      referenceLabels = { BranchId: value.branchLabel };
+    } else if (value.branchLabel !== null) throw fail();
+    if (old && JSON.stringify(old.referenceLabels) !== JSON.stringify(referenceLabels)) throw fail();
+  }
   if (pointer.kind === "enrollments") {
     if (!object(value.labels) || !text(value.labels.student, 300) || !text(value.labels.batch, 300)) throw fail();
     referenceLabels = { studentId: value.labels.student, batchId: value.labels.batch };
@@ -80,7 +93,7 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
   let recordId: string | null = null, receiptId: string | null = null;
   if (value.status === "Succeeded") {
     if (!object(value.receipt) || !guid(value.receipt.receiptId) || !guid(value.receipt.auditId) || !date(value.receipt.completedAtUtc)) throw fail();
-    const record = pointer.kind === "students" ? value.receipt.studentId : pointer.kind === "batches" ? value.receipt.batchId : object(value.receipt.enrollment) ? value.receipt.enrollment.id : null;
+    const record = pointer.kind === "students" ? value.receipt.studentId : pointer.kind === "teachers" ? value.receipt.teacherId : pointer.kind === "batches" ? value.receipt.batchId : object(value.receipt.enrollment) ? value.receipt.enrollment.id : null;
     if (!guid(record) || old?.receiptId && old.receiptId !== value.receipt.receiptId) throw fail();
     if (pointer.kind === "enrollments" && (!object(value.receipt.enrollment) || value.receipt.enrollment.studentId !== source.studentId ||
       value.receipt.enrollment.batchId !== source.batchId || value.receipt.enrollment.startDate !== source.startDate || value.receipt.enrollment.status !== source.status)) throw fail();
@@ -152,9 +165,8 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
   async function initialise() {
     try {
       const value = await call("/tasks/catalog");
-      if (!object(value) || value.protocol !== "academy-task-dialogue.v1" || value.executionEnabled !== false || !Array.isArray(value.operationTools) ||
-        !value.operationTools.every(v => Object.values(taskTools).includes(v))) throw fail();
-      patch({ available: value.operationTools.length > 0, tools: value.operationTools, phase: "idle", notice: "" });
+      const tools = taskCatalogTools(value); if (tools === null) throw fail();
+      patch({ available: tools.length > 0, tools, phase: "idle", notice: "" });
       const raw = storage().getItem(pointerKey); if (!raw) return;
       let p: unknown; try { p = JSON.parse(raw); } catch { storage().removeItem(pointerKey); return; }
       if (!object(p) || Object.keys(p).some(k => !["academy", "epoch", "conversation", "expires", "turn", "operations"].includes(k)) ||
@@ -191,7 +203,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
     patch({ busy: true });
     try {
       cursor.operations = [...cursor.operations.filter(o => o.step !== step.id), { kind: p.kind, request: p.request, step: p.step }]; persist();
-      const intent = operationKind === "students" ? "CreateStudentAndOptionalGuardianWithoutAccounts" : operationKind === "batches" ? "ApproveBatchCreation" : "ApproveEnrollmentCreate";
+      const intent = operationKind === "students" ? "CreateStudentAndOptionalGuardianWithoutAccounts" : operationKind === "teachers" ? "CreateTeacherWithoutAccount" : operationKind === "batches" ? "ApproveBatchCreation" : "ApproveEnrollmentCreate";
       const body = action === "prepare" ? { expectedVersion: view.version, stepId: step.id } : {
         revision: old!.revision, payloadHash: old!.payloadHash, ...(action === "approve" ? { intent } : { approvalId: old!.approvalId }) };
       const result = operation(await call(route() + `/${p.kind}/${p.request}/${action}`, "POST", body), p, old);

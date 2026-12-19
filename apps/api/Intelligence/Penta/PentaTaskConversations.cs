@@ -30,7 +30,8 @@ internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion
 /// the separate Testing-only operation adapters own explicit approval/commit.
 /// </summary>
 public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, IdentityDbContext identity,
-    PentaTaskRuntimeAccess access, IPentaTaskPlanner planner, IDataProtectionProvider protection, TimeProvider clock, StudentOnboardingService onboarding)
+    PentaTaskRuntimeAccess access, IPentaTaskPlanner planner, IDataProtectionProvider protection, TimeProvider clock,
+    StudentOnboardingService onboarding, TeacherCreationService teacherCreation)
 {
     private const string Marker = "academy-tasks:v1";
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -54,6 +55,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             executionEnabled = false, tools = PentaTaskRuntimeAccess.Describe(authority.Tools, Today),
             operationTools = new[] {
                 (Key: PentaOnboardingFields.Tool, Enabled: access.StudentCreationEnabled),
+                (Key: PentaTeacherCreationFields.Tool, Enabled: access.TeacherCreationEnabled),
                 (Key: PentaTaskCatalog.BatchCreate, Enabled: access.BatchCreationEnabled),
                 (Key: PentaEnrollmentFields.CreateTool, Enabled: access.EnrollmentCreationEnabled) }
                 .Where(x => x.Enabled && authority.Tools.Contains(x.Key)).Select(x => x.Key).ToArray() });

@@ -13,6 +13,39 @@ function setup(server=createFixture(),storageMap=new Map(),settings={}){
 }
 async function save(f,key){const step=f.view().tasks.find(t=>t.id===key);await f.driver.act(step,'prepare');await f.driver.act(step,'approve');await f.driver.act(step,'execute');}
 
+test('teacher-only and empty catalogs negotiate independently of student operations',()=>{
+ const valid={protocol:'academy-task-dialogue.v1',executionEnabled:false,operationTools:['AcademyDesk.Teacher.Create']};
+ a.deepEqual(lib.taskCatalogTools(valid),valid.operationTools);a.deepEqual(lib.taskCatalogTools({...valid,operationTools:[]}),[]);
+});
+for(const bad of ['protocol','execution','unknown','duplicate'])test('catalog rejects '+bad+' before presenting actions',()=>{
+ const v={protocol:'academy-task-dialogue.v1',executionEnabled:false,operationTools:['AcademyDesk.Teacher.Create']};
+ if(bad==='protocol')v.protocol='unverified';if(bad==='execution')v.executionEnabled=true;if(bad==='unknown')v.operationTools=['unknown'];if(bad==='duplicate')v.operationTools.push(v.operationTools[0]);
+ a.equal(lib.taskCatalogTools(v),null);
+});
+
+test('teacher creation has its own approval intent, receipt and verified batch reference',async()=>{
+ const f=setup(createFixture({teacher:true}));await f.driver.initialise();await f.driver.send('Create Meera Sen and her teaching group.');
+ a.equal(f.view().tasks[1].status,'waiting-for-dependencies');const step=f.view().tasks[0];await f.driver.act(step,'prepare');
+ a.equal(f.view().operations[0].label,'Meera Sen');a.deepEqual(f.view().operations[0].referenceLabels,{BranchId:'Central campus'});
+ await f.driver.act(step,'approve');a.equal(f.server.calls.findLast(c=>c.path.endsWith('/approve')).body.intent,'CreateTeacherWithoutAccount');await f.driver.act(step,'execute');
+ a.equal(f.view().operations[0].recordId,id(103));a.equal(f.view().tasks[1].status,'ready-for-host-validation');await save(f,'batches');
+ a.deepEqual(f.server.effects,{teachers:1,batches:1});a.equal(f.view().operations.find(o=>o.kind==='batches').fields.teacherId,id(103));
+ a.doesNotMatch([...f.storageMap.values()].join(),/Meera|Sen|Central campus|payloadHash|approvalId/);
+});
+test('lost teacher success recovers by GET without another creation',async()=>{
+ const f=setup(createFixture({teacher:true,loseExecute:'teachers'}));await f.driver.initialise();await f.driver.send('Create Meera Sen.');await save(f,'teachers');
+ a.equal(f.view().phase,'unknown');const posts=f.server.calls.filter(c=>c.method==='POST').length;f.driver.dispose();const resumed=setup(f.server,f.storageMap);await resumed.driver.initialise();
+ a.equal(resumed.view().phase,'idle');a.equal(resumed.view().operations[0].recordId,id(103));a.equal(f.server.effects.teachers,1);a.equal(f.server.calls.filter(c=>c.method==='POST').length,posts);
+});
+test('teacher recovery cannot accept a substituted student receipt',async()=>{
+ const f=setup(createFixture({teacher:true,changeReply:(v,action)=>{if(action==='execute'){v.receipt.studentId=v.receipt.teacherId;delete v.receipt.teacherId;}return v;}}));
+ await f.driver.initialise();await f.driver.send('Create Meera Sen.');await save(f,'teachers');a.equal(f.view().phase,'unknown');a.ok(!f.view().operations.some(o=>o.status==='Succeeded'));
+});
+test('teacher branch review cannot silently change while approving',async()=>{
+ const server=createFixture({teacher:true}),f=setup(server);await f.driver.initialise();await f.driver.send('Create Meera Sen.');const step=f.view().tasks[0];await f.driver.act(step,'prepare');
+ [...server.operations.values()][0].branchLabel='Different campus';await f.driver.act(step,'approve');a.equal(f.view().phase,'unknown');a.equal(f.server.effects.teachers,0);
+});
+
 test('batch review and GET-only recovery keep host names with exact reference IDs',async()=>{
  const f=setup();await f.driver.initialise();await f.driver.send('Create a batch.');await save(f,'students');
  const step=f.view().tasks.find(t=>t.id==='batches');await f.driver.act(step,'prepare');

@@ -182,18 +182,8 @@ public sealed partial class PentaTeacherCreationWorkflow(AcademyDeskDbContext db
 
     private async Task<PentaTeacherCreationOutcome?> ValidateAsync(Guid academy,string payload,CancellationToken token)
     {
-        if(!PentaTeacherCreationFields.TryRead(payload,out var request) || !PentaTeacherCreationFields.HasRequiredFields(payload))
-            return new(400,Error:"Complete the teacher first and last name before review.");
-        if(request!.BranchId is { } branch && !await db.Branches.AsNoTracking().AnyAsync(x=>x.Id==branch && x.AcademyId==academy,token))
-            return new(400,Error:"The selected branch does not belong to this academy.");
-        // Conservative conversational review hold, NOT a new Manual uniqueness rule.
-        // Includes inactive records. No foreign-tenant result or automatic merge.
-        var first=request.FirstName.Trim().ToUpperInvariant();var last=request.LastName.Trim().ToUpperInvariant();var email=request.Email?.Trim().ToUpperInvariant();
-        if(await db.Teachers.AsNoTracking().AnyAsync(x=>x.AcademyId==academy &&
-            (x.FirstName.Trim().ToUpper()==first && x.LastName.Trim().ToUpper()==last ||
-             email!=null && email!="" && x.Email!=null && x.Email.Trim().ToUpper()==email),token))
-            return new(409,Error:"A possible matching teacher already exists. Review existing records in the manual workspace before creating another.");
-        return null;
+        var problem = await PentaTeacherConversationRules.ValidateAsync(db, academy, payload, token);
+        return problem is { } value ? new(value.Status, Error: value.Error) : null;
     }
     private async Task<(Guid Actor,string Stamp)?> AuthorityAsync(ClaimsPrincipal principal,Guid academy,CancellationToken token)
     {

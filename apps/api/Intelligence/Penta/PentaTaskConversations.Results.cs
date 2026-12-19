@@ -19,11 +19,25 @@ public sealed partial class PentaTaskConversations
     {
         var rows = await db.PentaOnboardingDrafts.AsNoTracking().Where(x => x.AcademyId == session.AcademyId &&
             x.ActorUserId == session.ActorUserId && x.SessionId == session.Id &&
-            (x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded" || x.Status == StudentTaskPrefix + "Succeeded")).ToArrayAsync(token);
+            (x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded" ||
+             x.Status == StudentTaskPrefix + "Succeeded" || x.Status == TeacherTaskPrefix + "Succeeded")).ToArrayAsync(token);
         var results = new List<PentaTaskHostResult>();
         var bodies = new List<BatchBody>();
         var enrollments = new List<EnrollmentTaskBody>();
         var students = new List<StudentTaskBody>();
+        var teachers = new List<TeacherTaskBody>();
+        foreach (var row in rows.Where(x => x.Status == TeacherTaskPrefix + "Succeeded"))
+        {
+            var body = OpenTeacherTask(row);
+            var step = body is null ? null : plan.Steps.SingleOrDefault(x => x.Id == body.StepId);
+            if (body?.Receipt is not { } receipt || step?.ToolKey != PentaTeacherCreationFields.Tool ||
+                body.AuthorityVersion != authority.Version || step.Revision != body.StepRevision ||
+                results.Any(x => x.StepId == body.StepId) || !await TeacherTaskReceiptExists(row, body, token))
+                throw new InvalidOperationException("The committed teacher result could not be verified.");
+            results.Add(new(plan.Scope, step.Id, step.ToolKey, step.Revision, receipt.ReceiptId.ToString("D"),
+                new Dictionary<string, Guid> { ["TeacherId"] = receipt.TeacherId }));
+            teachers.Add(body);
+        }
         foreach (var row in rows.Where(x => x.Status == StudentTaskPrefix + "Succeeded"))
         {
             var body = OpenStudentTask(row);
@@ -72,6 +86,10 @@ public sealed partial class PentaTaskConversations
             if (TaskSourceHash(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
                 results.Where(x => x.StepId != body.StepId).ToArray()) != body.SourceHash)
                 throw new InvalidOperationException("The committed student inputs could not be verified.");
+        foreach (var body in teachers)
+            if (TaskSourceHash(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
+                results.Where(x => x.StepId != body.StepId).ToArray()) != body.SourceHash)
+                throw new InvalidOperationException("The committed teacher inputs could not be verified.");
         return results;
     }
 

@@ -9,7 +9,7 @@ import { usePentaTaskProjection, usePentaTaskReviewTarget } from "./penta-worksp
 import { PentaGlyph } from "./penta-glyph";
 import s from "./task-conversation.module.css";
 
-const names: Record<string, string> = { students: "Student intake", batches: "New batch", enrollments: "Enrollment" };
+const names: Record<string, string> = { students: "Student intake", teachers: "New teacher", batches: "New batch", enrollments: "Enrollment" };
 const fieldLabel = (key: string) => key.replace(/(?<=[a-z])(?=[A-Z])/g, " ").replace(/Id$/, "");
 const fieldText = (value: unknown) => value === null ? "Not provided" : typeof value === "boolean" ? value ? "Yes" : "No" : String(value);
 export default function TaskConversation({ academyId, active, safetyChanged }: { academyId: string; active: boolean; safetyChanged?: (blocked: boolean) => void }) {
@@ -65,7 +65,7 @@ export default function TaskConversation({ academyId, active, safetyChanged }: {
     catch { setChoices([]); setLookupNotice("References could not be verified. Try again or check Manual."); } finally { setLookup(false); }
   }
   const doAction = (action: "prepare" | "approve" | "execute" | "cancel") => { if (activeStep) void driver.current?.act(activeStep, action); };
-  function savedLink(o: TaskOperation) { return o.kind === "students" ? `/student-management?studentId=${o.recordId}` : o.kind === "batches" ? "/batch-setup" : "/enrollments"; }
+  function savedLink(o: TaskOperation) { return o.kind === "students" ? `/student-management?studentId=${o.recordId}` : o.kind === "teachers" ? "/teachers" : o.kind === "batches" ? "/batch-setup" : "/enrollments"; }
   const review = view.tasks.length > 0 && <aside className={`${s.review} ${wide && target ? s.portalReview : ""}`} aria-label="Task details and approval">
         <header><span className={s.eyebrow}>YOUR ACTION PLAN</span><h2>{view.tasks.filter(t => t.status === "succeeded").length} of {view.tasks.length} saved</h2></header>
         <ol className={s.steps}>{view.tasks.map((step, i) => <li key={step.id}><button type="button" aria-current={activeStep?.id === step.id ? "step" : undefined} onClick={() => choose(step)}><span>{step.status === "succeeded" ? "✓" : i + 1}</span><strong>{names[taskKind(step.tool_key) ?? ""] ?? "Other task"}<small>{step.status === "succeeded" ? "Saved · receipt verified" : step.status === "waiting-for-dependencies" ? "Waiting for earlier tasks" : step.issues.length ? "Needs details" : "Ready for review"}</small></strong></button></li>)}</ol>
@@ -78,7 +78,7 @@ export default function TaskConversation({ academyId, active, safetyChanged }: {
             return <div key={key}><dt>{fieldLabel(key)}</dt><dd>{operation?.referenceLabels?.[key] ?? fieldText(value)}</dd></div>;
           })}</dl>
           {operation?.referenceLabels && <details className={s.recordReferences}><summary>Record references</summary>{operation.kind === "batches" && <p>Names captured at review time. These record IDs identify the exact selections.</p>}{Object.keys(operation.referenceLabels).map(key => <p key={key}>{fieldLabel(key)}: <code>{fieldText(operation.fields[key])}</code></p>)}</details>}
-          {operation?.status === "Prepared" && <><label className={s.consent}><input type="checkbox" checked={reviewed} onChange={e => setReviewedBinding(e.currentTarget.checked ? binding : "")} disabled={disabled} /><span>I reviewed these exact details{operation.kind === "students" ? ", including guardian access. Login accounts are not created here." : "."}</span></label><button type="button" className={s.primary} disabled={disabled || !reviewed} onClick={() => doAction("approve")}>Approve these details</button></>}
+          {operation?.status === "Prepared" && <><label className={s.consent}><input type="checkbox" checked={reviewed} onChange={e => setReviewedBinding(e.currentTarget.checked ? binding : "")} disabled={disabled} /><span>I reviewed these exact details{operation.kind === "students" ? ", including guardian access. Login accounts are not created here." : operation.kind === "teachers" ? ". This creates a teacher record without a login account." : "."}</span></label><button type="button" className={s.primary} disabled={disabled || !reviewed} onClick={() => doAction("approve")}>Approve these details</button></>}
           {operation?.status === "Authorized" && <><p>Approved. Save this reviewed action when ready.</p><button type="button" className={s.primary} disabled={disabled} onClick={() => doAction("execute")}>Save {names[operation.kind].toLowerCase()}</button></>}
           {operation && ["Prepared", "Authorized"].includes(operation.status) && <button type="button" disabled={disabled} onClick={() => doAction("cancel")}>Cancel pending action</button>}
           {(!operation || ["Cancelled", "Expired"].includes(operation.status)) && activeStep.status === "ready-for-host-validation" && view.tools.includes(activeStep.tool_key) && <button type="button" className={s.primary} disabled={disabled || blocked} onClick={() => doAction("prepare")}>Review exact changes</button>}
@@ -103,7 +103,7 @@ export default function TaskConversation({ academyId, active, safetyChanged }: {
         <form className={s.composer} onSubmit={e => { e.preventDefault(); const value = prompt; void driver.current?.send(value).then(sent => { if (sent) setPrompt(current => current === value ? "" : current); }); }}>
           <label htmlFor="penta-task-prompt">Message PENTA AI</label>
           <textarea id="penta-task-prompt" value={prompt} onChange={e => setPrompt(e.currentTarget.value)} rows={3} maxLength={2000} autoComplete="off" disabled={disabled || blocked}
-            placeholder={blocked ? "Review or cancel the pending action before changing details…" : "Describe the student, batch and enrollment you need…"}
+            placeholder={blocked ? "Review or cancel the pending action before changing details…" : "Describe the student, teacher, batch or enrollment you need…"}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!disabled && !blocked && prompt.trim()) e.currentTarget.form?.requestSubmit(); } }} />
           <div><small>Only approved host actions can save academy records.</small><button type="submit" disabled={disabled || blocked || !prompt.trim()} aria-label="Send task prompt"><PentaGlyph name="arrow" /></button></div>
         </form>

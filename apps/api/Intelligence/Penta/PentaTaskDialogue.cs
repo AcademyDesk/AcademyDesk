@@ -80,7 +80,7 @@ internal static class PentaTaskDialogue
         if (issues.Length == 0) return prefix + (done.Count > 0 ? "The remaining work needs backend validation and approval." :
             "The draft is ready for backend validation and review. Nothing has been executed.");
         var first = issues[0];
-        var subject = first.step.ToolKey switch { PentaOnboardingFields.Tool => "student intake", PentaTaskCatalog.BatchCreate => "new batch",
+        var subject = first.step.ToolKey switch { PentaOnboardingFields.Tool => "student intake", PentaTeacherCreationFields.Tool => "new teacher", PentaTaskCatalog.BatchCreate => "new batch",
             PentaEnrollmentFields.CreateTool => "enrollment", _ => "task" };
         var question = first.issue.Field is { } field ? $"For the {subject}, please provide {Regex.Replace(field, "(?<=[a-z])(?=[A-Z])", " ")}." :
             $"For the {subject}: {first.issue.Message}";

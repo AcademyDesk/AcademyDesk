@@ -1,5 +1,33 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D122 teacher host connection; live compound acceptance partial — 19 December2026
+
+- [x] Protected teacher review/approve/save/GET recovery through existing service;
+  no account provisioning, current authority/duplicates/mandatory audits retained.
+- [x] 2,909 API tests; 40 real SQL checks including 5/5 duplicate races; 36 client;
+ 6teacher+7existing intake React/Chrome cases,320/768/1440 × Orbit/Prism, build/types/lint.
+- [x] Fixed teacher-only conversation bootstrap and frozen scoped branch labels.
+ Strict40-check/five-race CI matcher, YAML and PowerShell validation PASS.
+- [x] D121 exact ordinary CI50449609131 SUCCESS; paired private-Core job blocked.
+- [ ] Actual4B teacher compound flow:3/5 checks PASS, then batch prepare FAILED
+ because CourseId omitted and unrequested defaults generated. Teacher saved only
+ after exact approval in disposable SQL; batch not saved; final invariants unrun.
+ Core candidate 123 selected tests PASS does not replace native acceptance/full suite.
+- [x] Resource-monitor cleanup race repaired; 65 guard tests PASS, strict ownership
+ retained. Current native cleanup/source/original seven containers preserved.
+- [ ] Native provider grammar error returns 503 in final context retest: 3/7 checks
+ passed; later checks unrun. Earlier 7/7 application run had a failed outer envelope.
+ No complete current live-model regression PASS; stabilize grammar and field evidence.
+- [ ] Grounded sparse field extraction/held-out acceptance first; then five remaining
+ host connections (enrollment lifecycle/transfer, class create/reschedule, payment).
+ Four of nine host adapters connected is not four qualified AI outcomes or90%usage.
+- [ ] All-role16families/PENTA5/Brain, private CI/archive inputs and original six
+ critical/device/staging/restore/upgrade/rollback/capacity gates. BUG-AI-0001 OPEN.
+
+Testing-only/default-off;Mini/Plus/Pro unqualified,Ultra deferred;no main/Azure/
+model promotion. Work/models/evidence/original7containers retained. **Sol High next.**
+[Report](QA/REPORTS/D122_TEACHER_CONVERSATION_2026-12-19.md) | [Next](QA/HANDOFF/D123_GROUNDED_FIELDS_AND_PARITY_2026-12-19.md).
+
 ## D121 readiness and real task concurrency repair — 19 December 2026
 
 - [x] Strict CI result matcher updated45→52; actual native log + five negative cases.
