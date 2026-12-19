@@ -35,8 +35,8 @@ internal static partial class SqlHarnessEntryPoint
         Check(await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Users.CountAsync() == 6, "no student guardian or privileged account provisioned");
         Check(await TaskDemoFingerprint(factory) == ledger, "invoice and reconciled payment rows and exact totals unchanged");
         PentaRequire(checks.Count == 16, "All sixteen native guardian checks are required.");
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { run = manifest.RunId.ToString("N"), parent = Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), passed = true, checks, ledger, studentId = student.Id, guardianId = guardian.Id });
-        var file = Path.Combine(manifest.Root, "task-demo-native.json"); await File.WriteAllBytesAsync(file, bytes);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { run = manifest.RunId.ToString("N"), parent = Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), passed = true, source = Environment.GetEnvironmentVariable("QA_EXPECT_TASK_SOURCE"), checks, ledger, studentId = student.Id, guardianId = guardian.Id });
+        var file = Path.Combine(manifest.Root, "task-demo-native.json"); await PublishNativeWitnessAsync(file, bytes);
         var digest = Convert.ToHexStringLower(SHA256.HashData(bytes)); var until = DateTime.UtcNow.AddSeconds(15);
         while (!File.Exists(file + ".ack") && DateTime.UtcNow < until) await Task.Delay(100);
         PentaRequire(File.Exists(file + ".ack") && await File.ReadAllTextAsync(file + ".ack") == digest, "Guardian native witness requires retained-byte acknowledgement.");

@@ -1,5 +1,18 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D124 — full student graph accepted; issue remains OPEN
+
+Current source4a529169:165 focused Core tests, actual4B/React/Identity/API/SQL adult
+13browser/13native and minor/guardian15browser/16native PASS. Missing relationship
+and name extraction repaired, completed-plan draft-edit mode excluded;24 exact
+schemas/replies validated. Approval/duplicates/cancellation/receipt recovery/Manual
+fallback and unchanged Identity/finance verified; source/owned cleanup PASS.
+Two failed real packets retained. This accepts these2 bounded journeys, not the
+original all-role teacher READ/entity-correction or the full all-portal semantics.
+Quoted extractor remains default-off; no model/tier promotion. Keep this issue and
+original six critical chains OPEN. [Report](../REPORTS/D124_CURRENT_GRAPH_PARITY_2026-12-19.md).
+
+
 ## D123 — bounded teacher write/grounding repair accepted; issue remains OPEN
 
 Real cached4B/Identity/protected API/SQL teacher-to-batch5/5 and context/security

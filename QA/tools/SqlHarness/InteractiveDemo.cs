@@ -4,6 +4,9 @@ using AcademyDesk.Api.Data;
 using AcademyDesk.Api.Domain.Entities;
 using AcademyDesk.Api.Domain.Identity;
 using AcademyDesk.Api.Security;
+using AcademyDesk.Api.Intelligence.Penta;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using AcademyDesk.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -13,6 +16,19 @@ using Microsoft.Extensions.Logging;
 
 internal static partial class SqlHarnessEntryPoint
 {
+    // QA-only source pin. Preserve genuine provider outcomes, including downtime;
+    // every successful planner response must identify the exact current Core bytes.
+    private sealed class NativeInteractivePlanner : IPentaTaskPlanner
+    {
+        internal IPentaTaskPlanner Inner = null!; internal string Source = "";
+        public async Task<PentaTaskPlannerOutcome> PlanAsync(JsonElement request, CancellationToken token)
+        {
+            var result = await Inner.PlanAsync(request, token);
+            if (result.Proposal is not null)
+                PentaRequire(result.Runtime is not null && result.TaskSourceSha256 == Source, "Interactive task source acknowledgement failed.");
+            return result;
+        }
+    }
     // Explicit interactive mode of the existing guarded, disposable SQL harness.
     // Real application authorization and domain services handle every request.
     private static async Task ServeInteractiveDemoAsync(QaRunManifest manifest)
@@ -58,7 +74,16 @@ internal static partial class SqlHarnessEntryPoint
             settings["Penta:Mini:Enabled"] = "false";
         }
         settings["Cors:AllowedOrigins:0"] = origin;
-        using var factory = new QaApiFactory(manifest, settings);
+        var expectedTaskSource = Environment.GetEnvironmentVariable("QA_EXPECT_TASK_SOURCE");
+        NativeInteractivePlanner? observer = null;
+        if (taskMode && expectedTaskSource is not null)
+        {
+            PentaRequire(System.Text.RegularExpressions.Regex.IsMatch(expectedTaskSource, "^[0-9a-f]{64}$"), "Invalid task source binding.");
+            observer = new NativeInteractivePlanner { Source = expectedTaskSource };
+        }
+        using var factory = new QaApiFactory(manifest, settings, isolatedTaskPlanner: observer);
+        using var taskHttp = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(140) };
+        if (observer is not null) observer.Inner = new PentaTaskPlannerProvider(taskHttp, factory.Services.GetRequiredService<IConfiguration>(), factory.Services.GetRequiredService<IHostEnvironment>());
         using var client = factory.CreateClient(new() { AllowAutoRedirect = false, HandleCookies = false });
         client.Timeout = TimeSpan.FromSeconds(150);
         PentaRequire(factory.PreflightPassed, "Interactive demo requires the disposable SQL guard.");

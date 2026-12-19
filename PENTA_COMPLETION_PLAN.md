@@ -1,5 +1,31 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D124 — complete current student intake graph accepted — 19 December2026
+
+- [x] Repaired missing new-student/new-batch enrollment bindings and truncated
+ batch name; explicit typed choices, no forced links or invented IDs.
+- [x] Completed plans cannot enter draft-edit mode; accurate saved-status replies.
+ **165/165 Core tests**, original assertions retained and failures preserved.
+- [x] Current actual cached4B + real React/Identity/protected API/disposable SQL:
+ adult **13browser/13SQL**, minor/guardian **15browser/16SQL**,24 real completions
+ independently schema/hash-validated. Separate approvals, exact linked receipts,
+ corrections, duplicates, cancellations, GET-only lost-reply/reload recovery,
+ light/dark responsive views and AI-down Manual save; Identity/finance unchanged.
+- [x] Source-only QA harness builds clean; atomic witness/ACK, actual Core source
+ pin and owned cleanup; original7 containers/source/models/private evidence retained.
+ Product API/web source unchanged; previous test baselines retained, not relabeled.
+- [ ] Five existing adapters still need chat connections: enrollment update/transfer,
+ class create/reschedule, payment. Next connect enrollment lifecycle as one slice.
+- [ ] Broader held-out/name-resolution/all-role16-family/PENTA5/Brain/capacity,
+ private CI inputs/paired credential and original critical/device/staging/recovery
+ gates. BUG-AI-0001/original six critical chains OPEN.90% target unmeasured.
+
+Quoted extractor default-off outside isolated QA. Mini/Plus/Pro unqualified;Ultra
+ deferred. No main/Azure/paid/external inference/new downloads/default promotion.
+ **Sol High next.** [Report](QA/REPORTS/D124_CURRENT_GRAPH_PARITY_2026-12-19.md) |
+ [Next](QA/HANDOFF/D125_REMAINING_CHAT_ACTIONS_2026-12-19.md).
+
+
 ## D123 grounded extraction accepted in bounded native tests — 19 December2026
 
 - [x] Found native optional-object field-order restriction; replaced candidate

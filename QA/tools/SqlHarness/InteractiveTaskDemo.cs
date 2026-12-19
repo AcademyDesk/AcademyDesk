@@ -47,8 +47,8 @@ internal static partial class SqlHarnessEntryPoint
         Check(await db.Students.CountAsync(x => x.AcademyId == academy) == 14 && await db.Enrollments.CountAsync(x => x.AcademyId == academy) == 13, "only expected two students and one enrollment added");
         var identity = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         Check(await identity.Users.CountAsync() == 6, "no login accounts provisioned or credentials added");
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { run = manifest.RunId.ToString("N"), parent = Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), passed = true, checks, ledger, studentId = student.Id, batchId = batch.Id, enrollmentId = enrollment.Id });
-        var file = Path.Combine(manifest.Root, "task-demo-native.json"); await File.WriteAllBytesAsync(file, bytes);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { run = manifest.RunId.ToString("N"), parent = Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), passed = true, source = Environment.GetEnvironmentVariable("QA_EXPECT_TASK_SOURCE"), checks, ledger, studentId = student.Id, batchId = batch.Id, enrollmentId = enrollment.Id });
+        var file = Path.Combine(manifest.Root, "task-demo-native.json"); await PublishNativeWitnessAsync(file, bytes);
         var digest = Convert.ToHexStringLower(SHA256.HashData(bytes)); var until = DateTime.UtcNow.AddSeconds(15);
         while (!File.Exists(file + ".ack") && DateTime.UtcNow < until) await Task.Delay(100);
         PentaRequire(File.Exists(file + ".ack") && await File.ReadAllTextAsync(file + ".ack") == digest, "Native witness requires exact retained-byte acknowledgement.");
