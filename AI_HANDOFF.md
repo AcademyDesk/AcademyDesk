@@ -1,5 +1,28 @@
 # Academy Desk handoff
 
+## D121 readiness, strict CI correction and task admission — 19 December 2026
+
+- [x] D120 ordinary CI failed after actual52/52 SQL because workflow still expected
+ 45/45. Corrected exact52/52/five-race matcher; actual log + five negative cases PASS.
+- [x] New actual4B context packet exposed concurrent Core503/PoolTimeout. Added
+ bounded FIFO whole-plan admission in Mini, keeping native lease/quarantine and
+ request/token/resource limits. Failed first native packet retained.
+- [x] Selected Mini **120/120**, host guard/client **42/42**, source-only harness
+ build and actual4B/Identity/API/SQL **7/7 PASS**,5planner calls/15completions.
+ Concurrent persons/history isolated, in-flight revocations refused, no domain/
+ finance writes; retained native witness/owned cleanup/original7/source/export PASS.
+- [ ] Exact new CI/private input/access gates; compound-chat parity currently3/9
+ catalogued writes. Six existing adapter connections, all-role16families/PENTA5/
+ Brain, original critical/device/staging/capacity/recovery gates remain.
+
+No overall readiness percentage/90% acceptance. Testing-only/default-off;
+Mini/Plus/Pro unqualified,Ultra deferred;original critical chains/BUG-AI-0001 OPEN.
+No main/Azure/promotion. **Sol High next.**
+Mini candidate published `77ef657248ea3fb3b2edac97873ca2aadd37f131` on its existing
+feature branch; native source a351ff9a. Publication does not activate a tier/model.
+[Report](QA/REPORTS/D121_READINESS_AND_TASK_ADMISSION_2026-12-19.md) |
+[Next](QA/HANDOFF/D122_CONVERSATIONAL_PARITY_2026-12-19.md).
+
 ## D120 protected readable reviews — 18 December 2026
 
 - [x] Host-verified course/branch/teacher names frozen with exact batch IDs in the

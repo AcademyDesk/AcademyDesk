@@ -1,5 +1,16 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D121 concurrent task availability — 19 December 2026 — remains OPEN
+
+New actual4B requests reproduced Core503/PoolTimeout under simultaneous plans;
+bounded FIFO whole-plan admission fixes scheduling without model-weight changes.
+Selected120 Mini tests and actual Identity/API/SQL7/7 PASS,5planner calls/15completions:
+ independent person plans/history, in-flight revocation and no domain/finance writes.
+This does not qualify teacher/all-role semantics, prompt injection, full product
+coverage or90%usage. Current compound-chat execution is3/9catalogued writes;
+six existing adapters still need connections. No issue closure or tier promotion.
+See [D121 report](../REPORTS/D121_READINESS_AND_TASK_ADMISSION_2026-12-19.md).
+
 ## D120 review usability and native chain — 18 December 2026 — remains OPEN
 
 Protected batch reviews now show host-resolved reference names with exact IDs,

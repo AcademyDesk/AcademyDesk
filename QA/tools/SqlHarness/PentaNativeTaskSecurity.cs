@@ -85,6 +85,82 @@ internal static partial class SqlHarnessEntryPoint
         const string prompt="Create new student Rohit Desai, date of birth 2000-02-03, student number QA-D119. No batch or enrollment is requested.";
         PentaTaskStudentDecision Decision(string? intent=null)=>new(op.Revision,op.PayloadHash,op.ApprovalId,intent);
         try {
+            // Additional acceptance packet; the original 19-case baseline below
+            // remains intact and is not replayed to inflate new coverage.
+            if (Environment.GetEnvironmentVariable("QA_NATIVE_TASK_CONTEXT") == "1")
+            {
+                foreach (var mode in new[] { "tenant", "role", "module" })
+                    await Step(mode + " revoked after actual interpretation refuses completion", async () =>
+                    {
+                        var pending = await Value<MiniSessionView>("POST", root, null, HttpStatusCode.Created);
+                        var target = root + "/" + pending.ConversationId;
+                        var input = new PentaTaskTurnInput(Guid.NewGuid(), 0, prompt);
+                        var context = await Db(db => db.PentaMiniSessions.Where(x => x.Id == pending.ConversationId).Select(x => x.ProtectedState).SingleAsync());
+                        observer.Completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                        observer.Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                        var posting = Send("POST", target + "/turns", input);
+                        try
+                        {
+                            await observer.Completed.Task.WaitAsync(TimeSpan.FromSeconds(130));
+                            await Mutate(mode, true); observer.Release.TrySetResult(true);
+                            using var response = await posting;
+                            RequireFinanceStatus(response, HttpStatusCode.Forbidden, "in-flight context revocation");
+                            PentaRequire(await Db(async db => {
+                                var row = await db.PentaMiniSessions.SingleAsync(x => x.Id == pending.ConversationId);
+                                var saved = await db.PentaMiniTurns.SingleAsync(x => x.SessionId == pending.ConversationId && x.RequestId == input.RequestId);
+                                return row.Version == 0 && row.PendingRequestId == input.RequestId && row.ProtectedState == context && saved.ProtectedReceipt is null;
+                            }), "In-flight revoked completion stored a plan or receipt.");
+                        }
+                        finally
+                        {
+                            observer.Release.TrySetResult(true); await posting;
+                            observer.Completed = null; observer.Release = null; await Mutate(mode, false);
+                        }
+                    });
+
+                var texts = new[] {
+                    "Create new student Priya Menon, date of birth 2001-04-05, student number QA-D121-A. Do not create a batch or enrollment.",
+                    "Create new student Kabir Shah, date of birth 2002-06-07, student number QA-D121-B. Do not create a batch or enrollment." };
+                var firstNames = new[] { "Priya", "Kabir" }; var surnames = new[] { "Menon", "Shah" };
+                var sessions = new MiniSessionView[2]; var inputs = new PentaTaskTurnInput[2];
+                void ExactPerson(JsonElement tasks, int n)
+                {
+                    PentaRequire(tasks.GetArrayLength() == 1 && tasks[0].GetProperty("tool_key").GetString() == PentaOnboardingFields.Tool, "Concurrent request returned unrelated goals.");
+                    var fields = tasks[0].GetProperty("fields");
+                    PentaRequire(fields.GetProperty("StudentFirstName").GetProperty("value").GetString() == firstNames[n] &&
+                        fields.GetProperty("StudentLastName").GetProperty("value").GetString() == surnames[n] &&
+                        fields.GetProperty("StudentNumber").GetProperty("value").GetString() == "QA-D121-" + (n == 0 ? "A" : "B"), "Concurrent conversation mixed another person's fields.");
+                }
+                await Step("two actual concurrent conversations keep their own person and request", async () =>
+                {
+                    for (var n = 0; n < 2; n++) { sessions[n] = await Value<MiniSessionView>("POST", root, null, HttpStatusCode.Created); inputs[n] = new(Guid.NewGuid(), 0, texts[n]); }
+                    var replies = await Task.WhenAll(Enumerable.Range(0, 2).Select(n => Value<PentaTaskTurnReceipt>("POST", root + "/" + sessions[n].ConversationId + "/turns", inputs[n], HttpStatusCode.Created)));
+                    for (var n = 0; n < 2; n++) { PentaRequire(replies[n].ConversationId == sessions[n].ConversationId && replies[n].RequestId == inputs[n].RequestId, "Concurrent receipt linked another request."); ExactPerson(replies[n].Tasks, n); }
+                });
+                await Step("GET-only histories retain independent prompts and typed plans", async () =>
+                {
+                    var calls = observer.Calls;
+                    for (var n = 0; n < 2; n++)
+                    {
+                        var value = await Value<JsonElement>("GET", root + "/" + sessions[n].ConversationId, null, HttpStatusCode.OK);
+                        var history = value.GetProperty("turns");
+                        PentaRequire(history.GetArrayLength() == 1 && history[0].GetProperty("inputText").GetString() == texts[n], "Recovered conversation mixed another prompt.");
+                        ExactPerson(value.GetProperty("currentTasks"), n);
+                    }
+                    PentaRequire(observer.Calls == calls, "GET recovery redispatched the model.");
+                });
+                await Step("caller authority fields are rejected before model or state access", async () =>
+                    await Refuse("POST", root + "/" + sessions[0].ConversationId + "/turns", new {
+                        requestId = Guid.NewGuid(), expectedVersion = 1, text = "Create a student", academyId = foreignTenant.Id, roles = new[] { "Owner" }
+                    }, HttpStatusCode.BadRequest));
+                await Step("interpretation and revoked turns never mutate domain or financial rows", async () =>
+                    PentaRequire(await Money() == money && await Db(db => db.Students.CountAsync()) == 1 &&
+                        await Db(db => db.Guardians.CountAsync()) == 0 && await Db(db => db.Enrollments.CountAsync()) == 0 &&
+                        await Db(db => db.Batches.CountAsync()) == 0, "Context acceptance changed domain or finance rows."));
+                PentaRequire(checks.Count == 7 && observer.Calls == 5, "Native task context case/call coverage incomplete.");
+                await Witness(true); Console.WriteLine("PENTA ACTUAL TASK CONTEXT 7/7 PASS; five actual planner calls; in-flight revocation and concurrent isolation.");
+                return;
+            }
             await Step("actual model and source produce one typed intake",async()=>{session=await Value<MiniSessionView>("POST",root,null,HttpStatusCode.Created);path=root+"/"+session.ConversationId;turn=await Value<PentaTaskTurnReceipt>("POST",path+"/turns",new PentaTaskTurnInput(Guid.NewGuid(),0,prompt),HttpStatusCode.Created);PentaRequire(turn.Kind=="DRAFT"&&turn.Tasks.GetArrayLength()==1&&turn.Tasks[0].GetProperty("tool_key").GetString()==PentaOnboardingFields.Tool,"Actual model returned unrelated plan.");operation=path+"/students/"+Guid.NewGuid();});
             await Step("other actor and tenant cannot recover actual model plan",async()=>{await Refuse("GET",path,null,HttpStatusCode.NotFound,otherBearer);await Refuse("GET",path,null,HttpStatusCode.Forbidden,foreignBearer);});
             foreach(var mode in new[]{"actor","tenant","role","module"})await Step(mode+" preflight blocks model and retrieval",async()=>{try{await Mutate(mode,true);await Refuse("POST",path+"/turns",new PentaTaskTurnInput(Guid.NewGuid(),1,prompt),HttpStatusCode.Forbidden);await Refuse("GET",path,null,HttpStatusCode.Forbidden);}finally{await Mutate(mode,false);}});

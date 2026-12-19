@@ -1,5 +1,23 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D121 actual task concurrency and readiness — 19 December 2026
+
+- [x] Missed CI45/45 matcher corrected to exact52/52/five races; actual retained
+ SQL log + five invalid-summary cases verified. New exact CI still required.
+- [x] Failed concurrent4B503 packet retained; Mini bounded whole-plan admission
+ repaired scheduling without relaxing lease/quarantine/deadline/budget/authority.
+- [x] Selected120 Mini,42host guard/client and actual4B/Identity/API/SQL7/7 PASS,
+5planner calls/15completions. Revocation, independent concurrent plans/GET history,
+ no domain/finance writes;86+7migrations/native retained-byte ACK/owned cleanup PASS.
+- [ ] Six additional compound-chat action connections (currently3/9catalogued writes),
+ all-role16families/PENTA5/Brain, CI/private inputs, original critical/device/
+ staging/recovery/capacity gates. No overall readiness or90%qualification claim.
+
+No main/Azure/model promotion;Mini/Plus/Pro unqualified,Ultra deferred;critical
+records/BUG-AI-0001 remain OPEN. **Sol High next.**
+[Report](REPORTS/D121_READINESS_AND_TASK_ADMISSION_2026-12-19.md) |
+[Next](HANDOFF/D122_CONVERSATIONAL_PARITY_2026-12-19.md).
+
 ## D120 readable reviews and current chain acceptance — 18 December 2026
 
 - [x] Host-sourced frozen batch reference names, exact IDs, legacy/recovery/rename

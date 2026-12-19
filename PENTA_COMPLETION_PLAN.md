@@ -1,5 +1,25 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D121 readiness and real task concurrency repair — 19 December 2026
+
+- [x] Strict CI result matcher updated45→52; actual native log + five negative cases.
+- [x] Diagnosed real concurrent Core503/PoolTimeout; bounded FIFO task admission
+ repair preserves native ownership/quarantine, request deadline and model budgets.
+- [x] Mini selected120/120; host guard/client42/42; actual cached4B + Identity/API/
+ SQL **7/7**,5planner calls/15completions, in-flight revocations/isolated concurrent
+ plans/GET histories/no domain or finance writes. Original failure retained.
+- [x] Source/harness/witness acknowledgement/owned cleanup and original7containers/
+ models/evidence/source/export preserved. Existing D120 baseline retained, not redone.
+- [ ] New exact CI/private inputs/access; compound-chat executes3/9catalogued writes:
+ connect teacher create, enrollment update/transfer, class create/reschedule and
+ payment collection through existing adapters. All-role16families/PENTA5/Brain,
+ injection/mixed traffic/capacity, original critical/device/staging/recovery remain.
+
+Not production-ready;no honest overall percentage or measured90%yet. Testing-only/
+default-off;Mini/Plus/Pro unqualified,Ultra deferred;original critical/AI issue OPEN.
+**Sol High next.** [Report](QA/REPORTS/D121_READINESS_AND_TASK_ADMISSION_2026-12-19.md) |
+[Next](QA/HANDOFF/D122_CONVERSATIONAL_PARITY_2026-12-19.md).
+
 ## D120 readable protected reviews — 18 December 2026
 
 - [x] Course/branch/teacher names resolved by authorized host and frozen with exact

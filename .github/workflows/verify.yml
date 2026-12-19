@@ -96,9 +96,9 @@ jobs:
                 }
               }
               if ($module -eq 'PentaBatchProtected') {
-                $batch = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKBATCH REGRESSION 45/45;5/5 mixed protected/Manual races; scripted planner only\.$')
+                $batch = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKBATCH REGRESSION 52/52;5/5 mixed protected/Manual races; scripted planner only\.$')
                 if ($batch.Count -ne 1) {
-                  throw 'The protected task-batch SQL packet did not complete all45 checks and5 mixed races.'
+                  throw 'The protected task-batch SQL packet did not complete all52 checks and5 mixed races.'
                 }
               }
               if ($module -eq 'PentaTaskResults') {
