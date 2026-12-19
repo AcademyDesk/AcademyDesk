@@ -1,5 +1,34 @@
 # Academy Desk handoff
 
+## D123 grounded extraction accepted in bounded native tests — 19 December2026
+
+- [x] Found native optional-object field-order restriction; replaced candidate
+  extraction with unordered field lists and exact source quotes. Missing values
+  remain absent; duplicate/unknown fields and invalid bindings are rejected.
+- [x] **159/159 focused Core tests**; real cached4B/Identity/API/SQL **teacher-to-batch
+  5/5** and **context/security 7/7**, 8 planner calls/21 completions. Exact supplied
+  course, separate approvals/GET recovery, concurrent isolation, revocations and
+  unchanged accounts/finance. All21 exact schemas/replies independently validated.
+- [x] Atomic native witness/ACK publication fixes a reproduced partial-read race.
+  Current context envelope, source/export, original seven containers and cleanup PASS.
+  Prior failed packets retained. QA harness builds clean; product API/test binaries
+  unchanged, retaining D122's2909 API/40SQL/36client/13browser baseline; current
+  65/65 guard tests additionally PASS.
+- [x] Previous Academy exact CI50478237004 ordinary job SUCCESS. Paired credential
+  and Mini original private-input failures remain; source archive is local, not CI.
+- [ ] Complete student→batch→enrollment/minor/guardian regression on the opt-in
+  extractor, held-out ambiguous/clearing/injection/multilingual and mixed traffic.
+- [ ] Five remaining host connections: enrollment lifecycle/transfer, class create/
+  reschedule, payment. Four of nine connections is not overall or90% acceptance.
+- [ ] All-role16families/PENTA5/Brain, original critical/device/staging/recovery/
+  capacity gates and private CI inputs. BUG-AI-0001/original six critical issues OPEN.
+
+Candidate `PENTA_TASK_EXTRACTION_ENABLED` remains default-off outside isolated QA;
+public task wire unchanged. Mini/Plus/Pro unqualified,Ultra deferred. No main,
+Azure, paid/external inference, new downloads or model/default promotion.
+**Sol High next.** [Report](QA/REPORTS/D123_GROUNDED_TASK_EXTRACTION_2026-12-19.md) | [Next](QA/HANDOFF/D124_GRAPH_PARITY_AND_ACTIONS_2026-12-19.md).
+
+
 ## D122 teacher host connection; live compound acceptance partial — 19 December2026
 
 - [x] Protected teacher review/approve/save/GET recovery through existing service;

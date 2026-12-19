@@ -1,5 +1,25 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D123 — bounded teacher write/grounding repair accepted; issue remains OPEN
+
+Real cached4B/Identity/protected API/SQL teacher-to-batch5/5 and context/security
+7/7 PASS on Core62b738ba;8 planner calls/21 completions, all schemas/replies
+independently validated.159 focused Core tests PASS. Correct missing surname,
+exact supplied CourseId/verified TeacherId, two approved saves/GET recovery/status,
+no unrequested batch fields, current revocations/concurrent isolation and unchanged
+accounts/finance. Source/native/owned cleanup integrity PASS; no broader claim.
+
+Pinned native converter enforces optional-object property order; it could not add
+CourseId after Capacity. Candidate unordered lists plus literal quoted-value checks
+remove that conflict and block invented scalar values. Native witness partial-read
+race repaired with atomic durable publication/ACK; original failed evidence retained.
+
+This repairs a bounded WRITE journey. Original teacher READ/entity correction,
+all-role semantics, full student graph on this opt-in decoder, held-out ambiguous/
+multilingual/injection cases and wider PENTA/90% qualification remain separate.
+Default-off outside isolated QA; no new permissions/model/tier activation or closure.
+See [D123 report](../REPORTS/D123_GROUNDED_TASK_EXTRACTION_2026-12-19.md).
+
 ## D122 — teacher creation connected, model field grounding still OPEN
 
 Current2909 API/40teacher SQL/36client/13browser checks pass, including protected

@@ -1,9 +1,10 @@
-"""Transparent witness for the invented D118 guardian packet only.
+"""Transparent schema/request/completion witness for synthetic local task packets.
 
 No reply repair, authority changes or domain dispatch. Raw synthetic completions
 remain in the private run directory, never application logs or committed evidence.
 """
 import json
+import hashlib
 import os
 from pathlib import Path
 
@@ -14,13 +15,16 @@ original = api.task_provider.generate_task
 
 
 async def witnessed(messages, schema, output_tokens):
-    row = {"budget": output_tokens, "messages": messages}
+    row = {"budget": output_tokens, "messages": messages, "schema": schema,
+           "schema_sha256": hashlib.sha256(json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
     try:
         result = await original(messages, schema, output_tokens)
         row["completion"] = result
         return result
     except Exception as error:
         row["failure"] = getattr(error, "reason", type(error).__name__)
+        if getattr(error, "response", None) is not None:
+            row["http_status"] = error.response.status_code
         raise
     finally:
         with Path("/qa/completions.jsonl").open("a", encoding="utf-8") as stream:
