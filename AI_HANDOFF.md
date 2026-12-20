@@ -1,5 +1,38 @@
 # Academy Desk handoff
 
+## D126 — whole-conversation assessment and orchestration repair — 20 December2026
+
+- [x] Extended existing sixteen-family ledger with 34 development scenarios/five
+  role contexts. Model interpretation, protected host effects and complete user
+  outcomes are separate measures; safe refusal never completes a feature.
+- [x] Confirmed split Ask academy/Plan & act drivers and narrower portal parser.
+  One capability-aware composer/transcript remains a real integration gap.
+- [x] Repaired generic host clarification/unavailable messages: identify unfinished
+  tasks, protect saved results, ask relevant lifecycle questions, no Manual bypass.
+  Current API8312cd9f:147 affected tests PASS, build zero warnings/errors.
+- [x] Opt-in Mini initial mode and complete source-clause kinds distinguish
+  requested effects/negation/control/unclear references;224 focused tests PASS.
+  No permissions/domain execution. Six evaluator tests and model-free snapshot.
+- [ ] Actual broader4B run fb60e6c6 FAILED after8/10: unexplained Move that one
+  still returns unsupported rather than clarify. The final case is unrun; this
+  is not whole-conversation acceptance. Retained all failures and fixed gold.
+- [x] Current original graph3/3 PASS (6bbbd702), with30 schema/hash-validated
+  completions across failed breadth and passing graph; not domain/all-role proof.
+- [ ] D127 unified conversation/capabilities/context across existing read/write and
+  role paths; preserve drafts/approvals/receipts and resolve uncertain references.
+  Then class create/reschedule and exact-money payment connections; these three
+  are not the full remaining app.
+- [ ] Held-out/multilingual/typo/name-resolution/mixed/all-role16-family/PENTA-five/
+  Brain/capacity and original critical/private CI/device/staging/recovery gates.
+  BUG-AI-0001/original six critical chains OPEN;90% unmeasured.
+
+D125 full2919 API/50SQL/real lifecycle12+12 and intake13+13 retain their original
+source identity; not current-source reruns. Literal extraction/evaluation default-
+off outside isolated QA. Mini/Plus/Pro unqualified;Ultra deferred. No main/Azure/
+paid/external inference/new downloads/default/tier promotion. **Sol High next.**
+
+[D126 report](QA/REPORTS/D126_CONVERSATION_BREADTH_2026-12-20.md) | [Next handoff](QA/HANDOFF/D127_UNIFIED_CONVERSATION_ENTRY_2026-12-20.md).
+
 ## D125 — lifecycle and current intake conversations accepted — 19 December2026
 
 - [x] Existing-enrollment update/transfer use current domain services and real

@@ -45,6 +45,10 @@ jobs:
           git rev-parse HEAD > .build-check/ci/source-commit.txt
       - name: Test production acceptance guard
         run: node --test QA/tools/penta-owned-inventory.test.cjs QA/tools/production-gates.test.cjs QA/tools/penta-connected-query-evaluation.test.cjs QA/tools/penta-core-repair-window.test.cjs QA/tools/penta-query-host-probe.test.cjs
+      - name: Validate whole-conversation acceptance corpus and evaluator
+        run: |
+          python QA/tools/penta_conversation_breadth.py --check-data QA/COVERAGE/penta-conversation-acceptance.v1.json
+          python -m unittest discover -s QA/tools -p test_penta_conversation_breadth.py -v
       - name: Restore and audit all API dependencies
         run: >-
           dotnet restore AcademyDesk.slnx
@@ -70,6 +74,10 @@ jobs:
         run: >-
           dotnet build QA/tools/SqlHarness/SqlHarness.csproj --nologo
           --artifacts-path .build-check/ci-sql
+      - name: Compile model-free capability snapshot tool
+        run: >-
+          dotnet build QA/tools/PentaCapabilitySnapshot/PentaCapabilitySnapshot.csproj --nologo
+          --artifacts-path .build-check/ci-capability
       - name: Generate actual TSX communication payload fixtures
         run: >-
           node QA/tools/communication-roundtrip.test.cjs |

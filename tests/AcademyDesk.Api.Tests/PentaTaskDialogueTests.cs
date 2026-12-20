@@ -56,4 +56,74 @@ public sealed class PentaTaskDialogueTests
         Assert.Throws<ArgumentException>(()=>PentaTaskDialogue.Apply(Scope,RequestId,Reply("create",Plan),Draft(),Keys,Today));
         Assert.Throws<ArgumentException>(()=>PentaTaskDialogue.Apply(Scope,Guid.NewGuid(),Reply("create",Plan),null,Keys,Today));
     }
+
+    [Fact]
+    public void Unclear_initial_request_asks_for_outcome_without_assuming_creation()
+    {
+        var next = PentaTaskDialogue.Apply(Scope, RequestId, Reply("clarify"), null, Keys, Today);
+        Assert.Equal("CLARIFICATION_REQUIRED", next.Kind); Assert.Null(next.Plan);
+        Assert.Contains("which record or task", next.Message);
+        Assert.DoesNotContain("create or update", next.Message);
+        Assert.Contains("No academy records have been changed", next.Message);
+    }
+
+    private static PentaTaskPlan TwoTasks()
+    {
+        var student = JsonSerializer.SerializeToElement(Plan).GetProperty("steps")[0];
+        var batch = JsonSerializer.SerializeToElement(new { id = "group", tool_key = PentaTaskCatalog.BatchCreate,
+            tool_revision = 1, fields = new { Name = new { kind = "text", value = "Private fixture group" } },
+            bindings = new Dictionary<string, object>(), depends_on = Array.Empty<string>() });
+        return PentaTaskDialogue.Apply(Scope, RequestId, Reply("create", new {
+            contract = PentaTaskPlanning.Contract, base_revision = 0, steps = new[] { student, batch }
+        }), null, Keys, Today).Plan!;
+    }
+
+    [Fact]
+    public void Ambiguous_followup_identifies_pending_tasks_without_editing_or_echoing_record_data()
+    {
+        var current = TwoTasks();
+        var next = PentaTaskDialogue.Apply(Scope, RequestId, Reply("clarify"), current, Keys, Today);
+        Assert.Same(current, next.Plan);
+        Assert.Contains("Which task do you mean", next.Message);
+        Assert.Contains("1: student intake", next.Message); Assert.Contains("2: new batch", next.Message);
+        Assert.DoesNotContain("Synthetic", next.Message); Assert.DoesNotContain("Private fixture group", next.Message);
+    }
+
+    [Fact]
+    public void Clarification_does_not_reoffer_completed_work_as_an_editable_draft()
+    {
+        var current = TwoTasks();
+        var completed = current.Steps.Select(step => new PentaTaskHostResult(Scope, step.Id, step.ToolKey,
+            step.Revision, Guid.NewGuid().ToString("D"), new Dictionary<string, Guid>())).ToArray();
+        var partial = PentaTaskDialogue.Apply(Scope, RequestId, Reply("clarify"), current, Keys, Today, completed.Take(1).ToArray());
+        Assert.Same(current, partial.Plan); Assert.Contains("new batch", partial.Message);
+        Assert.DoesNotContain("student intake", partial.Message);
+        var all = PentaTaskDialogue.Apply(Scope, RequestId, Reply("clarify"), current, Keys, Today, completed);
+        Assert.Same(current, all.Plan); Assert.Contains("verified saved outcomes", all.Message);
+        Assert.Contains("separate approved change", all.Message);
+    }
+
+    [Fact]
+    public void Unavailable_request_preserves_work_and_does_not_offer_a_manual_permission_bypass()
+    {
+        var current = TwoTasks();
+        var next = PentaTaskDialogue.Apply(Scope, RequestId, Reply("unsupported"), current, Keys, Today);
+        Assert.Equal("UNSUPPORTED", next.Kind); Assert.Same(current, next.Plan);
+        Assert.Contains("I have not executed it", next.Message);
+        Assert.Contains("actions your account permits", next.Message);
+        Assert.DoesNotContain("not connected", next.Message);
+    }
+
+    [Theory]
+    [InlineData("AcademyDesk.Enrollment.Update", "enrollment status change")]
+    [InlineData("AcademyDesk.Enrollment.Transfer", "enrollment transfer")]
+    public void Missing_lifecycle_details_have_a_specific_action_question(string tool, string subject)
+    {
+        var plan = new { contract = PentaTaskPlanning.Contract, base_revision = 0, steps = new[] { new {
+            id = "change", tool_key = tool, tool_revision = 1, fields = new Dictionary<string, object>(),
+            bindings = new Dictionary<string, object>(), depends_on = Array.Empty<string>() } } };
+        var next = PentaTaskDialogue.Apply(Scope, RequestId, Reply("create", plan), null, Keys, Today);
+        Assert.Equal("DRAFT", next.Kind); Assert.Contains(subject, next.Message);
+        Assert.Contains("Enrollment Id", next.Message); Assert.Contains("No academy records", next.Message);
+    }
 }

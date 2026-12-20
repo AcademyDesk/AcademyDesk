@@ -1,5 +1,23 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D126 — wrong-entity/action decomposition finding; OPEN
+
+Actual4B packet8120350a passed7/10 then rewrote create student plus password-email
+into student creation plus an unrequested enrollment. No domain dispatch occurred.
+Broader tests also exposed conversation controls/negation treated as actions and
+unclear references not clarified. The opt-in candidate separates initial intent
+and exact action/excluded/control/detail/unclear source clauses.224 focused Core
+checks and147 affected host tests PASS; validators are not model understanding.
+
+Current real-model packetfb60e6c6 FAILED8/10: Move that one still returned
+unsupported instead of clarify;D126-10 unrun. All prior failures remain visible.
+The original teacher READ/entity correction, unified read/write conversation,
+all-role permissions, held-out/multilingual/mixed contexts and broader outcomes
+remain OPEN. A safely refused task-only read is not fixed teacher retrieval.
+No90%claim, model/tier/default promotion or issue closure.
+[Report](../REPORTS/D126_CONVERSATION_BREADTH_2026-12-20.md) |
+[Next](../HANDOFF/D127_UNIFIED_CONVERSATION_ENTRY_2026-12-20.md).
+
 ## D125 — bounded enrollment mutation conversation accepted; OPEN
 
 2919 API/50 native SQL/five mixed races,56 client and14 synthetic-transport browser
