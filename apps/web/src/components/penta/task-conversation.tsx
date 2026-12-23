@@ -8,6 +8,7 @@ import { createTaskConversation, initialTaskView, taskKind, type TaskStep, type 
 import { usePentaTaskProjection, usePentaTaskReviewTarget } from "./penta-workspace-context";
 import { PentaGlyph } from "./penta-glyph";
 import s from "./task-conversation.module.css";
+import GroundedQueryResult from "./grounded-query-result";
 
 const names: Record<string, string> = { students: "Student intake", teachers: "New teacher", batches: "New batch", enrollments: "Enrollment", "enrollment-updates": "Enrollment update", "enrollment-transfers": "Enrollment transfer" };
 const fieldLabel = (key: string) => key.replace(/(?<=[a-z])(?=[A-Z])/g, " ").replace(/Id$/, "");
@@ -86,15 +87,15 @@ export default function TaskConversation({ academyId, active, safetyChanged }: {
         </div>}
       </aside>;
   return <section className={s.workspace} aria-label="Operational AI conversation" aria-busy={view.busy}>
-    <div className={s.header}><span><PentaGlyph name="shield" />Protected academy actions</span><small>Review before saving · Manual always available</small></div>
+    <div className={s.header}><span><PentaGlyph name="shield" />{view.unified ? "Your connected academy conversation" : "Protected academy actions"}</span><small>Review before saving · Manual always available</small></div>
     <div className={s.canvas}>
       <div className={s.conversation}>
         <div className={s.transcript} ref={transcript} aria-live="polite" aria-relevant="additions">
-          {!view.turns.length && <div className={s.welcome}><PentaGlyph name="spark" /><h2>From an idea to a finished task.</h2><p>Tell PENTA what you need. It keeps related tasks together, asks for missing details, and brings the exact changes back for your approval.</p>
+          {!view.turns.length && <div className={s.welcome}><PentaGlyph name="spark" /><h2>{view.unified ? "What would you like to work on?" : "From an idea to a finished task."}</h2><p>Tell PENTA what you need. It keeps related tasks together, asks for missing details, and brings the exact changes back for your approval.</p>
             <button type="button" disabled={disabled} onClick={() => { setPrompt("Create a new student, create a new batch, and enroll the student in that batch."); document.getElementById("penta-task-prompt")?.focus(); }}>New student → batch → enrollment <span aria-hidden="true">↗</span></button></div>}
           {view.turns.map(turn => <article key={turn.requestId} id={`penta-task-turn-${turn.requestId}`} className={s.turn}>
             <div className={s.user}><small>You</small><p>{turn.inputText}</p></div>
-            <div className={s.answer}><strong><PentaGlyph name="spark" />PENTA AI</strong><p>{turn.message}</p></div>
+            <div className={s.answer}><strong><PentaGlyph name="spark" />PENTA AI</strong><p>{turn.message}</p>{turn.query && <GroundedQueryResult receipt={turn.query} active={turn.version === view.version} disabled={disabled || blocked} open={position => void driver.current?.send(`Open result ${position}`)} />}</div>
           </article>)}
           {view.operations.filter(o => o.status === "Succeeded").map(o => <div className={s.saved} key={o.request}><PentaGlyph name="receipt" /><div><strong>{o.label}</strong><p>Saved and verified. <Link href={savedLink(o)}>Open in Manual ↗</Link></p><small>Receipt {o.receiptId}</small></div></div>)}
           {view.busy && <p role="status" className={s.status}>PENTA is checking the current academy state…</p>}
@@ -103,7 +104,7 @@ export default function TaskConversation({ academyId, active, safetyChanged }: {
         <form className={s.composer} onSubmit={e => { e.preventDefault(); const value = prompt; void driver.current?.send(value).then(sent => { if (sent) setPrompt(current => current === value ? "" : current); }); }}>
           <label htmlFor="penta-task-prompt">Message PENTA AI</label>
           <textarea id="penta-task-prompt" value={prompt} onChange={e => setPrompt(e.currentTarget.value)} rows={3} maxLength={2000} autoComplete="off" disabled={disabled || blocked}
-            placeholder={blocked ? "Review or cancel the pending action before changing details…" : "Describe the student, teacher, batch or enrollment you need…"}
+            placeholder={blocked ? "Review or cancel the pending action before changing details…" : view.unified ? "Ask a question, find a record, or describe what needs to happen…" : "Describe the student, teacher, batch or enrollment you need…"}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!disabled && !blocked && prompt.trim()) e.currentTarget.form?.requestSubmit(); } }} />
           <div><small>Only approved host actions can save academy records.</small><button type="submit" disabled={disabled || blocked || !prompt.trim()} aria-label="Send task prompt"><PentaGlyph name="arrow" /></button></div>
         </form>

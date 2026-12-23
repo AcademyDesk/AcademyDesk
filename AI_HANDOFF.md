@@ -1,5 +1,32 @@
 # Academy Desk handoff
 
+## D127 — unified administration conversation — 23 December2026
+
+- [x] One composer/transcript for existing read and task paths, negotiated from
+  protected host capability. Read results retain the same encrypted action draft.
+- [x] Shared role-scoped read context, expiring unresolved question, explicit
+  continuation, source/time/exact-money cards and GET-only history/recovery.
+- [x] Existing independent authority/approval/domain/audit rules retained; current
+  role/tenant/actor revocation and mandatory completion-audit rollback tested.
+- [x]156 affected API tests,17 real Identity/SQL checks,112 client checks and7 actual
+  responsive React/Chromium checks pass; isolated frontend build/typecheck pass.
+  Core249 focused checks pass, original assertions retained.
+- [x] Actual4B10/10 routing PASS (3c46244f);17 actual completions independently
+  schema/hash validated. Original question/real assistant clarification/current reply
+  context fixes this packet. Prior failures retained; not full outcome qualification.
+- [ ] D128 combined actual4B/integrated Core/Identity/API/SQL/React acceptance,
+  held-out phrasing and clarification/mixed-order/approval/context boundaries.
+- [ ] Remaining existing class create/reschedule/payment connections, all-role16
+  families/PENTA-five/Brain/capacity and original critical/private CI/device/
+  staging/recovery gates. BUG-AI-0001 and original six critical chains OPEN.
+
+Default-off outside isolated evaluation; Academy administration only. Teacher,
+Student/Guardian/Platform do not inherit admin powers. Mini/Plus/Pro unqualified,
+Ultra deferred;90%unmeasured. No main/Azure/paid/external inference/downloads/model
+or tier promotion. **Sol High next.**
+
+[D127 report](QA/REPORTS/D127_UNIFIED_CONVERSATION_2026-12-23.md) | [Next](QA/HANDOFF/D128_UNIFIED_LIVE_ACCEPTANCE_2026-12-23.md).
+
 ## D126 — whole-conversation assessment and orchestration repair — 20 December2026
 
 - [x] Extended existing sixteen-family ledger with 34 development scenarios/five

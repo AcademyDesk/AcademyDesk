@@ -3,7 +3,10 @@ const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('no
 const ts=require(process.env.QA_WEB_TYPESCRIPT||'../../apps/web/node_modules/typescript');
 const {id,createFixture}=require('./penta-task-fixture.cjs');
 function load(name,imports={}){const m={exports:{}};const js=ts.transpileModule(fs.readFileSync('apps/web/src/lib/'+name+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('require','module','exports',js)(key=>{if(!(key in imports))throw Error(key);return imports[key]},m,m.exports);return m.exports;}
-const channel=load('penta-onboarding-channel',{'./api':{}}),lib=load('penta-task-conversation',{'./penta-onboarding-channel':channel});
+const channel=load('penta-onboarding-channel',{'./api':{}}), contract=load('penta-chat-contract');
+const mini=load('penta-mini-conversation',{'./penta-onboarding-channel':channel,'./penta-chat-contract':contract});
+const query=load('penta-query-conversation',{'./penta-onboarding-channel':channel,'./penta-chat-contract':contract,'./penta-mini-conversation':mini});
+const lib=load('penta-task-conversation',{'./penta-onboarding-channel':channel,'./penta-query-conversation':query});
 function setup(server=createFixture(),storageMap=new Map(),settings={}){
  let view,seq=60,current=true;
  const storage={getItem:k=>storageMap.get(k)??null,setItem:(k,v)=>{if(settings.storageFailure)throw Error('Storage unavailable');storageMap.set(k,v)},removeItem:k=>storageMap.delete(k)};
@@ -137,4 +140,22 @@ test('pending approval expiry retains completed parents and permits fresh review
  a.equal(f.view().phase,'idle');a.ok(f.view().operations.some(o=>o.kind==='students'&&o.status==='Succeeded'));
  a.ok(f.view().operations.some(o=>o.kind==='batches'&&o.status==='Expired'));a.ok(f.storageMap.size>0);a.equal(f.server.effects.students,1);
  options.expire=null;await f.driver.act(f.view().tasks.find(t=>t.id==='batches'),'prepare');a.equal(f.view().operations.find(o=>o.kind==='batches').status,'Prepared');
+});
+
+const {createUnifiedFixture:unifiedFixture}=require('./penta-unified-fixture.cjs');
+test('unified read retains current tasks and never creates an operation automatically',async()=>{
+ const f=setup(unifiedFixture());await f.driver.initialise();a.equal(f.view().unified,true);
+ await f.driver.send('Create the synthetic task');const tasks=f.view().tasks;
+ await f.driver.send('Read synthetic teachers');a.deepEqual(f.view().tasks,tasks);
+ a.equal(f.view().turns.at(-1).query.result.entity,'teacher');a.equal(f.view().operations.length,0);
+ a.deepEqual(f.server.effects,{students:0,batches:0,enrollments:0});
+});
+test('unified discarded read restores shared transcript using GET only',async()=>{
+ const f=setup(unifiedFixture(undefined,true));await f.driver.initialise();await f.driver.send('Read synthetic teachers');a.equal(f.view().phase,'unknown');
+ const posts=f.server.calls.filter(c=>c.method==='POST').length;await f.driver.recover();
+ a.equal(f.view().phase,'idle');a.equal(f.view().turns.at(-1).query.result.entity,'teacher');a.equal(f.server.calls.filter(c=>c.method==='POST').length,posts);
+});
+for(const bad of ['request','version','source','message','foreign-data'])test('unified rejects unverified nested read '+bad,async()=>{
+ const f=setup(unifiedFixture(q=>{if(bad==='request')q.requestId=id(999);if(bad==='version')q.version++;if(bad==='source')q.result.records[0].sourcePath='https://example.invalid';if(bad==='message')q.message='Different';if(bad==='foreign-data')q.result.records[0].privateNotes='forbidden';return q;}));
+ await f.driver.initialise();await f.driver.send('Read synthetic teachers');a.equal(f.view().phase,'unknown');a.equal(f.view().turns.length,0);a.equal(f.view().operations.length,0);
 });

@@ -3,7 +3,10 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs');
 const ts=require('../../apps/web/node_modules/typescript'),{id}=require('./penta-task-fixture.cjs');
 function load(name,imports={}){const m={exports:{}};new Function('require','module','exports',ts.transpileModule(fs.readFileSync('apps/web/src/lib/'+name+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(k=>{if(!(k in imports))throw Error(k);return imports[k]},m,m.exports);return m.exports;}
-const channel=load('penta-onboarding-channel',{'./api':{}}),lib=load('penta-task-conversation',{'./penta-onboarding-channel':channel});
+const channel=load('penta-onboarding-channel',{'./api':{}}), contract=load('penta-chat-contract');
+const mini=load('penta-mini-conversation',{'./penta-onboarding-channel':channel,'./penta-chat-contract':contract});
+const query=load('penta-query-conversation',{'./penta-onboarding-channel':channel,'./penta-chat-contract':contract,'./penta-mini-conversation':mini});
+const lib=load('penta-task-conversation',{'./penta-onboarding-channel':channel,'./penta-query-conversation':query});
 const {createLifecycleFixture:fixture}=require("./penta-task-enrollment-lifecycle-fixture.cjs");
 function setup(server,map=new Map()){let view,n=60;const driver=lib.createTaskConversation({academyId:id(1),epoch:'test',current:()=>true,signal:new AbortController().signal,send:async(p,m,b)=>Response.json(await server.respond(p,m,b),{status:m==='POST'?201:200})},()=>({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}),v=>view=v,()=>id(n++));return{driver,map,view:()=>view};}
 async function prepared(f){await f.driver.initialise();await f.driver.send('Change this enrollment.');const step=f.view().tasks[0];await f.driver.act(step,'prepare');return step;}

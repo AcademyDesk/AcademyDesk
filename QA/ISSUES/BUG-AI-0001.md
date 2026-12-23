@@ -1,5 +1,23 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D127 — unified conversation candidate; OPEN
+
+A default-off administration integration now shares read/task context and one
+transcript, reusing protected readers and draft/approval services.156API/17real
+Identity-SQL/112client/7synthetic-browser checks and249Core checks pass. These
+counts do not qualify actual model understanding or original all-role outcomes.
+
+Real routing failures are retained: draft entity inference, mixed-effect loss,
+cancellation confusion and tutor creation misclassification. Candidate now separates
+pending-question continuation, per-source-clause accounting and change-subject
+identification. Read history/draft names are not mutation targets or model authority.
+Actual4B route10/10 now passes with protected actual-question context (3c46244f);
+17 completions schema/hash validate. This is not combined read/domain/UI qualification.
+
+Keep this issue OPEN for combined current-source teacher read/correction, held-out
+phrasing, all-role semantics and the broader release gates. No90% or model promotion.
+[Report](../REPORTS/D127_UNIFIED_CONVERSATION_2026-12-23.md).
+
 ## D126 — wrong-entity/action decomposition finding; OPEN
 
 Actual4B packet8120350a passed7/10 then rewrote create student plus password-email

@@ -1,3 +1,4 @@
+import { validQueryReceipt, type QueryReceipt } from "./penta-query-conversation";
 import { readPentaJson } from "./penta-onboarding-channel";
 
 export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", teachers: "AcademyDesk.Teacher.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create", "enrollment-updates": "AcademyDesk.Enrollment.Update", "enrollment-transfers": "AcademyDesk.Enrollment.Transfer" } as const;
@@ -5,12 +6,12 @@ export type TaskKind = keyof typeof taskTools;
 type Bag = Record<string, unknown>;
 export type TaskStep = { id: string; tool_key: string; revision: number; fields: Record<string, { kind: string; value: string | number | boolean }>;
   depends_on: string[]; issues: { field: string | null; code: string; message: string }[]; status: string; execution_enabled: false };
-export type TaskTurn = { conversationId: string; requestId: string; version: number; kind: string; message: string; inputText: string; tasks: TaskStep[] };
+export type TaskTurn = { conversationId: string; requestId: string; version: number; kind: string; message: string; inputText: string; tasks: TaskStep[]; query?: QueryReceipt };
 type OperationPointer = { kind: TaskKind; request: string; step: string };
 type Pointer = { academy: string; epoch: string; conversation: string; expires: string; turn?: string; operations: OperationPointer[] };
 export type TaskOperation = OperationPointer & { revision: number; payloadHash: string; approvalId: string | null;
   status: "Prepared" | "Authorized" | "Succeeded" | "Cancelled" | "Expired"; fields: Bag; referenceLabels?: Record<string, string>; label: string; receiptId: string | null; recordId: string | null };
-export type TaskView = { available: boolean; busy: boolean; phase: "checking" | "idle" | "unknown" | "closed";
+export type TaskView = { unified?: boolean; available: boolean; busy: boolean; phase: "checking" | "idle" | "unknown" | "closed";
   conversation: string | null; version: number; turns: TaskTurn[]; tasks: TaskStep[]; operations: TaskOperation[]; tools: string[]; notice: string };
 export const initialTaskView: TaskView = { available: false, busy: false, phase: "checking", conversation: null, version: 0, turns: [], tasks: [], operations: [], tools: [], notice: "Checking protected actions…" };
 type Channel = { academyId: string; epoch: string; signal: AbortSignal; current: () => boolean;
@@ -50,6 +51,8 @@ function steps(value: unknown): TaskStep[] {
 function turn(value: unknown, conversation: string): TaskTurn {
   if (!object(value) || value.conversationId !== conversation || !guid(value.requestId) || !number(value.version, 50) ||
     !text(value.kind, 64) || !text(value.message, 8000) || !text(value.inputText, 2000) || value.protocol !== "academy-task-dialogue.v1" || value.executionEnabled !== false) throw fail();
+  if (value.query !== undefined && (!validQueryReceipt(value.query, conversation) || value.query.requestId !== value.requestId ||
+      value.query.version !== value.version || value.query.inputText !== value.inputText || value.query.kind !== value.kind || value.query.message !== value.message)) throw fail();
   return { ...value, tasks: steps(value.tasks) } as TaskTurn;
 }
 const dateOnly = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -196,7 +199,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
     try {
       const value = await call("/tasks/catalog");
       const tools = taskCatalogTools(value); if (tools === null) throw fail();
-      patch({ available: tools.length > 0, tools, phase: "idle", notice: "" });
+      patch({ unified: object(value) && value.unifiedConversationEnabled === true, available: tools.length > 0, tools, phase: "idle", notice: "" });
       const raw = storage().getItem(pointerKey); if (!raw) return;
       let p: unknown; try { p = JSON.parse(raw); } catch { storage().removeItem(pointerKey); return; }
       if (!object(p) || Object.keys(p).some(k => !["academy", "epoch", "conversation", "expires", "turn", "operations"].includes(k)) ||
@@ -210,7 +213,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
     const value = await call("/tasks/conversations", "POST");
     if (!object(value) || !guid(value.conversationId) || value.version !== 0 || !date(value.expiresAtUtc)) throw fail();
     cursor = { academy: channel.academyId, epoch: channel.epoch, conversation: value.conversationId, expires: value.expiresAtUtc, operations: [] };
-    persist(); patch({ ...initialTaskView, busy: true, available: true, tools: view.tools, phase: "idle", conversation: cursor.conversation, notice: "" }); return true;
+    persist(); patch({ ...initialTaskView, busy: true, available: true, unified: view.unified, tools: view.tools, phase: "idle", conversation: cursor.conversation, notice: "" }); return true;
   }
   async function send(textValue: string) {
     if (!current() || view.busy || !view.available || view.phase !== "idle" || !textValue.trim() || textValue.length > 2000 || view.operations.some(o => ["Prepared", "Authorized"].includes(o.status))) return false;

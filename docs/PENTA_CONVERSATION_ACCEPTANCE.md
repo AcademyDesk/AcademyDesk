@@ -65,13 +65,14 @@ mean an existing read/guided adapter must be rebuilt; inspect and link that path
 
 ## Current gaps and execution order
 
-- The admin conversation still has separate Ask academy and Plan & act drivers.
-  The task endpoint treats reads as unsupported; the final product needs one
-  permission-aware entry, consistent context and transcript. A teacher read
-  refused safely by the task endpoint is still an incomplete unified read journey.
-- Host clarification/unavailable messages are improved in D126; current model
-  still fails an unexplained-reference case. Context resolution needs to ask a
-  useful question instead of choosing a forced search or unavailable action.
+- D127 provides a default-off administration unified composer/session using the
+  existing typed read and task services. Shared history, draft preservation,
+  current authority and recovery pass protected/synthetic UI checks. This is not
+  yet combined current-source actual-model/SQL/React acceptance.
+- Clarification uses pending-question continuation and source-clause accounting;
+  retained actual-model failures and the final result live in the D127 report.
+  Held-out phrasing, complete mixed ordering and approval-time read interleaving
+  remain separate gates; no silent tool substitution or partial action success.
 - Student/Guardian and Teacher/Platform surfaces need the same role/outcome
   mapping; current guided paths are narrower than the final product scope.
 - Six current write adapters have chat execution connections; class scheduling,

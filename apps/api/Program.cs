@@ -67,6 +67,8 @@ builder.Services.AddScoped<PentaTeacherCreationWorkflow>();
 builder.Services.AddSingleton<PentaPrivateContextLeases>();
 builder.Services.AddHttpClient<IPentaProvider, PentaMiniProvider>(client => client.Timeout = TimeSpan.FromSeconds(130))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
+builder.Services.AddHttpClient<IPentaConversationRouter, PentaConversationRouter>(client => client.Timeout = TimeSpan.FromSeconds(130))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false });
 builder.Services.AddHttpClient<IPentaTaskPlanner, PentaTaskPlannerProvider>(client => client.Timeout = TimeSpan.FromSeconds(130))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddHttpClient<IPentaQueryPlanner, PentaQueryPlanner>(client => client.Timeout = TimeSpan.FromSeconds(130))

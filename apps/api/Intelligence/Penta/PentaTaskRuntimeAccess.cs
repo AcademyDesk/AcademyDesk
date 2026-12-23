@@ -19,6 +19,9 @@ public sealed class PentaTaskRuntimeAccess(IdentityDbContext identity, AcademyDe
     public bool Enabled => (environment.IsDevelopment() || environment.IsEnvironment("Testing")) &&
         config.GetValue<bool>("Penta:Enabled") && config.GetValue<bool>("Penta:Tasks:Enabled");
 
+    internal bool UnifiedEnabled => Enabled && config.GetValue<bool>("Penta:Tasks:UnifiedConversationEnabled") &&
+        config.GetValue<bool>("Penta:Queries:Enabled");
+
     internal bool BatchCreationEnabled => Enabled && environment.IsEnvironment("Testing") &&
         config.GetValue<bool>("Penta:Tasks:BatchCreationEnabled");
 

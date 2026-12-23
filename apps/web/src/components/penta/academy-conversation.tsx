@@ -9,6 +9,7 @@ import { PentaGlyph } from "./penta-glyph";
 import { usePentaWorkspaceProjection } from "./penta-workspace-context";
 import styles from "./role-penta-entry.module.css";
 import TaskConversation from "./task-conversation";
+import GroundedQueryResult from "./grounded-query-result";
 import { readPentaJson } from "@/lib/penta-onboarding-channel";
 import { taskCatalogTools } from "@/lib/penta-task-conversation";
 import taskStyles from "./task-conversation.module.css";
@@ -18,6 +19,7 @@ import taskStyles from "./task-conversation.module.css";
 export default function AcademyConversation({ academyId }: { academyId: string }) {
   const [route, setRoute] = useState<"checking" | "query" | "legacy">("checking");
   const [tasksReady, setTasksReady] = useState(false), [surface, setSurface] = useState<"ask" | "act">("ask");
+  const [unified, setUnified] = useState(false);
   const [taskBlocked, setTaskBlocked] = useState(false);
   useEffect(() => {
     const abort = new AbortController(), bearer = portalAccessToken("AcademyAdmin"), epoch = portalSessionEpoch("AcademyAdmin");
@@ -30,6 +32,7 @@ export default function AcademyConversation({ academyId }: { academyId: string }
       const operationTools = taskCatalogTools(value);
       if (current() && operationTools !== null && operationTools.length > 0) {
         setTasksReady(true); setSurface("act");
+        setUnified(typeof value === "object" && value !== null && "unifiedConversationEnabled" in value && value.unifiedConversationEnabled === true);
       }
     }).catch(() => { /* An unavailable task bridge never presents usable actions. */ }).finally(() => clearTimeout(timer));
     return () => { clearTimeout(timer); abort.abort(); };
@@ -45,7 +48,7 @@ export default function AcademyConversation({ academyId }: { academyId: string }
       .finally(() => clearTimeout(timer));
     return () => { clearTimeout(timer); abort.abort(); };
   }, [academyId]);
-  return <>{tasksReady && <div className={taskStyles.modebar} role="group" aria-label="Conversation mode">
+  return <>{tasksReady && !unified && <div className={taskStyles.modebar} role="group" aria-label="Conversation mode">
     <button type="button" aria-pressed={surface === "act"} disabled={taskBlocked} onClick={() => setSurface("act")}>Plan & act</button>
     <button type="button" aria-pressed={surface === "ask"} disabled={taskBlocked} onClick={() => setSurface("ask")}>Ask academy</button>
     <small>{taskBlocked ? "Finish review or recover the pending outcome before switching." : "The same academy permissions apply in both views."}</small>
@@ -108,15 +111,7 @@ export function QueryConversation({ academyId }: { academyId: string }) {
         <section className={styles.miniAnswer} aria-label="PENTA response">
           <div className={styles.miniAnswerIdentity}><PentaGlyph name="spark" /><strong>PENTA AI</strong><span>{turn.kind === "RESULT" ? "Verified academy records" : "No action completed"}</span></div>
           <p>{turn.message}</p>
-          {turn.result && <><ol>{turn.result.records.map((record, index) => <li key={record.id}>
-            {turn.result!.entity === "batch" || turn.result!.entity === "session" || turn.result!.entity === "attendance" ? <><strong>{record.label}</strong> · <Link href={record.sourcePath}>{turn.result!.entity === "attendance" ? "Open Manual attendance" : turn.result!.entity === "session" ? "Open Manual schedule" : "Open Manual batch directory"}</Link></> : <Link href={record.sourcePath}>{record.label}</Link>}{record.code && <> · {record.code}</>}
-            {record.attendance && <div aria-label="Stored student attendance"><p><strong>{record.attendance.status}</strong> · {record.attendance.batch}</p><p>Mark updated <time dateTime={record.attendance.markedAtUtc}>{new Date(record.attendance.markedAtUtc).toLocaleString(undefined,{timeZone:turn.result!.calendarScope!.timeZone})}</time></p></div>}
-            {record.schedule && turn.result!.calendarScope ? <div aria-label="Verified class time"><p><time dateTime={record.schedule.startUtc}>{new Date(record.schedule.startUtc).toLocaleString(undefined,{timeZone:turn.result!.calendarScope.timeZone})}</time> – <time dateTime={record.schedule.endUtc}>{new Date(record.schedule.endUtc).toLocaleString(undefined,{timeZone:turn.result!.calendarScope.timeZone})}</time></p><p>{turn.result!.calendarScope.timeZone} · {record.schedule.deliveryMode} · {record.schedule.status}{record.schedule.teacher && <> · {record.schedule.teacher}</>}</p></div>
-              : <p>{record.active ? "Active" : "Inactive"}{record.subjects.length > 0 && <> · {record.subjects.join(", ")}</>}</p>}
-            {record.balances && (record.balances.length > 0 ? <ul aria-label="Exact outstanding balances">{record.balances.map(balance => <li key={balance.currency}>{balance.currency} {balance.outstandingExact}</li>)}</ul> : <p>No outstanding balances in this snapshot.</p>)}
-            {turn.version === view.session?.version && <button className="pui-button pui-button-quiet" type="button" disabled={view.pending || !view.available || view.phase !== "idle"}
-              onClick={() => void driver.current?.send(`Open result ${index + 1}`)}>Open result {index + 1} in conversation</button>}
-          </li>)}</ol>{turn.result.balanceScope && <p>{turn.result.balanceScope}</p>}{turn.result.attendanceScope && <p>{turn.result.attendanceScope}</p>}<small>Source: {turn.result.entity === "student-fees" ? "Invoices / Completed + Reconciled payments / Active enrollments" : `academy ${turn.result.entity} records`} · Checked <time dateTime={turn.result.asOfUtc}>{new Date(turn.result.asOfUtc).toLocaleString()}</time></small></>}
+          <GroundedQueryResult receipt={turn} active={turn.version === view.session?.version} disabled={view.pending || !view.available || view.phase !== "idle"} open={position => void driver.current?.send(`Open result ${position}`)} />
           <small>Response reference <code>{turn.requestId}</code></small>
         </section>
       </div>)}

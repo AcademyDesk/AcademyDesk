@@ -18,10 +18,11 @@ public sealed record PentaTaskTurnInput([property: JsonRequired] Guid RequestId,
     [property: JsonRequired] long ExpectedVersion, [property: JsonRequired] string Text);
 public sealed record PentaTaskTurnReceipt(Guid ConversationId, Guid RequestId, long Version,
     string Kind, string Message, JsonElement Tasks, string InputText,
-    string Protocol = "academy-task-dialogue.v1", bool ExecutionEnabled = false);
+    string Protocol = "academy-task-dialogue.v1", bool ExecutionEnabled = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PentaQueryTurnReceipt? Query = null);
 public sealed record PentaTaskHistory(Guid ConversationId, long Version, DateTime ExpiresAtUtc,
     IReadOnlyList<PentaTaskTurnReceipt> Turns, Guid? PendingRequestId, bool HasMore, JsonElement CurrentTasks);
-internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion, long AuthorityVersion, PentaTaskPlan? Plan);
+internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion, long AuthorityVersion, PentaTaskPlan? Plan, PentaSharedContext? Shared = null);
 
 /// <summary>
 /// Actual protected SQL draft conversations, default-off. Durable claim -> one
@@ -31,7 +32,8 @@ internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion
 /// </summary>
 public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, IdentityDbContext identity,
     PentaTaskRuntimeAccess access, IPentaTaskPlanner planner, IDataProtectionProvider protection, TimeProvider clock,
-    StudentOnboardingService onboarding, TeacherCreationService teacherCreation)
+    StudentOnboardingService onboarding, TeacherCreationService teacherCreation,
+    IPentaConversationRouter router, PentaQueryAccess queryAccess, IPentaQueryPlanner queryPlanner, PentaQueryReader queryReader)
 {
     private const string Marker = "academy-tasks:v1";
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -52,7 +54,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         Audit(academy, authority.ActorId, Guid.Empty, Guid.Empty, "Catalog");
         await db.SaveChangesAsync(token); await tx.CommitAsync(token);
         return new(200, new { protocol = PentaTaskDialogue.Contract, planningOnly = true,
-            executionEnabled = false, tools = PentaTaskRuntimeAccess.Describe(authority.Tools, Today),
+            executionEnabled = false, unifiedConversationEnabled = access.UnifiedEnabled, tools = PentaTaskRuntimeAccess.Describe(authority.Tools, Today),
             operationTools = new[] {
                 (Key: PentaOnboardingFields.Tool, Enabled: access.StudentCreationEnabled),
                 (Key: PentaTeacherCreationFields.Tool, Enabled: access.TeacherCreationEnabled),
@@ -95,6 +97,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         var connection = AcademyIdentityTransaction.Validate(db, identity);
         PentaTaskAuthority authority; PentaTaskStoredState state; PentaOperationalScope scope;
         IReadOnlyList<PentaTaskHostResult> dispatchResults = [];
+        PentaQueryAuthority? queryAuthority = null;
         var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(input))));
         await using (var claim = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token))
         {
@@ -109,6 +112,11 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             scope = Scope(authority, conversation);
             state = ReadState(session);
             if (state.AuthorityVersion != authority.Version || state.Plan is { } existing && existing.Scope != scope) return new(403);
+            if (access.UnifiedEnabled || state.Shared is not null)
+            {
+                queryAuthority = await queryAccess.ResolveAsync(principal, academy, token);
+                if (queryAuthority is null || !await SharedCurrent(academy, state.Shared, queryAuthority.Tools, token)) return new(403);
+            }
             if (access.ResultCoordinationEnabled && state.Plan is { } checkedPlan)
                 dispatchResults = await VerifiedTaskResults(session, checkedPlan, authority, token);
             var old = await db.PentaMiniTurns.SingleOrDefaultAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId &&
@@ -119,6 +127,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
                 if (protector.Unprotect(old.InputDigest) != digest || old.ProtectedReceipt is null ||
                     session.PendingRequestId is not null || session.Version != old.ExpectedVersion + 1) return new(409);
                 var receipt = ReadReceipt(session, old);
+                if (!await SharedReceiptCurrent(principal, academy, state.Shared, receipt.Query, token)) return new(403);
                 Audit(academy, authority.ActorId, conversation, input.RequestId, "Replayed");
                 await db.SaveChangesAsync(token); await claim.CommitAsync(token); return new(200, receipt);
             }
@@ -137,11 +146,33 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         }
         // The host sends only allowed metadata and the actor's bounded draft,
         // never tenant/role claims, security stamps or an unrestricted transcript.
-        PentaTaskPlannerOutcome interpretation;
-        try { interpretation = await planner.PlanAsync(PentaTaskDialogue.Request(input.RequestId, input.Text.Trim(), state.Plan, authority.Tools, Today,
-            access.OutcomeContextEnabled ? dispatchResults : null), token); }
+        PentaTaskPlannerOutcome interpretation = new(null, "NotDispatched");
+        PentaRouteOutcome? routing = null; PentaQueryPlannerOutcome? queryPlanning = null;
+        var shared = state.Shared ?? PentaSharedConversation.Empty;
+        var plannedText = input.Text.Trim(); string? selectedRoute = null;
+        using var planningDeadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        planningDeadline.CancelAfter(TimeSpan.FromSeconds(125));
+        var planningToken = planningDeadline.Token;
+        try
+        {
+            if (access.UnifiedEnabled)
+            {
+                routing = await router.PlanAsync(PentaSharedConversation.Request(input.RequestId, plannedText, state.Plan, shared, dispatchResults, Now), planningToken);
+                if (routing.Proposal is { } route && PentaSharedConversation.ValidRoute(route, input.RequestId.ToString("D")))
+                {
+                    selectedRoute = route.GetProperty("route").GetString();
+                    plannedText = PentaSharedConversation.Resume(plannedText, shared, route.GetProperty("resume").GetBoolean(), Now) ?? "";
+                    if (plannedText.Length == 0) selectedRoute = "clarify";
+                }
+                if (selectedRoute == "read")
+                    queryPlanning = await queryPlanner.PlanAsync(PentaQueryContract.Request(plannedText, shared.Query, queryAuthority!.Tools), planningToken);
+            }
+            if (!access.UnifiedEnabled || selectedRoute == "task")
+                interpretation = await planner.PlanAsync(PentaTaskDialogue.Request(input.RequestId, plannedText, state.Plan, authority.Tools, Today,
+                    access.OutcomeContextEnabled ? dispatchResults : null), planningToken);
+        }
         catch (Exception error) when (error is HttpRequestException or IOException or JsonException or OperationCanceledException)
-        { interpretation = new(null, "Unavailable"); }
+        { interpretation = new(null, "Unavailable"); selectedRoute = access.UnifiedEnabled ? null : selectedRoute; }
         token.ThrowIfCancellationRequested(); // durable pending claim, no blind redispatch
         db.ChangeTracker.Clear(); identity.ChangeTracker.Clear();
         await using var complete = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
@@ -155,25 +186,63 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         }
         var owned = await Own(academy, authority.ActorId, conversation, token);
         if (owned is null || owned.ExpiresAtUtc <= Now || owned.PendingRequestId != input.RequestId || owned.Version != input.ExpectedVersion) return new(409);
+        if (queryAuthority is not null)
+        {
+            var currentQuery = await queryAccess.ResolveAsync(principal, academy, token);
+            if (currentQuery is null || currentQuery.Version != queryAuthority.Version || !currentQuery.Tools.SetEquals(queryAuthority.Tools) ||
+                !await SharedCurrent(academy, state.Shared, currentQuery.Tools, token)) return new(403);
+        }
+        PentaQueryDecision? readDecision = null;
+        if (selectedRoute == "read")
+        {
+            var proposal = queryPlanning?.Plan;
+            if (!PentaQueryIntentGuard.Compatible(plannedText, proposal, shared.Query)) proposal = null;
+            readDecision = await queryReader.ExecuteAsync(academy, proposal, shared.Query, queryAuthority!.Tools, token);
+        }
         PentaTaskDecision decision;
         var committed = access.ResultCoordinationEnabled && state.Plan is { } currentPlan
             ? await VerifiedTaskResults(owned, currentPlan, currentAuthority, token) : [];
-        try { decision = interpretation.Proposal is { } proposal
-            ? PentaTaskDialogue.Apply(scope, input.RequestId, proposal, state.Plan, authority.Tools, Today, committed)
-            : new("ERROR", state.Plan, "PENTA task planning is unavailable. Your draft is retained and Manual remains available."); }
+        try
+        {
+            if (access.UnifiedEnabled && selectedRoute != "task")
+            {
+                decision = readDecision is not null ? new(readDecision.Kind, state.Plan, readDecision.Message) :
+                    selectedRoute == "clarify" ? new("CLARIFICATION_REQUIRED", state.Plan,
+                        "Which record or task do you mean, and what would you like to do with it? Your existing draft and saved work are retained.") :
+                    selectedRoute == "mixed" ? new("CLARIFICATION_REQUIRED", state.Plan,
+                        "That combines a lookup and a change. Which should we do first? I have not changed any records; your draft is retained.") :
+                    new("ERROR", state.Plan, "PENTA could not verify the conversation route. Your draft and saved work are retained; Manual remains available.");
+            }
+            else decision = interpretation.Proposal is { } proposal
+                ? PentaTaskDialogue.Apply(scope, input.RequestId, proposal, state.Plan, authority.Tools, Today, committed)
+                : new("ERROR", state.Plan, "PENTA task planning is unavailable. Your draft is retained and Manual remains available.");
+        }
         catch (ArgumentException) { decision = new("ERROR", state.Plan, committed.Count > 0
             ? "Completed work and your previous draft are retained. Changes to completed records need a separate approved action."
             : "PENTA could not validate that task interpretation. Your previous draft is retained."); }
+        PentaSharedContext? nextShared = state.Shared;
+        if (access.UnifiedEnabled)
+        {
+            nextShared = shared;
+            if (readDecision is not null) nextShared = readDecision.Kind == "CLARIFICATION_REQUIRED" && plannedText.Length <= 1800
+                ? new(readDecision.Context, "read", plannedText, TaskWireUtc(Now.AddMinutes(15) < owned.ExpiresAtUtc ? Now.AddMinutes(15) : owned.ExpiresAtUtc), readDecision.Message)
+                : new(readDecision.Context, "read");
+            else if (selectedRoute == "task" && decision.Kind != "ERROR") nextShared = new(shared.Query, "task");
+            else if (selectedRoute is "clarify" or "mixed" && input.Text.Length <= 1800)
+                nextShared = shared with { PendingText = input.Text, PendingExpiresAtUtc = Now.AddMinutes(15) < owned.ExpiresAtUtc ? Now.AddMinutes(15) : TaskWireUtc(owned.ExpiresAtUtc), PendingQuestion = decision.Message };
+        }
         string protectedState;
         try { protectedState = Protect(academy, authority.ActorId, conversation,
-            new(PentaTaskDialogue.Contract, owned.Version + 1, authority.Version, decision.Plan)); }
+            new(PentaTaskDialogue.Contract, owned.Version + 1, authority.Version, decision.Plan, nextShared)); }
         catch (ArgumentException)
         {
+            readDecision = null;
             decision = new("ERROR", state.Plan, "This draft exceeds the conversation storage limit. Keep this draft and start the additional tasks separately.");
             protectedState = Protect(academy, authority.ActorId, conversation, state with { SessionVersion = owned.Version + 1 });
         }
         var value = new PentaTaskTurnReceipt(conversation, input.RequestId, owned.Version + 1, decision.Kind,
-            decision.Message, PentaTaskDialogue.View(decision.Plan, committed), input.Text);
+            decision.Message, PentaTaskDialogue.View(decision.Plan, committed), input.Text, Query: readDecision is null ? null :
+                new(conversation, input.RequestId, owned.Version + 1, readDecision.Kind, readDecision.Message, readDecision.Context, readDecision.Result, input.Text));
         var serialized = JsonSerializer.Serialize(value);
         if (serialized.Length > 40000) throw new InvalidOperationException("Task receipt bound exceeded.");
         var encrypted = Protector(academy, authority.ActorId, conversation).Protect(serialized);
@@ -182,7 +251,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         var turn = await db.PentaMiniTurns.SingleAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId &&
             x.SessionId == conversation && x.RequestId == input.RequestId, token);
         turn.Status = decision.Kind; turn.ProtectedReceipt = encrypted;
-        Audit(academy, authority.ActorId, conversation, input.RequestId, decision.Kind, interpretation);
+        Audit(academy, authority.ActorId, conversation, input.RequestId, decision.Kind, interpretation, routing, queryPlanning);
         await db.SaveChangesAsync(token); await complete.CommitAsync(token); return new(201, value);
     }
 
@@ -236,6 +305,8 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
             x.SessionId == conversation && x.ProtectedReceipt != null && x.ExpectedVersion + 1 < before)
             .OrderByDescending(x => x.ExpectedVersion).Take(20).ToListAsync(token);
         var receipts = rows.OrderBy(x => x.ExpectedVersion).Select(row => ReadReceipt(session, row)).ToArray();
+        foreach (var receipt in receipts)
+            if (!await SharedReceiptCurrent(principal, academy, state.Shared, receipt.Query, token)) return new(403);
         var first = rows.Count == 0 ? 0 : rows.Min(x => x.ExpectedVersion);
         var more = rows.Count > 0 && await db.PentaMiniTurns.AnyAsync(x => x.AcademyId == academy && x.ActorUserId == authority.ActorId &&
             x.SessionId == conversation && x.ProtectedReceipt != null && x.ExpectedVersion < first, token);
@@ -251,7 +322,7 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
     {
         try {
             var value = JsonSerializer.Deserialize<PentaTaskStoredState>(Protector(session.AcademyId, session.ActorUserId, session.Id).Unprotect(session.ProtectedState));
-            if (value is null || value.Protocol != PentaTaskDialogue.Contract || value.SessionVersion != session.Version || value.AuthorityVersion < 1)
+            if (value is null || value.Protocol != PentaTaskDialogue.Contract || value.SessionVersion != session.Version || value.AuthorityVersion < 1 || !PentaSharedConversation.Valid(value.Shared))
                 throw new InvalidOperationException("Task state changed.");
             return value;
         } catch (JsonException) { throw new InvalidOperationException("Task state could not be verified."); }
@@ -260,7 +331,9 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
     {
         var value = JsonSerializer.Deserialize<PentaTaskTurnReceipt>(Protector(session.AcademyId, session.ActorUserId, session.Id).Unprotect(turn.ProtectedReceipt!));
         if (value is null || value.ConversationId != session.Id || value.RequestId != turn.RequestId || value.Version != turn.ExpectedVersion + 1 ||
-            value.Protocol != PentaTaskDialogue.Contract || value.ExecutionEnabled || value.Tasks.ValueKind != JsonValueKind.Array)
+            value.Protocol != PentaTaskDialogue.Contract || value.ExecutionEnabled || value.Tasks.ValueKind != JsonValueKind.Array ||
+            value.Query is not null && (!PentaQueryContract.ValidReceipt(value.Query, session.Id, turn.RequestId, turn.ExpectedVersion + 1) ||
+                value.Query.Kind != value.Kind || value.Query.Message != value.Message || value.Query.InputText != value.InputText))
             throw new InvalidOperationException("Invalid protected task receipt.");
         return value;
     }
@@ -279,11 +352,13 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
         $"SELECT [Id] FROM [Academies] WITH (UPDLOCK,HOLDLOCK) WHERE [Id]={academy}", token);
     private Task<PentaMiniSession?> Own(Guid academy, Guid actor, Guid conversation, CancellationToken token) =>
         db.PentaMiniSessions.SingleOrDefaultAsync(x => x.Id == conversation && x.AcademyId == academy && x.ActorUserId == actor, token);
-    private void Audit(Guid academy, Guid actor, Guid conversation, Guid request, string status, PentaTaskPlannerOutcome? outcome = null) =>
+    private void Audit(Guid academy, Guid actor, Guid conversation, Guid request, string status, PentaTaskPlannerOutcome? outcome = null, PentaRouteOutcome? route = null, PentaQueryPlannerOutcome? query = null) =>
         db.AuditLogs.Add(new AuditLog { AcademyId = academy, ActorUserId = actor, EntityType = "PentaMiniSession", EntityId = conversation,
             Action = "PentaTask" + status, OccurredAtUtc = Now, MetadataJson = JsonSerializer.Serialize(new {
                 protocol = PentaTaskDialogue.Contract, conversationId = conversation, requestId = request, status,
                 executionEnabled = false, error = outcome?.Error, runtime = outcome?.Runtime,
                 taskSourceSha256 = outcome?.TaskSourceSha256, taskPromptSha256 = outcome?.TaskPromptSha256,
+                routeSourceSha256 = route?.RouteSourceSha256, routePromptSha256 = route?.RoutePromptSha256,
+                querySourceSha256 = query?.QuerySourceSha256, queryPromptSha256 = query?.QueryPromptSha256,
                 provenance = "ResponseReportedNotAttested" }) });
 }
