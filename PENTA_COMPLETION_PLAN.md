@@ -1,5 +1,31 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D128 — combined live conversation accepted — 23 December 2026
+
+- [x] Real cached 4B + integrated Core + protected Identity/API/disposable SQL +
+  current React: **20/20 browser and 17/17 native checks PASS** (d4e02938).
+  Teacher lookup/refinement, exact reconciled balance, clarification/cancel,
+  three-effect student/batch/enrollment draft, interleaved read, separate approvals,
+  actual receipts, GET-only lost-reply/reload recovery and AI-down Manual save.
+- [x] Fixed source-criterion omission/substitution and attribute-only read routing;
+  **742 focused Core/query checks PASS**. No permission, ledger or model changes.
+- [x] 43 actual completions independently schema/hash validated; failed predecessors
+  retained. Source/export checks and original seven containers preserved; owned
+  SQL/database/login/model/Core resources cleaned. Builds: zero warnings/errors.
+- [ ] Held-out/context/approval boundaries; remaining class create/reschedule/payment
+  connections; all-role sixteen families/PENTA-five/Brain/capacity qualification.
+- [ ] Paired private-source CI credential, genuine missing Mini archives, original
+  six critical chains and BUG-AI-0001, physical-device/staging/restore/rollback gates.
+
+This accepts this administration journey only. Evaluation remains default-off;
+Mini/Plus/Pro production-unqualified, Ultra deferred; 90% target unmeasured.
+No main/Azure/paid compute/external inference/downloads or tier promotion.
+**Sol High next.**
+
+[D128 report](QA/REPORTS/D128_COMBINED_LIVE_CONVERSATION_2026-12-23.md) |
+[Next](QA/HANDOFF/D129_CONVERSATION_CONNECTIONS_2026-12-23.md).
+
+
 ## D127 — unified administration conversation — 23 December2026
 
 - [x] One composer/transcript for existing read and task paths, negotiated from

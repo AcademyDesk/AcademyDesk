@@ -1,5 +1,31 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D128 — tested journey accepted; issue remains OPEN — 23 December 2026
+
+- [x] Real cached 4B + integrated Core + protected Identity/API/disposable SQL +
+  current React: **20/20 browser and 17/17 native checks PASS** (d4e02938).
+  Teacher lookup/refinement, exact reconciled balance, clarification/cancel,
+  three-effect student/batch/enrollment draft, interleaved read, separate approvals,
+  actual receipts, GET-only lost-reply/reload recovery and AI-down Manual save.
+- [x] Fixed source-criterion omission/substitution and attribute-only read routing;
+  **742 focused Core/query checks PASS**. No permission, ledger or model changes.
+- [x] 43 actual completions independently schema/hash validated; failed predecessors
+  retained. Source/export checks and original seven containers preserved; owned
+  SQL/database/login/model/Core resources cleaned. Builds: zero warnings/errors.
+- [ ] Held-out/context/approval boundaries; remaining class create/reschedule/payment
+  connections; all-role sixteen families/PENTA-five/Brain/capacity qualification.
+- [ ] Paired private-source CI credential, genuine missing Mini archives, original
+  six critical chains and BUG-AI-0001, physical-device/staging/restore/rollback gates.
+
+This accepts this administration journey only. Evaluation remains default-off;
+Mini/Plus/Pro production-unqualified, Ultra deferred; 90% target unmeasured.
+No main/Azure/paid compute/external inference/downloads or tier promotion.
+**Sol High next.**
+
+[D128 report](../REPORTS/D128_COMBINED_LIVE_CONVERSATION_2026-12-23.md) |
+[Next](../HANDOFF/D129_CONVERSATION_CONNECTIONS_2026-12-23.md).
+
+
 ## D127 — unified conversation candidate; OPEN
 
 A default-off administration integration now shares read/task context and one

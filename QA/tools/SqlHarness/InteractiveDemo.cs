@@ -51,7 +51,7 @@ internal static partial class SqlHarnessEntryPoint
         var seconds = 12 * 60 * 60;
         if (taskMode)
         {
-            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
+            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle" or "unified") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
                 !Guid.TryParseExact(Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), "N", out _) ||
                 !int.TryParse(Environment.GetEnvironmentVariable("QA_DEMO_TASK_SECONDS"), out seconds) || seconds is < 60 or > 900)
                 throw new InvalidOperationException("A separate bounded task fixture is required.");
@@ -60,6 +60,12 @@ internal static partial class SqlHarnessEntryPoint
             foreach (var flag in new[] { "Enabled", "BatchCreationEnabled", "ResultCoordinationEnabled", "StudentCreationEnabled", "EnrollmentCreationEnabled", "EnrollmentLifecycleEnabled", "OutcomeContextEnabled" })
                 settings["Penta:Tasks:" + flag] = "true";
             settings["Penta:Tasks:BaseUrl"] = taskUrl;
+            if (taskCase == "unified")
+            {
+                settings["Penta:Tasks:UnifiedConversationEnabled"] = "true";
+                settings["Penta:Queries:Enabled"] = "true";
+                settings["Penta:Queries:BaseUrl"] = taskUrl;
+            }
             settings["Penta:Mini:Enabled"] = "false";
         }
         if (queryMode)
@@ -81,9 +87,14 @@ internal static partial class SqlHarnessEntryPoint
             PentaRequire(System.Text.RegularExpressions.Regex.IsMatch(expectedTaskSource, "^[0-9a-f]{64}$"), "Invalid task source binding.");
             observer = new NativeInteractivePlanner { Source = expectedTaskSource };
         }
-        using var factory = new QaApiFactory(manifest, settings, isolatedTaskPlanner: observer);
+        var routeObserver = taskMode && taskCase == "unified" ? new NativeInteractiveRoute { Source = RequiredUnifiedSource("QA_EXPECT_ROUTE_SOURCE") } : null;
+        var queryObserver = taskMode && taskCase == "unified" ? new NativeInteractiveQuery { Source = RequiredUnifiedSource("QA_EXPECT_QUERY_SOURCE") } : null;
+        using var factory = new QaApiFactory(manifest, settings, isolatedTaskPlanner: observer,
+            isolatedConversationRouter: routeObserver, isolatedQueryPlanner: queryObserver);
         using var taskHttp = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(140) };
         if (observer is not null) observer.Inner = new PentaTaskPlannerProvider(taskHttp, factory.Services.GetRequiredService<IConfiguration>(), factory.Services.GetRequiredService<IHostEnvironment>());
+        if (routeObserver is not null) routeObserver.Inner = new PentaConversationRouter(taskHttp, factory.Services.GetRequiredService<IConfiguration>(), factory.Services.GetRequiredService<IHostEnvironment>());
+        if (queryObserver is not null) queryObserver.Inner = new PentaQueryPlanner(taskHttp, factory.Services.GetRequiredService<IConfiguration>(), factory.Services.GetRequiredService<IHostEnvironment>());
         using var client = factory.CreateClient(new() { AllowAutoRedirect = false, HandleCookies = false });
         client.Timeout = TimeSpan.FromSeconds(150);
         PentaRequire(factory.PreflightPassed, "Interactive demo requires the disposable SQL guard.");
@@ -216,6 +227,6 @@ internal static partial class SqlHarnessEntryPoint
         await bridge.StopAsync();
         if (taskMode && taskCase == "enrollment-lifecycle") await VerifyEnrollmentLifecycleDemo(factory, manifest, academy.Id, taskBaseline!, taskPeopleBaseline!);
         else if (taskMode && taskCase == "guardian-cancel") await VerifyGuardianTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!);
-        else if (taskMode) await VerifyTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!);
+        else if (taskMode) await VerifyTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!, taskCase == "unified");
     }
 }

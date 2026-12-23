@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using AcademyDesk.Api.Intelligence.Penta;
+using Microsoft.AspNetCore.DataProtection;
 using System.Text.Json;
 using AcademyDesk.Api.Data;
 using AcademyDesk.Api.Tests.Infrastructure;
@@ -21,7 +23,7 @@ internal static partial class SqlHarnessEntryPoint
         var payments = await db.Payments.AsNoTracking().OrderBy(x => x.Id).Select(x => new { x.Id, x.AcademyId, x.InvoiceId, x.Amount, x.Currency, x.Status }).ToArrayAsync();
         return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { invoices, payments })));
     }
-    private static async Task VerifyTaskDemo(QaApiFactory factory, QaRunManifest manifest, Guid academy, Guid course, string ledger)
+    private static async Task VerifyTaskDemo(QaApiFactory factory, QaRunManifest manifest, Guid academy, Guid course, string ledger, bool unified = false)
     {
         var source = Path.Combine(manifest.Root, "task-demo-browser.json");
         if (!File.Exists(source) || new FileInfo(source).Length > 16384) throw new InvalidOperationException("The actual browser witness is required.");
@@ -47,6 +49,21 @@ internal static partial class SqlHarnessEntryPoint
         Check(await db.Students.CountAsync(x => x.AcademyId == academy) == 14 && await db.Enrollments.CountAsync(x => x.AcademyId == academy) == 13, "only expected two students and one enrollment added");
         var identity = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         Check(await identity.Users.CountAsync() == 6, "no login accounts provisioned or credentials added");
+        if (unified)
+        {
+            var conversation=expected.GetProperty("conversationId").GetGuid();
+            var session=await db.PentaMiniSessions.SingleAsync(x=>x.Id==conversation&&x.AcademyId==academy);
+            var protector=scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>().CreateProtector(
+                "PentaAcademyTasks.v1",academy.ToString("D"),session.ActorUserId.ToString("D"),conversation.ToString("D"));
+            var rows=await db.PentaMiniTurns.AsNoTracking().Where(x=>x.SessionId==conversation&&x.AcademyId==academy&&x.ActorUserId==session.ActorUserId&&x.ProtectedReceipt!=null).OrderBy(x=>x.ExpectedVersion).ToArrayAsync();
+            var receipts=rows.Select(x=>JsonSerializer.Deserialize<PentaTaskTurnReceipt>(protector.Unprotect(x.ProtectedReceipt!))!).ToArray();
+            Check(receipts.Length==session.Version&&receipts.All(x=>x.ConversationId==conversation),"one actual protected unified transcript contains every browser turn");
+            Check(receipts.Where(x=>x.Query is not null).All(x=>PentaQueryContract.ValidReceipt(x.Query,conversation,x.RequestId,x.Version))&&
+                receipts.Any(x=>x.Query?.Result?.Entity=="teacher"&&x.Query.Result.Records.Any(r=>r.Label=="Nisha Iyer")),"real model teacher read and source-validated records retained");
+            Check(receipts.Any(x=>x.Query?.Result?.Entity=="student-fees"&&x.Query.Result.Records.Any(r=>r.Label=="Riya Menon"&&r.Balances!.Any(b=>b.Currency=="INR"&&b.OutstandingExact=="2250.00"))),"real model read preserves exact reconciled INR2250.00");
+            Check(receipts.Any(x=>x.Kind=="CLARIFICATION_REQUIRED")&&receipts.Any(x=>x.Kind=="CANCELLED")&&
+                receipts.Any(x=>x.Query?.Result is not null&&x.Tasks.GetArrayLength()==3),"clarification cancellation and read interleaving retain legitimate draft");
+        }
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new { run = manifest.RunId.ToString("N"), parent = Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), passed = true, source = Environment.GetEnvironmentVariable("QA_EXPECT_TASK_SOURCE"), checks, ledger, studentId = student.Id, batchId = batch.Id, enrollmentId = enrollment.Id });
         var file = Path.Combine(manifest.Root, "task-demo-native.json"); await PublishNativeWitnessAsync(file, bytes);
         var digest = Convert.ToHexStringLower(SHA256.HashData(bytes)); var until = DateTime.UtcNow.AddSeconds(15);
