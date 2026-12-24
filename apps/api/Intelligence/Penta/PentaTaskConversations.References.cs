@@ -14,20 +14,28 @@ public sealed partial class PentaTaskConversations
     {
         if (!access.ResultCoordinationEnabled) return new(404);
         if (!db.Database.IsSqlServer()) return new(503);
-        if (entity is not ("course" or "branch" or "teacher" or "enrollment" or "batch" or "class-batch" or "class-session") || query?.Length > 80 || query?.Any(char.IsControl) == true) return new(400);
+        if (entity is not ("course" or "branch" or "teacher" or "enrollment" or "batch" or "class-batch" or "class-session" or "invoice") || query?.Length > 80 || query?.Any(char.IsControl) == true) return new(400);
         if (entity is "enrollment" or "batch" && !access.EnrollmentLifecycleEnabled) return new(404);
         if (entity is "enrollment" or "batch" && (query?.Trim().Length ?? 0) < 2) return new(400);
         if (entity == "class-batch" && !access.ClassSessionsEnabled || entity == "class-session" && !access.ClassReschedulingEnabled) return new(404);
         if (entity is "class-batch" or "class-session" && (query?.Trim().Length ?? 0) < 2) return new(400);
+        if (entity == "invoice" && !access.PaymentCollectionEnabled) return new(404);
+        if (entity == "invoice" && (query?.Trim().Length ?? 0) < 2) return new(400);
         var connection = AcademyIdentityTransaction.Validate(db, identity);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
         await using var linked = await AcademyIdentityTransaction.EnlistAsync(db, identity, tx, connection, token);
         await Lock(academy, token);
         var authority = await access.ResolveAsync(principal, academy, token);
-        var tool = entity switch { "class-batch" => PentaTaskCatalog.ClassCreate, "class-session" => PentaTaskCatalog.ClassReschedule, "course" => PentaTaskCatalog.BatchCreate, "branch" => PentaOnboardingFields.Tool, "enrollment" => PentaEnrollmentFields.UpdateTool, "batch" => PentaEnrollmentFields.TransferTool, _ => PentaTeacherCreationFields.Tool };
-        if (authority is null || !authority.Tools.Contains(tool)) return new(403);
+        var tool = entity switch { "invoice" => PentaPaymentFields.Tool, "class-batch" => PentaTaskCatalog.ClassCreate, "class-session" => PentaTaskCatalog.ClassReschedule, "course" => PentaTaskCatalog.BatchCreate, "branch" => PentaOnboardingFields.Tool, "enrollment" => PentaEnrollmentFields.UpdateTool, "batch" => PentaEnrollmentFields.TransferTool, _ => PentaTeacherCreationFields.Tool };
+        if (authority is null || !authority.Tools.Contains(tool) || entity == "invoice" && !await financePolicy.AllowsAsync(principal, academy, token)) return new(403);
         var term = query?.Trim() ?? "";
         var rows = entity switch {
+            "invoice" => await (from invoice in db.Invoices.AsNoTracking()
+                join student in db.Students.AsNoTracking() on invoice.StudentId equals student.Id
+                where invoice.AcademyId == academy && student.AcademyId == academy && invoice.Status != "Cancelled" &&
+                    (invoice.InvoiceNumber.Contains(term) || student.FirstName.Contains(term) || student.LastName.Contains(term))
+                orderby invoice.InvoiceNumber, invoice.Id
+                select new PentaTaskReferenceChoice(invoice.Id, invoice.InvoiceNumber + " · " + student.FirstName + " " + student.LastName + " · " + invoice.Currency)).Take(21).ToArrayAsync(token),
             "class-batch" => await db.Batches.AsNoTracking().Where(x => x.AcademyId == academy && x.IsActive && x.Name.Contains(term))
                 .OrderBy(x => x.Name).ThenBy(x => x.Id).Take(21).Select(x => new PentaTaskReferenceChoice(x.Id, x.Name)).ToArrayAsync(token),
             "class-session" => await ClassTaskReferenceChoices(academy, term, token),

@@ -87,7 +87,7 @@ jobs:
         shell: pwsh
         run: |
           $harness = Join-Path $PWD '.build-check/ci-sql/bin/SqlHarness/debug/SqlHarness.dll'
-          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskTeacher', 'PentaTaskEnrollmentLifecycle', 'PentaUnified', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaStudentChain', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
+          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskTeacher', 'PentaTaskEnrollmentLifecycle', 'PentaUnified', 'PentaTaskClasses', 'PentaTaskPayments', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaStudentChain', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
             $env:QA_PENTA_HOST_SECURITY = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_TASKS_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_QUERIES_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
@@ -107,6 +107,18 @@ jobs:
                 $batch = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKBATCH REGRESSION 52/52;5/5 mixed protected/Manual races; scripted planner only\.$')
                 if ($batch.Count -ne 1) {
                   throw 'The protected task-batch SQL packet did not complete all52 checks and5 mixed races.'
+                }
+              }
+              if ($module -eq 'PentaTaskClasses') {
+                if (@(Select-String -LiteralPath $log -Pattern '^PASS: TASKCLASS REGRESSION 34/34;').Count -ne 1 -or
+                    @(Select-String -LiteralPath $log -Pattern '^PASS: TASKCLASS Manual AI same-slot race [123]$').Count -ne 3) {
+                  throw 'Expected all 34 protected class checks and three Manual/AI races.'
+                }
+              }
+              if ($module -eq 'PentaTaskPayments') {
+                if (@(Select-String -LiteralPath $log -Pattern '^PASS: TASKPAYMENT REGRESSION 40/40;').Count -ne 1 -or
+                    @(Select-String -LiteralPath $log -Pattern '^PASS: TASKPAYMENT Manual AI collection race [123]$').Count -ne 3) {
+                  throw 'Expected all 40 protected payment checks and three Manual/AI races.'
                 }
               }
               if ($module -eq 'PentaTaskTeacher') {

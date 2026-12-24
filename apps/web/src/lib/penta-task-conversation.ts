@@ -1,7 +1,7 @@
 import { validQueryReceipt, type QueryReceipt } from "./penta-query-conversation";
 import { readPentaJson } from "./penta-onboarding-channel";
 
-export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", teachers: "AcademyDesk.Teacher.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create", "enrollment-updates": "AcademyDesk.Enrollment.Update", "enrollment-transfers": "AcademyDesk.Enrollment.Transfer", "class-sessions": "AcademyDesk.ClassSession.Create", "class-reschedules": "AcademyDesk.ClassSession.Reschedule" } as const;
+export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", teachers: "AcademyDesk.Teacher.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create", "enrollment-updates": "AcademyDesk.Enrollment.Update", "enrollment-transfers": "AcademyDesk.Enrollment.Transfer", "class-sessions": "AcademyDesk.ClassSession.Create", "class-reschedules": "AcademyDesk.ClassSession.Reschedule", payments: "AcademyDesk.Payment.Record" } as const;
 export type TaskKind = keyof typeof taskTools;
 type Bag = Record<string, unknown>;
 export type TaskStep = { id: string; tool_key: string; revision: number; fields: Record<string, { kind: string; value: string | number | boolean }>;
@@ -29,7 +29,7 @@ export function taskCatalogTools(value: unknown): string[] | null {
     !value.operationTools.every(v => Object.values(taskTools).some(key => key === v))) return null;
   return value.operationTools;
 }
-const kind = (v: unknown): v is TaskKind => v === "students" || v === "teachers" || v === "batches" || v === "enrollments" || v === "enrollment-updates" || v === "enrollment-transfers" || v === "class-sessions" || v === "class-reschedules";
+const kind = (v: unknown): v is TaskKind => v === "students" || v === "teachers" || v === "batches" || v === "enrollments" || v === "enrollment-updates" || v === "enrollment-transfers" || v === "class-sessions" || v === "class-reschedules" || v === "payments";
 const safeField = (key: string) => /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(key) && !/password|secret|token|username|role/i.test(key);
 const fail = () => new Error("The saved outcome could not be verified. Check this same request before trying another action.");
 class Rejected extends Error { constructor(public code: number, message: string) { super(message); } }
@@ -78,6 +78,14 @@ function validateClassPlan(plan: Bag, creation: boolean) {
     try { const u = new URL(plan.roomName); if (u.protocol !== "https:" || !u.hostname || u.username || u.password) throw fail(); } catch { throw fail(); }
   }
 }
+const exactMoney = (v: unknown): v is string => typeof v === "string" && /^(?:0|[1-9][0-9]{0,15})[.][0-9]{2}$/.test(v);
+function validatePaymentPlan(plan: Bag) {
+  if (Object.keys(plan).sort().join() !== "amountExact,balanceAfterExact,balanceBeforeExact,currency,invoiceId,invoiceNumber,method" ||
+    !guid(plan.invoiceId) || !text(plan.invoiceNumber, 200) || !plan.invoiceNumber.trim() ||
+    typeof plan.currency !== "string" || !/^[A-Z]{3}$/.test(plan.currency) ||
+    !exactMoney(plan.amountExact) || plan.amountExact === "0.00" || !exactMoney(plan.balanceBeforeExact) || !exactMoney(plan.balanceAfterExact) ||
+    !["Cash", "Offline", "UPI", "BankTransfer", "Card", "Cheque"].includes(String(plan.method))) throw fail();
+}
 function operation(value: unknown, pointer: OperationPointer, old?: TaskOperation): TaskOperation {
   if (!object(value) || value.requestId !== pointer.request || value.stepId !== pointer.step || !number(value.revision) || value.revision < 1 ||
     !number(value.contextVersion, 50) || !number(value.planRevision) || !number(value.stepRevision) || !date(value.expiresAtUtc) ||
@@ -86,11 +94,17 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
       old.approvalId !== null && old.approvalId !== value.approvalId || old.status === "Succeeded" && value.status !== "Succeeded")) throw fail();
   if (["Authorized", "Succeeded"].includes(String(value.status)) && !guid(value.approvalId)) throw fail();
   const lifecycle = pointer.kind === "enrollment-updates" || pointer.kind === "enrollment-transfers";
+  const payment = pointer.kind === "payments";
   const classSession = pointer.kind === "class-sessions" || pointer.kind === "class-reschedules";
-  const source = classSession ? value.plan : pointer.kind === "students" || pointer.kind === "teachers" ? value.fields : pointer.kind === "batches" ? value.details : lifecycle ? value.change : value.admission;
+  const source = payment || classSession ? value.plan : pointer.kind === "students" || pointer.kind === "teachers" ? value.fields : pointer.kind === "batches" ? value.details : lifecycle ? value.change : value.admission;
   if (!object(source) || Object.keys(source).length > 40 || Object.keys(source).some(key => !safeField(key))) throw fail();
   const fields = Object.fromEntries(Object.entries(source).filter(([key]) => !lifecycle || key !== "tool").map(([key, v]) => [key, object(v) && "kind" in v ? v.value : v]));
   if (Object.values(fields).some(v => !(v === null || typeof v === "boolean" || typeof v === "number" && Number.isFinite(v) || text(v, 4000)))) throw fail();
+  if (payment) {
+    if (value.tool !== taskTools.payments) throw fail();
+    validatePaymentPlan(source);
+    if (old && JSON.stringify(Object.keys(fields).sort().map(k => [k, fields[k]])) !== JSON.stringify(Object.keys(old.fields).sort().map(k => [k, old.fields[k]]))) throw fail();
+  }
   if (lifecycle) validateLifecycleChange(source, pointer.kind);
   if (classSession) {
     if (value.tool !== taskTools[pointer.kind]) throw fail();
@@ -102,9 +116,14 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
     if (old && JSON.stringify(Object.keys(fields).sort().map(k => [k, fields[k]])) !== JSON.stringify(Object.keys(old.fields).sort().map(k => [k, old.fields[k]]))) throw fail();
   }
   if (lifecycle && old && JSON.stringify(Object.keys(fields).sort().map(k => [k, fields[k]])) !== JSON.stringify(Object.keys(old.fields).sort().map(k => [k, old.fields[k]]))) throw fail();
-  const label = pointer.kind === "students" ? value.studentName : pointer.kind === "teachers" ? value.teacherName : pointer.kind === "batches" ? source.name : classSession && object(value.labels) ? value.labels.batch : lifecycle && object(value.labels) ? `${value.labels.student} → ${value.labels.targetBatch ?? value.labels.sourceBatch}` : object(value.labels) ? `${value.labels.student} → ${value.labels.batch}` : null;
+  const label = payment && object(value.labels) ? `${source.invoiceNumber} · ${value.labels.student}` : pointer.kind === "students" ? value.studentName : pointer.kind === "teachers" ? value.teacherName : pointer.kind === "batches" ? source.name : classSession && object(value.labels) ? value.labels.batch : lifecycle && object(value.labels) ? `${value.labels.student} → ${value.labels.targetBatch ?? value.labels.sourceBatch}` : object(value.labels) ? `${value.labels.student} → ${value.labels.batch}` : null;
   if (!text(label, 1000)) throw fail();
   let referenceLabels: Record<string, string> | undefined;
+  if (payment) {
+    if (!object(value.labels) || Object.keys(value.labels).join() !== "student" || !text(value.labels.student, 300) || !value.labels.student.trim()) throw fail();
+    referenceLabels = { invoiceId: `${source.invoiceNumber} · ${value.labels.student}` };
+    if (old && JSON.stringify(old.referenceLabels) !== JSON.stringify(referenceLabels)) throw fail();
+  }
   if (classSession) {
     if (!object(value.labels) || Object.keys(value.labels).sort().join() !== "batch,branch,teacher" || !text(value.labels.batch, 300) || !value.labels.batch.trim()) throw fail();
     referenceLabels = { batchId: value.labels.batch };
@@ -151,10 +170,13 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
   let recordId: string | null = null, receiptId: string | null = null;
   if (value.status === "Succeeded") {
     if (!object(value.receipt) || !guid(value.receipt.receiptId) || !guid(value.receipt.auditId) || !date(value.receipt.completedAtUtc)) throw fail();
-    const record = pointer.kind === "students" ? value.receipt.studentId : pointer.kind === "teachers" ? value.receipt.teacherId : pointer.kind === "batches" ? value.receipt.batchId : classSession && object(value.receipt.session) ? value.receipt.session.id : object(value.receipt.enrollment) ? value.receipt.enrollment.id : null;
+    const record = payment ? value.receipt.paymentId : pointer.kind === "students" ? value.receipt.studentId : pointer.kind === "teachers" ? value.receipt.teacherId : pointer.kind === "batches" ? value.receipt.batchId : classSession && object(value.receipt.session) ? value.receipt.session.id : object(value.receipt.enrollment) ? value.receipt.enrollment.id : null;
     if (!guid(record) || old?.recordId && old.recordId !== record || old?.receiptId && old.receiptId !== value.receipt.receiptId) throw fail();
     if (pointer.kind === "enrollments" && (!object(value.receipt.enrollment) || value.receipt.enrollment.studentId !== source.studentId ||
       value.receipt.enrollment.batchId !== source.batchId || value.receipt.enrollment.startDate !== source.startDate || value.receipt.enrollment.status !== source.status)) throw fail();
+    if (payment && (Object.keys(value.receipt).sort().join() !== "amountExact,auditId,completedAtUtc,currency,invoiceId,method,paymentId,receiptId,remainingBalanceExact" ||
+      value.receipt.invoiceId !== source.invoiceId || value.receipt.amountExact !== source.amountExact || value.receipt.currency !== source.currency ||
+      value.receipt.remainingBalanceExact !== source.balanceAfterExact || value.receipt.method !== source.method)) throw fail();
     if (classSession) {
       const row = value.receipt.session;
       if (!object(row)) throw fail();
@@ -274,7 +296,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
     patch({ busy: true });
     try {
       cursor.operations = [...cursor.operations.filter(o => o.step !== step.id), { kind: p.kind, request: p.request, step: p.step }]; persist();
-      const intent = operationKind === "students" ? "CreateStudentAndOptionalGuardianWithoutAccounts" : operationKind === "teachers" ? "CreateTeacherWithoutAccount" : operationKind === "batches" ? "ApproveBatchCreation" : operationKind === "enrollment-updates" ? "ApproveEnrollmentUpdate" : operationKind === "enrollment-transfers" ? "ApproveEnrollmentTransfer" : operationKind === "class-sessions" ? "ApproveClassSessionSchedule" : operationKind === "class-reschedules" ? "ApproveClassSessionReschedule" : "ApproveEnrollmentCreate";
+      const intent = operationKind === "payments" ? "ApproveRecordReceivedPayment" : operationKind === "students" ? "CreateStudentAndOptionalGuardianWithoutAccounts" : operationKind === "teachers" ? "CreateTeacherWithoutAccount" : operationKind === "batches" ? "ApproveBatchCreation" : operationKind === "enrollment-updates" ? "ApproveEnrollmentUpdate" : operationKind === "enrollment-transfers" ? "ApproveEnrollmentTransfer" : operationKind === "class-sessions" ? "ApproveClassSessionSchedule" : operationKind === "class-reschedules" ? "ApproveClassSessionReschedule" : "ApproveEnrollmentCreate";
       const body = action === "prepare" ? { expectedVersion: view.version, stepId: step.id } : {
         revision: old!.revision, payloadHash: old!.payloadHash, ...(action === "approve" ? { intent } : { approvalId: old!.approvalId }) };
       const result = operation(await call(route() + `/${p.kind}/${p.request}/${action}`, "POST", body), p, old);
@@ -291,7 +313,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
       else denied(error);
     } finally { patch({ busy: false }); }
   }
-  async function references(entity: "course" | "branch" | "teacher" | "enrollment" | "batch" | "class-batch" | "class-session", query: string) {
+  async function references(entity: "course" | "branch" | "teacher" | "enrollment" | "batch" | "class-batch" | "class-session" | "invoice", query: string) {
     if (!current() || !view.available || query.length > 80) return [];
     const v = await call(`/tasks/references?entity=${entity}&query=${encodeURIComponent(query)}`);
     if (!object(v) || v.entity !== entity || !Array.isArray(v.options) || v.options.length > 20 || !v.options.every(o => object(o) && guid(o.id) && text(o.label, 300))) throw fail();

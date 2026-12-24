@@ -1,0 +1,52 @@
+# D130 — exact-money payment conversation connection
+
+24 December2026. Desktop sole owner / Sol High. Administration evaluation only.
+BUG-AI-0001 and original six critical chains remain OPEN.
+
+## Source and change
+
+Academy parent b20db888c51b85620004ee503b9aeb8e7cc9aa9e on codex/penta-host-integration-20261030. Mini parent5964e298543a359980e94e53267165e25f86634b; published tested candidate908aa7579d552758ac7807a1d26f9389cf69d5da on codex/academy-conversation-core-20261123 includes the two source-bound read repairs below. Current API artifact2a63c12aeea343b052a9ebdecc1bfefae3c658edee2569c38fa84aa5331aba64. New payment adapter source371fd469e870e8a89bedfe718f4140f874adfedb654c2c2406d85d096f27927d; exact source snapshots retained per run.
+
+The ninth existing catalogued write descriptor, AcademyDesk.Payment.Record, now connects to unified chat, scoped invoice choices and typed review. This completes connections for the nine descriptors in this batch; it does not complete all ERP functionality, all portals or90% outcomes.
+
+- Five protected Identity.Bearer prepare/read/approve/execute/cancel routes. Testing-only/default-off Penta:Tasks:PaymentCollectionEnabled under the existing result-coordination gates. Current stored actor/academy/role/module/tool authority, existing FinancePolicy and version-bound task source are checked independently of model/browser claims.
+- Reuse InvoiceWriteScope and InvoicePaymentCollection within the existing serializable domain/Identity transaction and academy-then-invoice lock order. Completed+Reconciled and matching currency contribute to collected balance. Existing overpayment message, deterministic decimal rules, invoice status and Manual service remain unchanged.
+- Review exact invoice/currency/amount/balance-before/balance-after/method with frozen student label and invoice source. Require distinct ApproveRecordReceivedPayment approval. Revalidate current invoice/authority and atomically save real payment plus mandatory audit. Recover lost replies/reload through GET; replay cannot duplicate payment. Cancellation/expiry/stale source/revocation remain guarded.
+- Money in the new model/browser-facing plan/receipt is canonical decimal strings; browser checks shape/equality without recalculating ledger values. Internal decimal plan remains encrypted and server-owned. Payment ID and outcome enter shared context only from a verified attributed receipt. UI explains that this records already received money and does not transfer funds. Manual link uses existing /payments.
+- Existing Orbit/Aura/Prism shell retained. Existing CI now explicitly runs34class and40payment SQL checks and requires three corresponding race witnesses each. YAML parses; mandatory paired job retained, no skipped checks or credential workaround.
+
+## Current evidence
+
+- API/test/harness builds: zero warnings/errors. Full current API suite2956/2956 PASS, zero skipped;413b267b69e94dc6b852e889996a710c. Later changes to the harness/CI/UI copy do not change the API artifact; hash verified unchanged.
+- Typed client89/89 PASS: original67 plus22 payment cases. Exact large strings, malformed review/receipt, wrong invoice/currency/method/amount/balance, numeric/exponent/precision values, approval, cancellation, label integrity, UUID-only recovery and GET-only lost-success restoration.
+- Current isolated frontend compile/static export/typecheck PASS; d130-web-result.json. Cached existing dependencies, no installs or downloads.
+- Real Identity/protected API/disposable SQL payment regression40/40 PASS, including3Manual/AI remaining-balance races with one201/one400, collected1000, exactly2rows and original denial text. Packet811a8566f3bc4052ba3091f507f023fd; SQLbb139337a3ea4b95bdbdf129fd9d7a5a. Reconciled600/1000 preview, actual400receipt, one-cent/large9007199254740993.01 and USD roundtrips, unsupported precision/zero/negative/excess denial, tenant/actor/role/module checks, prepare/approve/execute audit rollback, stale source, replay/recovery and Identity/unrelated-ledger invariants.
+- Unchanged original CollectionRace5/5 PASS:a78521f3f2bc484da592088edaedbff4. AdjustmentRace5/5 PASS:c7a2959ec0024592a1d37cd5a4667042. Reconciliation original/mixed statuses/exact settlement/Paid/one-cent rejection PASS:d6edd8e982b04b448d5c1ec2231fcc8d. Current class regression34/34 including3Manual/AI races PASS:1049dc43d0614e538040e471159a9880. These are new-source reruns, not renamed D129 results.
+- Actual cached4B/Core/Identity/API/SQL/React93eb248fc7aa4d9a95ae26be647ec5a3:16/16browser+12/12native PASS, SQL8526ae05ec794b6db3d74aed152bb86c. Real reconciled2250.00INR read, actual payment draft with missing invoice, independent teacher read without draft loss, scoped invoice selection, exact review/separate approval, actual receipt, discarded successful reply GET-only recovery, saved-status verification, post-save cleared-fees read returning0.00, reload without redispatch, dark/light/mobile and Core-down Manual save. Fixed gold/prompts/weights/resources unchanged across three attempts.
+- Independent schema/recorded-schema-hash/source/witness and literal field-ownership validation328c9cdd630444cfbdb6431965009c15:21/21accepted completions,53Mini source snapshots verified. Exact Amount/Method plus selected InvoiceId only; no unrelated clears. CompletionSHA256 eed262f81abf2530ac4575b2bd0fe162263ca568d728d980fbf21546425841ec; native witness 3618d51b11719682f10b553d64c31ef815f94d499aceb1efa36f4f1b764f49d0. The two failed predecessor packets have40structurally valid replies but remain FAILED.
+
+Native runs use actual86application and7Identity migrations, scoped runtime login, marker-bound cleanup and preservation of original seven containers. Failed evidence remains private alongside passing snapshots; passwords/DP keys/raw authorization evidence are not committed.
+
+## Core repairs and failures retained
+
+763af46e38cb47888f963dc3ce907704 failed after11browser cases: a new fee lookup after a saved task was labelled read_refinement despite last_lane=task; the final guard correctly withheld it. Generation now offers refinement only with a current read lane/context, keeps independent final rejection, and explicitly treats complete new lookups as read.
+
+d60ac39b4b1f42f690754988cc83bd3c reached the correct student-fees tool but failed because the literal-evidence vocabulary recognized clear/settled/paid and not cleared. Direct model-free replay of the recorded request/reply rejected before the change and accepted afterward. Added the ordinary cleared word form; names/negation/source ownership and canonical output validation remain. No output patching or permission change.
+
+Current focused Core/query suite770PASS (49052538c6c64e509565516997f24dd6), one existing Starlette deprecation warning. Sixteen new tests cover current-lane eligibility, provider ignoring grammar, literal cleared-fees decoding, negative/named words and final omission rejection. A new test initially assumed stricter generation for potentially named text; retained failure e9a9bbcb. It now asserts the mandatory independent final omission rejection under the existing conservative schema; no older assertion changed.
+
+Mini source hashes: conversation_routing.py9ad85576aa121a60d658f9ce0780858ec7cad709e022e9042ebd9bdeb059d14b; academy_query.py6362a2ffe8074d1dfb00db1d4553f2f443e99ebb6abd3461412b2ae40c8d4050. At publication nine sealed runtime modules match accepted bytes exactly; all53modules equivalent modulo existing nonsealed LF/CRLF normalization. Public contracts unchanged.
+
+## Other failures retained
+
+Client recovery initially missed the newly added payment kind in the recovery whitelist; fixed, old failure retained. A source-encoding mistake introduced during editing was detected by the client assertions, repaired from original Unicode tokens and corrected before native/live acceptance; no UI semantic relaxation. Initial native run could not start because Docker was stopped; started installed Docker Desktop hidden, no restart/reset/prune. Next native run30c11590 stopped after34checks because the harness assumed an existing foreign invoice; it now seeds its own foreign student/invoice and retains404assertion. Original-regression wrapper192d571c wrongly expected adjusted-race output in the regular-only module; actual regular5/5passed, but wrapper remains FAILED. Corrected module-specific expectations and reran both separate original modules without changing either regression.
+
+## Remaining gates
+
+This does not qualify arbitrary natural language or all roles. Continue held-out mixed/new-topic/clarification/expiry/approval/name/multilingual/typo tests, all-role16domain families, PENTA-five/Brain/capacity and the existing critical/security/physical-device/staging/migration/restore/rollback/release acceptance. Keep BUG-DATA-0001/0002/0003/0010, BUG-SEC-0001, BUG-AUTH-REVOCATION-001 and BUG-AI-0001 OPEN. Payment recording is not a banking integration or permission to infer receipt of funds from an outstanding-balance question.
+
+Prior exact Academy D129 run51513613398: ordinary job SUCCESS, paired private-Core source job FAILED at missing read-only Actions credential. Owner/Actions-admin must configure PENTA_SOURCE_READ_TOKEN securely for private AcademyDesk/PentaMini; do not print/store it in chat/source or replace the check with broader credentials. Mini exact5964e29 run51513193699:2471passed,13failed,63errors,1skipped,1warning,5subtests; same76original failure/error IDs. Original archive/Windows input recovery remains a full-suite gate. New D130 exact-SHA CI must be observed after publication and distinguished from these earlier results.
+
+Mini/Plus/Pro remain production-unqualified; Ultra deferred.90% outcome target unmeasured. Evaluation remains default-off outside isolated QA. No model weight changes/training/default or tier promotion, no production data, main merge, Azure, paid cloud, external inference or downloads. Sol High next for semantic coverage/authorization/release work; routine UI polish may use Sol Medium at a task boundary.
+
+Current D130 Mini exact-SHA CI: [run51551433725](https://github.com/AcademyDesk/PentaMini/actions/runs/51551433725), unit159324206524 FAILED:2487passed,13failed,63errors,1skipped,1warning,5subtests. Compared all76failure/error IDs: same76, zero new IDs. These full-suite blockers remain;770focused passes do not replace this failure. Academy new exact-SHA workflow is observed after feature publication.

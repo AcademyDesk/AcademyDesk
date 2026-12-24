@@ -1,5 +1,30 @@
 # AcademyDesk QA control centre — Phase 1
 
+## D130 — payment conversation and post-task reads accepted — 24 December2026
+
+- [x] Exact-money payment recording now connects through unified chat, scoped
+  invoice selection, separate approval, existing invoice lock/domain collection,
+  mandatory audit and verified GET recovery. Testing-only/default-off.
+- [x] Actual cached4B/Core/Identity/API/SQL/React: **16/16browser+12/12native PASS**;
+  before/after INR2250.00→0.00, no duplicate save and AI-down Manual save verified.
+- [x] Current **2956API/40payment SQL/34class SQL/89client/770Core checks PASS**;
+  original regular5/5 and adjusted5/5 collection races plus reconciliation PASS;
+  frontend build/typecheck and CI YAML checks PASS.
+- [x] Fixed stale read-refinement eligibility and cleared-fees evidence.21accepted
+  replies independently schema/hash/literal-ownership verified; two failed packets
+  retained. Original seven containers/source/export/owned cleanup preserved.
+- [x] All9catalogued write connections in this batch are connected. This is not
+  all ERP work, all portals, full model qualification or the90% outcome target.
+- [ ] Broader semantic/clarification/all-role16-family/PENTA-five/Brain/capacity,
+  paired CI credential/original archives and critical/device/staging/recovery gates.
+
+BUG-AI-0001 and original six critical chains OPEN; Mini/Plus/Pro unqualified, Ultra
+deferred;90%unmeasured. No main/Azure/paid/external inference/downloads/default or
+tier promotion. Mini908aa7579d552758ac7807a1d26f9389cf69d5da. **Sol High next.**
+
+[D130 report](REPORTS/D130_PAYMENT_CONVERSATION_2026-12-24.md) | [Next](HANDOFF/D131_CONVERSATION_COVERAGE_2026-12-24.md)
+
+
 ## D129 — class conversations and reference isolation accepted — 24 December 2026
 
 - [x] Unified chat now connects existing class create and reschedule services with

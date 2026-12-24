@@ -51,7 +51,7 @@ internal static partial class SqlHarnessEntryPoint
         var seconds = 12 * 60 * 60;
         if (taskMode)
         {
-            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle" or "unified" or "classes") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
+            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle" or "unified" or "classes" or "payments") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
                 !Guid.TryParseExact(Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), "N", out _) ||
                 !int.TryParse(Environment.GetEnvironmentVariable("QA_DEMO_TASK_SECONDS"), out seconds) || seconds is < 60 or > 900)
                 throw new InvalidOperationException("A separate bounded task fixture is required.");
@@ -59,13 +59,14 @@ internal static partial class SqlHarnessEntryPoint
             origin = TaskDemoLoopback(Environment.GetEnvironmentVariable("QA_DEMO_TASK_WEB_URL")).TrimEnd('/');
             foreach (var flag in new[] { "Enabled", "BatchCreationEnabled", "ResultCoordinationEnabled", "StudentCreationEnabled", "EnrollmentCreationEnabled", "EnrollmentLifecycleEnabled", "OutcomeContextEnabled" })
                 settings["Penta:Tasks:" + flag] = "true";
+            if (taskCase == "payments") settings["Penta:Tasks:PaymentCollectionEnabled"] = "true";
             if (taskCase == "classes")
             {
                 settings["Penta:Tasks:ClassSessionSchedulingEnabled"] = "true";
                 settings["Penta:Tasks:ClassSessionReschedulingEnabled"] = "true";
             }
             settings["Penta:Tasks:BaseUrl"] = taskUrl;
-            if (taskCase is "unified" or "classes")
+            if (taskCase is "unified" or "classes" or "payments" or "payments")
             {
                 settings["Penta:Tasks:UnifiedConversationEnabled"] = "true";
                 settings["Penta:Queries:Enabled"] = "true";
@@ -92,8 +93,8 @@ internal static partial class SqlHarnessEntryPoint
             PentaRequire(System.Text.RegularExpressions.Regex.IsMatch(expectedTaskSource, "^[0-9a-f]{64}$"), "Invalid task source binding.");
             observer = new NativeInteractivePlanner { Source = expectedTaskSource };
         }
-        var routeObserver = taskMode && taskCase is "unified" or "classes" ? new NativeInteractiveRoute { Source = RequiredUnifiedSource("QA_EXPECT_ROUTE_SOURCE") } : null;
-        var queryObserver = taskMode && taskCase is "unified" or "classes" ? new NativeInteractiveQuery { Source = RequiredUnifiedSource("QA_EXPECT_QUERY_SOURCE") } : null;
+        var routeObserver = taskMode && taskCase is "unified" or "classes" or "payments" ? new NativeInteractiveRoute { Source = RequiredUnifiedSource("QA_EXPECT_ROUTE_SOURCE") } : null;
+        var queryObserver = taskMode && taskCase is "unified" or "classes" or "payments" ? new NativeInteractiveQuery { Source = RequiredUnifiedSource("QA_EXPECT_QUERY_SOURCE") } : null;
         using var factory = new QaApiFactory(manifest, settings, isolatedTaskPlanner: observer,
             isolatedConversationRouter: routeObserver, isolatedQueryPlanner: queryObserver);
         using var taskHttp = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(140) };
@@ -189,7 +190,7 @@ internal static partial class SqlHarnessEntryPoint
                 PentaRequire((await users.CreateAsync(user, password)).Succeeded && (await users.AddToRoleAsync(user, role)).Succeeded, "Demo identity creation failed.");
             }
         }
-        var taskBaseline = taskMode ? await TaskDemoFingerprint(factory) : null;
+        var taskBaseline = taskMode ? taskCase == "payments" ? await PaymentDemoUnchangedLedger(factory, academy.Id) : await TaskDemoFingerprint(factory) : null;
         var taskPeopleBaseline = taskMode && taskCase == "enrollment-lifecycle" ? await LifecycleDemoPeopleFingerprint(factory) : null;
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders(); builder.WebHost.UseUrls($"http://127.0.0.1:{apiPort}");
@@ -231,7 +232,8 @@ internal static partial class SqlHarnessEntryPoint
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (!File.Exists(stop) && DateTime.UtcNow < deadline) await Task.Delay(1000);
         await bridge.StopAsync();
-        if (taskMode && taskCase == "classes") await VerifyClassTaskDemo(factory, manifest, academy.Id, batches[3].Id, teachers[3].Id, taskBaseline!);
+        if (taskMode && taskCase == "payments") await VerifyPaymentTaskDemo(factory, manifest, academy.Id, taskBaseline!);
+        else if (taskMode && taskCase == "classes") await VerifyClassTaskDemo(factory, manifest, academy.Id, batches[3].Id, teachers[3].Id, taskBaseline!);
         else if (taskMode && taskCase == "enrollment-lifecycle") await VerifyEnrollmentLifecycleDemo(factory, manifest, academy.Id, taskBaseline!, taskPeopleBaseline!);
         else if (taskMode && taskCase == "guardian-cancel") await VerifyGuardianTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!);
         else if (taskMode) await VerifyTaskDemo(factory, manifest, academy.Id, courses[3].Id, taskBaseline!, taskCase == "unified");

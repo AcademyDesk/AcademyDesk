@@ -33,7 +33,7 @@ internal sealed record PentaTaskStoredState(string Protocol, long SessionVersion
 public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, IdentityDbContext identity,
     PentaTaskRuntimeAccess access, IPentaTaskPlanner planner, IDataProtectionProvider protection, TimeProvider clock,
     StudentOnboardingService onboarding, TeacherCreationService teacherCreation,
-    IPentaConversationRouter router, PentaQueryAccess queryAccess, IPentaQueryPlanner queryPlanner, PentaQueryReader queryReader)
+    IPentaConversationRouter router, PentaQueryAccess queryAccess, IPentaQueryPlanner queryPlanner, PentaQueryReader queryReader, PentaFinancePolicy financePolicy)
 {
     private const string Marker = "academy-tasks:v1";
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -63,7 +63,8 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
                 (Key: PentaEnrollmentFields.UpdateTool, Enabled: access.EnrollmentLifecycleEnabled),
                 (Key: PentaEnrollmentFields.TransferTool, Enabled: access.EnrollmentLifecycleEnabled),
                 (Key: PentaTaskCatalog.ClassCreate, Enabled: access.ClassSessionsEnabled),
-                (Key: PentaTaskCatalog.ClassReschedule, Enabled: access.ClassReschedulingEnabled) }
+                (Key: PentaTaskCatalog.ClassReschedule, Enabled: access.ClassReschedulingEnabled),
+                (Key: PentaPaymentFields.Tool, Enabled: access.PaymentCollectionEnabled) }
                 .Where(x => x.Enabled && authority.Tools.Contains(x.Key)).Select(x => x.Key).ToArray() });
     }
 

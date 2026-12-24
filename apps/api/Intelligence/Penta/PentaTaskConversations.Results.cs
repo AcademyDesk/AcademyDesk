@@ -20,7 +20,7 @@ public sealed partial class PentaTaskConversations
         var rows = await db.PentaOnboardingDrafts.AsNoTracking().Where(x => x.AcademyId == session.AcademyId &&
             x.ActorUserId == session.ActorUserId && x.SessionId == session.Id &&
             (x.Status == EnrollmentLifecycleTaskPrefix + "Succeeded" || x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded" ||
-             x.Status == StudentTaskPrefix + "Succeeded" || x.Status == TeacherTaskPrefix + "Succeeded" || x.Status == ClassTaskPrefix + "Succeeded")).ToArrayAsync(token);
+             x.Status == StudentTaskPrefix + "Succeeded" || x.Status == TeacherTaskPrefix + "Succeeded" || x.Status == ClassTaskPrefix + "Succeeded" || x.Status == PaymentTaskPrefix + "Succeeded")).ToArrayAsync(token);
         var results = new List<PentaTaskHostResult>();
         var bodies = new List<BatchBody>();
         var enrollments = new List<EnrollmentTaskBody>();
@@ -85,6 +85,23 @@ public sealed partial class PentaTaskConversations
                 throw new InvalidOperationException("The committed enrollment lifecycle result could not be verified.");
             results.Add(new(plan.Scope, step.Id, step.ToolKey, step.Revision, receipt.ReceiptId.ToString("D"), new Dictionary<string, Guid>()));
             lifecycle.Add(body);
+        }
+        foreach (var row in rows.Where(x => x.Status == PaymentTaskPrefix + "Succeeded"))
+        {
+            var body = OpenPaymentTask(row);
+            var step = body is null ? null : plan.Steps.SingleOrDefault(x => x.Id == body.StepId);
+            if (body?.Receipt is not { } receipt || step?.ToolKey != PentaPaymentFields.Tool || body.AuthorityVersion != authority.Version ||
+                step.Revision != body.StepRevision || results.Any(x => x.StepId == body.StepId) || !await PaymentTaskReceiptExists(row, body, token))
+                throw new InvalidOperationException("The committed payment result could not be verified.");
+            results.Add(new(plan.Scope, step.Id, step.ToolKey, step.Revision, receipt.ReceiptId.ToString("D"),
+                new Dictionary<string, Guid> { ["PaymentId"] = receipt.PaymentId }));
+        }
+        foreach (var row in rows.Where(x => x.Status == PaymentTaskPrefix + "Succeeded"))
+        {
+            var body = OpenPaymentTask(row)!;
+            if (TaskSourceHash(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
+                results.Where(x => x.StepId != body.StepId).ToArray()) != body.SourceHash)
+                throw new InvalidOperationException("The committed payment inputs could not be verified.");
         }
         foreach (var row in rows.Where(x => x.Status == ClassTaskPrefix + "Succeeded"))
         {

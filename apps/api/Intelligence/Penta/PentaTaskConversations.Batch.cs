@@ -170,7 +170,8 @@ public sealed partial class PentaTaskConversations
                 x.Status == EnrollmentTaskPrefix + "Prepared" || x.Status == EnrollmentTaskPrefix + "Authorized" ||
                 x.Status == StudentTaskPrefix + "Prepared" || x.Status == StudentTaskPrefix + "Authorized" ||
                 x.Status == TeacherTaskPrefix + "Prepared" || x.Status == TeacherTaskPrefix + "Authorized" ||
-                  x.Status == ClassTaskPrefix + "Prepared" || x.Status == ClassTaskPrefix + "Authorized") && x.ExpiresAtUtc > Now), token);
+                  x.Status == ClassTaskPrefix + "Prepared" || x.Status == ClassTaskPrefix + "Authorized" ||
+                  x.Status == PaymentTaskPrefix + "Prepared" || x.Status == PaymentTaskPrefix + "Authorized") && x.ExpiresAtUtc > Now), token);
 
     private string? BatchPayload(PentaTaskPlan plan, string step, IReadOnlySet<string> tools, IReadOnlyList<PentaTaskHostResult>? results = null)
     {
