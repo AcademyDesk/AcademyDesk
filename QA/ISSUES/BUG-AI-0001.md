@@ -1,5 +1,30 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D129 — class conversations and reference isolation accepted — 24 December 2026
+
+- [x] Unified chat now connects existing class create and reschedule services with
+  scoped choices, exact readable review, separate approvals, atomic mandatory audit
+  and verified GET recovery. Testing-only/default-off; no Manual domain rewrite.
+- [x] Real cached4B/Core/Identity/API/SQL/React: classes **21/21 browser +14/14 native**;
+  original unchanged student/batch/enrollment **20/20 browser +17/17 native PASS**.
+- [x] Repair categorical extraction and typed reference replies that cleared unrelated
+  draft fields. **754 focused Core tests**, **2946 API tests**, **34 SQL/security checks
+  with3 Manual/AI races**, **67 client checks**, frontend build/typecheck PASS.
+- [x]76 accepted model replies independently schema/hash validated; class literal
+  ownership verified. Prior failures retained; sources/exports/original7 preserved.
+- [ ] Exact-money payment is the remaining one of9catalogued write connections in
+  this batch; this is not a completion percentage for the whole application.
+- [ ] Broader held-out/context/all-role16families/PENTA-five/Brain/capacity, paired CI
+  credential/original archives and critical/device/staging/restore/rollback gates.
+
+BUG-AI-0001 and original six critical chains remain OPEN. Mini/Plus/Pro unqualified;
+Ultra deferred;90% end-to-end outcome target unmeasured. No main/Azure/paid/external
+inference/downloads/default or tier promotion. Mini candidate5964e298543a359980e94e53267165e25f86634b.
+**Sol High next.**
+
+[D129 report](../REPORTS/D129_CLASS_CONVERSATIONS_2026-12-24.md) | [Next](../HANDOFF/D130_PAYMENT_CONVERSATION_2026-12-24.md)
+
+
 ## D128 — tested journey accepted; issue remains OPEN — 23 December 2026
 
 - [x] Real cached 4B + integrated Core + protected Identity/API/disposable SQL +

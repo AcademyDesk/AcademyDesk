@@ -1,7 +1,7 @@
 import { validQueryReceipt, type QueryReceipt } from "./penta-query-conversation";
 import { readPentaJson } from "./penta-onboarding-channel";
 
-export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", teachers: "AcademyDesk.Teacher.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create", "enrollment-updates": "AcademyDesk.Enrollment.Update", "enrollment-transfers": "AcademyDesk.Enrollment.Transfer" } as const;
+export const taskTools = { students: "AcademyDesk.StudentOnboarding.Create", teachers: "AcademyDesk.Teacher.Create", batches: "AcademyDesk.Batch.Create", enrollments: "AcademyDesk.Enrollment.Create", "enrollment-updates": "AcademyDesk.Enrollment.Update", "enrollment-transfers": "AcademyDesk.Enrollment.Transfer", "class-sessions": "AcademyDesk.ClassSession.Create", "class-reschedules": "AcademyDesk.ClassSession.Reschedule" } as const;
 export type TaskKind = keyof typeof taskTools;
 type Bag = Record<string, unknown>;
 export type TaskStep = { id: string; tool_key: string; revision: number; fields: Record<string, { kind: string; value: string | number | boolean }>;
@@ -29,7 +29,7 @@ export function taskCatalogTools(value: unknown): string[] | null {
     !value.operationTools.every(v => Object.values(taskTools).some(key => key === v))) return null;
   return value.operationTools;
 }
-const kind = (v: unknown): v is TaskKind => v === "students" || v === "teachers" || v === "batches" || v === "enrollments" || v === "enrollment-updates" || v === "enrollment-transfers";
+const kind = (v: unknown): v is TaskKind => v === "students" || v === "teachers" || v === "batches" || v === "enrollments" || v === "enrollment-updates" || v === "enrollment-transfers" || v === "class-sessions" || v === "class-reschedules";
 const safeField = (key: string) => /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(key) && !/password|secret|token|username|role/i.test(key);
 const fail = () => new Error("The saved outcome could not be verified. Check this same request before trying another action.");
 class Rejected extends Error { constructor(public code: number, message: string) { super(message); } }
@@ -67,6 +67,17 @@ function validateLifecycleChange(value: Bag, k: TaskKind) {
     : value.currentStatus !== "Active" || value.status !== "Active" || !guid(value.targetBatchId) || value.targetBatchId === value.sourceBatchId ||
       !dateOnly(value.transferDate) || value.endDate !== null || value.lifecycleReason !== null) throw fail();
 }
+function validateClassPlan(plan: Bag, creation: boolean) {
+  if (Object.keys(plan).sort().join() !== "batchId,branchId,deliveryMode,endUtc,id,roomName,startUtc,status,teacherId" ||
+    (creation ? plan.id !== "00000000-0000-0000-0000-000000000000" : !guid(plan.id)) || !guid(plan.batchId) ||
+    !(plan.teacherId === null || guid(plan.teacherId)) || !(plan.branchId === null || guid(plan.branchId)) ||
+    !date(plan.startUtc) || !date(plan.endUtc) || Date.parse(plan.endUtc) <= Date.parse(plan.startUtc) || plan.status !== "Scheduled" ||
+    !["InPerson", "Online", "Hybrid"].includes(String(plan.deliveryMode)) || !(plan.roomName === null || text(plan.roomName, 120) && plan.roomName.trim())) throw fail();
+  if (plan.deliveryMode !== "InPerson") {
+    if (typeof plan.roomName !== "string") throw fail();
+    try { const u = new URL(plan.roomName); if (u.protocol !== "https:" || !u.hostname || u.username || u.password) throw fail(); } catch { throw fail(); }
+  }
+}
 function operation(value: unknown, pointer: OperationPointer, old?: TaskOperation): TaskOperation {
   if (!object(value) || value.requestId !== pointer.request || value.stepId !== pointer.step || !number(value.revision) || value.revision < 1 ||
     !number(value.contextVersion, 50) || !number(value.planRevision) || !number(value.stepRevision) || !date(value.expiresAtUtc) ||
@@ -75,15 +86,36 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
       old.approvalId !== null && old.approvalId !== value.approvalId || old.status === "Succeeded" && value.status !== "Succeeded")) throw fail();
   if (["Authorized", "Succeeded"].includes(String(value.status)) && !guid(value.approvalId)) throw fail();
   const lifecycle = pointer.kind === "enrollment-updates" || pointer.kind === "enrollment-transfers";
-  const source = pointer.kind === "students" || pointer.kind === "teachers" ? value.fields : pointer.kind === "batches" ? value.details : lifecycle ? value.change : value.admission;
+  const classSession = pointer.kind === "class-sessions" || pointer.kind === "class-reschedules";
+  const source = classSession ? value.plan : pointer.kind === "students" || pointer.kind === "teachers" ? value.fields : pointer.kind === "batches" ? value.details : lifecycle ? value.change : value.admission;
   if (!object(source) || Object.keys(source).length > 40 || Object.keys(source).some(key => !safeField(key))) throw fail();
   const fields = Object.fromEntries(Object.entries(source).filter(([key]) => !lifecycle || key !== "tool").map(([key, v]) => [key, object(v) && "kind" in v ? v.value : v]));
   if (Object.values(fields).some(v => !(v === null || typeof v === "boolean" || typeof v === "number" && Number.isFinite(v) || text(v, 4000)))) throw fail();
   if (lifecycle) validateLifecycleChange(source, pointer.kind);
+  if (classSession) {
+    if (value.tool !== taskTools[pointer.kind]) throw fail();
+    validateClassPlan(source, pointer.kind === "class-sessions");
+    fields.roomName = source.deliveryMode === "InPerson" ? source.roomName : null;
+    fields.meetingLink = source.deliveryMode === "InPerson" ? null : source.roomName;
+    if (pointer.kind === "class-sessions") delete fields.id;
+    else { fields.sessionId = fields.id; delete fields.id; }
+    if (old && JSON.stringify(Object.keys(fields).sort().map(k => [k, fields[k]])) !== JSON.stringify(Object.keys(old.fields).sort().map(k => [k, old.fields[k]]))) throw fail();
+  }
   if (lifecycle && old && JSON.stringify(Object.keys(fields).sort().map(k => [k, fields[k]])) !== JSON.stringify(Object.keys(old.fields).sort().map(k => [k, old.fields[k]]))) throw fail();
-  const label = pointer.kind === "students" ? value.studentName : pointer.kind === "teachers" ? value.teacherName : pointer.kind === "batches" ? source.name : lifecycle && object(value.labels) ? `${value.labels.student} → ${value.labels.targetBatch ?? value.labels.sourceBatch}` : object(value.labels) ? `${value.labels.student} → ${value.labels.batch}` : null;
+  const label = pointer.kind === "students" ? value.studentName : pointer.kind === "teachers" ? value.teacherName : pointer.kind === "batches" ? source.name : classSession && object(value.labels) ? value.labels.batch : lifecycle && object(value.labels) ? `${value.labels.student} → ${value.labels.targetBatch ?? value.labels.sourceBatch}` : object(value.labels) ? `${value.labels.student} → ${value.labels.batch}` : null;
   if (!text(label, 1000)) throw fail();
   let referenceLabels: Record<string, string> | undefined;
+  if (classSession) {
+    if (!object(value.labels) || Object.keys(value.labels).sort().join() !== "batch,branch,teacher" || !text(value.labels.batch, 300) || !value.labels.batch.trim()) throw fail();
+    referenceLabels = { batchId: value.labels.batch };
+    for (const key of ["teacher", "branch"]) {
+      const name = value.labels[key], id = source[`${key}Id`];
+      if (id === null ? name !== null : !text(name, 300) || !name.trim()) throw fail();
+      if (typeof name === "string") referenceLabels[`${key}Id`] = name;
+    }
+    if (pointer.kind === "class-reschedules") referenceLabels.sessionId = `${value.labels.batch} · existing class`;
+    if (old && JSON.stringify(old.referenceLabels) !== JSON.stringify(referenceLabels)) throw fail();
+  }
   if (pointer.kind === "teachers") {
     if (fields.BranchId !== undefined) {
       if (!guid(fields.BranchId) || !text(value.branchLabel, 300) || !value.branchLabel.trim()) throw fail();
@@ -119,10 +151,16 @@ function operation(value: unknown, pointer: OperationPointer, old?: TaskOperatio
   let recordId: string | null = null, receiptId: string | null = null;
   if (value.status === "Succeeded") {
     if (!object(value.receipt) || !guid(value.receipt.receiptId) || !guid(value.receipt.auditId) || !date(value.receipt.completedAtUtc)) throw fail();
-    const record = pointer.kind === "students" ? value.receipt.studentId : pointer.kind === "teachers" ? value.receipt.teacherId : pointer.kind === "batches" ? value.receipt.batchId : object(value.receipt.enrollment) ? value.receipt.enrollment.id : null;
+    const record = pointer.kind === "students" ? value.receipt.studentId : pointer.kind === "teachers" ? value.receipt.teacherId : pointer.kind === "batches" ? value.receipt.batchId : classSession && object(value.receipt.session) ? value.receipt.session.id : object(value.receipt.enrollment) ? value.receipt.enrollment.id : null;
     if (!guid(record) || old?.recordId && old.recordId !== record || old?.receiptId && old.receiptId !== value.receipt.receiptId) throw fail();
     if (pointer.kind === "enrollments" && (!object(value.receipt.enrollment) || value.receipt.enrollment.studentId !== source.studentId ||
       value.receipt.enrollment.batchId !== source.batchId || value.receipt.enrollment.startDate !== source.startDate || value.receipt.enrollment.status !== source.status)) throw fail();
+    if (classSession) {
+      const row = value.receipt.session;
+      if (!object(row)) throw fail();
+      validateClassPlan(row, false);
+      if (Object.keys(source).some(k => k === "id" ? pointer.kind === "class-reschedules" && row.id !== source.id : row[k] !== source[k])) throw fail();
+    }
     if (lifecycle) {
       const row = value.receipt.enrollment;
       if (!object(row) || row.studentId !== source.studentId || row.batchId !== (source.targetBatchId ?? source.sourceBatchId) || row.status !== source.status ||
@@ -236,7 +274,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
     patch({ busy: true });
     try {
       cursor.operations = [...cursor.operations.filter(o => o.step !== step.id), { kind: p.kind, request: p.request, step: p.step }]; persist();
-      const intent = operationKind === "students" ? "CreateStudentAndOptionalGuardianWithoutAccounts" : operationKind === "teachers" ? "CreateTeacherWithoutAccount" : operationKind === "batches" ? "ApproveBatchCreation" : operationKind === "enrollment-updates" ? "ApproveEnrollmentUpdate" : operationKind === "enrollment-transfers" ? "ApproveEnrollmentTransfer" : "ApproveEnrollmentCreate";
+      const intent = operationKind === "students" ? "CreateStudentAndOptionalGuardianWithoutAccounts" : operationKind === "teachers" ? "CreateTeacherWithoutAccount" : operationKind === "batches" ? "ApproveBatchCreation" : operationKind === "enrollment-updates" ? "ApproveEnrollmentUpdate" : operationKind === "enrollment-transfers" ? "ApproveEnrollmentTransfer" : operationKind === "class-sessions" ? "ApproveClassSessionSchedule" : operationKind === "class-reschedules" ? "ApproveClassSessionReschedule" : "ApproveEnrollmentCreate";
       const body = action === "prepare" ? { expectedVersion: view.version, stepId: step.id } : {
         revision: old!.revision, payloadHash: old!.payloadHash, ...(action === "approve" ? { intent } : { approvalId: old!.approvalId }) };
       const result = operation(await call(route() + `/${p.kind}/${p.request}/${action}`, "POST", body), p, old);
@@ -253,7 +291,7 @@ export function createTaskConversation(channel: Channel, storage: () => Storage,
       else denied(error);
     } finally { patch({ busy: false }); }
   }
-  async function references(entity: "course" | "branch" | "teacher" | "enrollment" | "batch", query: string) {
+  async function references(entity: "course" | "branch" | "teacher" | "enrollment" | "batch" | "class-batch" | "class-session", query: string) {
     if (!current() || !view.available || query.length > 80) return [];
     const v = await call(`/tasks/references?entity=${entity}&query=${encodeURIComponent(query)}`);
     if (!object(v) || v.entity !== entity || !Array.isArray(v.options) || v.options.length > 20 || !v.options.every(o => object(o) && guid(o.id) && text(o.label, 300))) throw fail();

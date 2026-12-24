@@ -40,6 +40,12 @@ public sealed class PentaTaskRuntimeAccess(IdentityDbContext identity, AcademyDe
     internal bool TeacherCreationEnabled => ResultCoordinationEnabled &&
         config.GetValue<bool>("Penta:Tasks:TeacherCreationEnabled");
 
+    internal bool ClassSessionsEnabled => ResultCoordinationEnabled &&
+        config.GetValue<bool>("Penta:Tasks:ClassSessionSchedulingEnabled");
+
+    internal bool ClassReschedulingEnabled => ClassSessionsEnabled &&
+        config.GetValue<bool>("Penta:Tasks:ClassSessionReschedulingEnabled");
+
     internal bool OutcomeContextEnabled => ResultCoordinationEnabled &&
         config.GetValue<bool>("Penta:Tasks:OutcomeContextEnabled");
 

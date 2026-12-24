@@ -20,7 +20,7 @@ public sealed partial class PentaTaskConversations
         var rows = await db.PentaOnboardingDrafts.AsNoTracking().Where(x => x.AcademyId == session.AcademyId &&
             x.ActorUserId == session.ActorUserId && x.SessionId == session.Id &&
             (x.Status == EnrollmentLifecycleTaskPrefix + "Succeeded" || x.Status == BatchPrefix + "Succeeded" || x.Status == EnrollmentTaskPrefix + "Succeeded" ||
-             x.Status == StudentTaskPrefix + "Succeeded" || x.Status == TeacherTaskPrefix + "Succeeded")).ToArrayAsync(token);
+             x.Status == StudentTaskPrefix + "Succeeded" || x.Status == TeacherTaskPrefix + "Succeeded" || x.Status == ClassTaskPrefix + "Succeeded")).ToArrayAsync(token);
         var results = new List<PentaTaskHostResult>();
         var bodies = new List<BatchBody>();
         var enrollments = new List<EnrollmentTaskBody>();
@@ -85,6 +85,23 @@ public sealed partial class PentaTaskConversations
                 throw new InvalidOperationException("The committed enrollment lifecycle result could not be verified.");
             results.Add(new(plan.Scope, step.Id, step.ToolKey, step.Revision, receipt.ReceiptId.ToString("D"), new Dictionary<string, Guid>()));
             lifecycle.Add(body);
+        }
+        foreach (var row in rows.Where(x => x.Status == ClassTaskPrefix + "Succeeded"))
+        {
+            var body = OpenClassTask(row);
+            var step = body is null ? null : plan.Steps.SingleOrDefault(x => x.Id == body.StepId);
+            if (body?.Receipt is not { } receipt || step?.ToolKey != body.Tool || body.AuthorityVersion != authority.Version ||
+                step.Revision != body.StepRevision || results.Any(x => x.StepId == body.StepId) || !await ClassTaskReceiptExists(row, body, token))
+                throw new InvalidOperationException("The committed class result could not be verified.");
+            results.Add(new(plan.Scope, step.Id, step.ToolKey, step.Revision, receipt.ReceiptId.ToString("D"),
+                new Dictionary<string, Guid> { ["SessionId"] = receipt.Session.Id }));
+        }
+        foreach (var row in rows.Where(x => x.Status == ClassTaskPrefix + "Succeeded"))
+        {
+            var body = OpenClassTask(row)!;
+            if (TaskSourceHash(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,
+                results.Where(x => x.StepId != body.StepId).ToArray()) != body.SourceHash)
+                throw new InvalidOperationException("The committed class inputs could not be verified.");
         }
         foreach (var body in lifecycle)
             if (TaskSourceHash(plan, plan.Steps.Single(x => x.Id == body.StepId), authority.Tools,

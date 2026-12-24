@@ -61,7 +61,9 @@ public sealed partial class PentaTaskConversations(AcademyDeskDbContext db, Iden
                 (Key: PentaTaskCatalog.BatchCreate, Enabled: access.BatchCreationEnabled),
                 (Key: PentaEnrollmentFields.CreateTool, Enabled: access.EnrollmentCreationEnabled),
                 (Key: PentaEnrollmentFields.UpdateTool, Enabled: access.EnrollmentLifecycleEnabled),
-                (Key: PentaEnrollmentFields.TransferTool, Enabled: access.EnrollmentLifecycleEnabled) }
+                (Key: PentaEnrollmentFields.TransferTool, Enabled: access.EnrollmentLifecycleEnabled),
+                (Key: PentaTaskCatalog.ClassCreate, Enabled: access.ClassSessionsEnabled),
+                (Key: PentaTaskCatalog.ClassReschedule, Enabled: access.ClassReschedulingEnabled) }
                 .Where(x => x.Enabled && authority.Tools.Contains(x.Key)).Select(x => x.Key).ToArray() });
     }
 
