@@ -87,7 +87,7 @@ jobs:
         shell: pwsh
         run: |
           $harness = Join-Path $PWD '.build-check/ci-sql/bin/SqlHarness/debug/SqlHarness.dll'
-          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskTeacher', 'PentaTaskEnrollmentLifecycle', 'PentaUnified', 'PentaTaskClasses', 'PentaTaskPayments', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaStudentChain', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
+          foreach ($module in @('Reconciliation', 'CollectionRace', 'Adjustment', 'AdjustmentRace', 'Payroll', 'Transition', 'Consumers', 'Access', 'GuardianFlags', 'EnrollmentShared', 'TeacherCreationShared', 'StudentOnboardingShared', 'PentaHostMigration', 'PentaFoundation', 'PentaBatchProtected', 'PentaTaskTeacher', 'PentaTaskEnrollmentLifecycle', 'PentaUnified', 'PentaTaskClasses', 'PentaTaskPayments', 'PentaPortalQuestions', 'PentaTaskResults', 'PentaTaskEnrollment', 'PentaStudentChain', 'PentaTeacherProtected', 'FinanceIntegrity', 'RecordIntegrity', 'ClassMedia', 'CommunicationRoundtrip', 'WorkItemIntegrity', 'ExportSecurity', 'RoleReplacement', 'RoleRevocation', 'SessionRevocationRepair', 'SessionRefresh', 'RefreshConcurrency', 'Recovery')) {
             $env:QA_PENTA_HOST_SECURITY = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_TASKS_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
             $env:QA_PENTA_QUERIES_NATIVE = if ($module -eq 'PentaFoundation') { '1' } else { '' }
@@ -119,6 +119,12 @@ jobs:
                 if (@(Select-String -LiteralPath $log -Pattern '^PASS: TASKPAYMENT REGRESSION 40/40;').Count -ne 1 -or
                     @(Select-String -LiteralPath $log -Pattern '^PASS: TASKPAYMENT Manual AI collection race [123]$').Count -ne 3) {
                   throw 'Expected all 40 protected payment checks and three Manual/AI races.'
+                }
+              }
+              if ($module -eq 'PentaPortalQuestions') {
+                if (@(Select-String -LiteralPath $log -Pattern '^PASS: PORTALQUESTION REGRESSION 32 passed;').Count -ne 1 -or
+                    @(Select-String -LiteralPath $log -Pattern '^PASS: PORTALQUESTION (?!REGRESSION)').Count -ne 32) {
+                  throw 'Expected all 32 protected portal interpretation/security checks.'
                 }
               }
               if ($module -eq 'PentaTaskTeacher') {

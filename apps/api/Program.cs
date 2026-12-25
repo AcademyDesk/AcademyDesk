@@ -73,6 +73,8 @@ builder.Services.AddHttpClient<IPentaTaskPlanner, PentaTaskPlannerProvider>(clie
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddHttpClient<IPentaQueryPlanner, PentaQueryPlanner>(client => client.Timeout = TimeSpan.FromSeconds(130))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
+builder.Services.AddHttpClient<IPentaPortalQuestionPlanner, PentaPortalQuestionPlanner>(client => client.Timeout = TimeSpan.FromSeconds(130))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false });
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddControllers(options => options.Filters.AddService<AcademyAccessFilter>());
 builder.Services.AddPrivateMediaStorage(builder.Configuration, builder.Environment);

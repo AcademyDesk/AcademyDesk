@@ -43,7 +43,8 @@ export function portalLearners(value: unknown, academyId: string): { learners: P
   return { learners, hasMore: value.hasMore };
 }
 
-export function resolvePortalLearner(prompt: PortalPrompt, learners: PortalLearner[], hasMore: boolean, selectedId: string | null) {
+export function resolvePortalLearner(prompt: PortalPrompt, learners: PortalLearner[], hasMore: boolean, selectedId: string | null, requirePrevious = false) {
+  if (requirePrevious && !selectedId) return undefined;
   if (prompt.learnerName) {
     const name = prompt.learnerName.toLowerCase();
     const exact = learners.filter(x => x.name.toLowerCase() === name);

@@ -46,6 +46,12 @@ test('a selected learner must still be linked, with no automatic fallback to a s
   assert.equal(lib.resolvePortalLearner({ ...prompt, learnerName: 'Mira' }, [mira], true, null), undefined);
 });
 
+test('an unresolved previous learner never defaults to the sole linked learner on followup', () => {
+  assert.equal(lib.resolvePortalLearner(prompt, [mira], false, null, true), undefined);
+  assert.equal(lib.resolvePortalLearner(prompt, [mira], false, leo.id, true), undefined);
+  assert.equal(lib.resolvePortalLearner(prompt, [mira], false, mira.id, true), mira);
+});
+
 test('read results bind to learner, academy, kind and fixed Manual source', () => {
   const row = { batchName: 'Piano', startUtc: '2026-11-20T09:00:00Z', endUtc: '2026-11-20T10:00:00Z', deliveryMode: 'InPerson' };
   const answer = { academyId: academy, studentId: mira.id, kind: 'next-class', asOfUtc: '2026-11-15T09:00:00Z',

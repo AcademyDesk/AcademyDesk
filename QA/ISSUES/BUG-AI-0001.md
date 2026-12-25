@@ -1,5 +1,30 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## D131 — protected Student/Guardian conversation integration — 25 December 2026
+
+- [x] Connect natural questions to the existing protected next-class, due-work and
+  exact-fee reads. Current authority is checked before/after model I/O; no SQL
+  transaction spans inference. Default-off/Testing-only.
+- [x] Preserve literal learner references independently in Core and the host;
+  unresolved follow-ups cannot silently select the sole linked learner. Existing
+  Student self-scope, Guardian subpermissions and tenant restrictions remain.
+- [x] Current **2993 API / 32 real Identity+SQL / 148 client / 812 focused Core**
+  checks pass; frontend export/typecheck and zero-warning builds pass.
+- [x] Actual cached4B/Core/Identity/API/SQL/React **15/15 browser +8/8 native PASS**;
+  22 completions independently schema/prompt/literal validated. Failed predecessors
+  remain failed; this development corpus is not broad model qualification.
+- [ ] Broader role/family conversation outcomes, independent model qualification,
+  current full/paired CI, original archives, critical/device/staging/recovery gates.
+
+BUG-AI-0001 and six original critical chains OPEN. Mini/Plus/Pro unqualified;
+Ultra deferred;90% eligible-outcome target unmeasured. No main/Azure/paid compute,
+external inference/downloads/default or tier promotion. **Sol High next.**
+
+[D131 report](../REPORTS/D131_PORTAL_CONVERSATION_2026-12-25.md) | [Next](../HANDOFF/D132_ROLE_CONVERSATION_ACCEPTANCE_2026-12-25.md)
+
+Mini published: `fa13b30bfaa1447b2ef47fcbca07a87223d1c673`.
+
+
 ## D130 — payment conversation and post-task reads accepted — 24 December2026
 
 - [x] Exact-money payment recording now connects through unified chat, scoped
