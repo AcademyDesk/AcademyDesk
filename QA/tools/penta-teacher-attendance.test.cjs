@@ -17,7 +17,7 @@ function load(name, imports = {}) {
 }
 const channel = load('penta-onboarding-channel', { './api': {} });
 const enrollment = load('penta-enrollment-assistant');
-const lib = load('penta-teacher-attendance', { './penta-onboarding-channel': channel, './penta-enrollment-assistant': enrollment });
+const lib = load('penta-teacher-attendance', { './penta-onboarding-channel': channel, './penta-enrollment-assistant': enrollment, './penta-attendance-question': load('penta-attendance-question') });
 const id = n => String(n).padStart(8, '0') + '-1111-4111-8111-111111111111';
 const [academy, classId, batchId, learnerId, requestId] = [1, 2, 3, 4, 5].map(id);
 const startUtc = '2026-11-15T09:00:00Z', expiresAtUtc = '2026-11-15T13:00:00Z';
@@ -31,7 +31,7 @@ const draft = { requestId, classSessionId: classId, batchId, sessionStartUtc: st
   payloadHash: 'b'.repeat(64), status: 'Prepared', receipt: null, change: { studentId: learnerId, status: 'Absent',
     notes: null, inAppMessage: 'Your attendance for the class has been marked Absent.' } };
 
-function fixture({ lost = false, cached = false } = {}) {
+function fixture({ lost = false, cached = false, conversation = false, interpretationFault = null } = {}) {
   const memory = new Map(), calls = [];
   const storage = { getItem: k => memory.get(k), setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) };
   let view, outcome;
@@ -40,6 +40,13 @@ function fixture({ lost = false, cached = false } = {}) {
     async send(path, method, body) {
       calls.push({ path, method, body });
       const response = (value, status = 200) => Response.json(value, { status, headers: { 'cache-control': cached ? 'public' : 'no-store' } });
+      if (path === '/conversation-readiness') return conversation ? response({protocol:'academy-attendance-question.v1',requiresConfirmation:true}) : response({},404);
+      if (path === '/interpret') {
+        if (interpretationFault === 'down') return response({},503);
+        const plan={kind:'details',batchName:'Piano rehearsal',learnerName:null,statusQuote:null,notesQuote:null,sessionHint:null,clearNotesQuote:null};
+        if (interpretationFault === 'invented') plan.learnerName='Invented learner';
+        return response({protocol:'academy-attendance-question.v1',requestId:body.requestId,plan});
+      }
       if (path === '/readiness') return response({ protocol: 'teacher-attendance.v1', academyId: academy, requiresConfirmation: true });
       if (path.startsWith('/sessions?q=')) return response(classes);
       if (path.includes('/roster?')) return response(roster);
@@ -108,5 +115,25 @@ test('a lost confirmation has one explicit write and GET-only recovery after rel
   f.operation.dispose();
   await f.driver().initialise();
   assert.equal(f.view().draft.receipt.id, receipt.id);
-  assert.deepEqual(f.calls.slice(before).map(r => r.method), ['GET', 'GET']);
+  assert.deepEqual(f.calls.slice(before).map(r => [r.method,r.path]), [
+    ['GET','/readiness'], ['GET','/conversation-readiness'], ['GET','/sessions/'+classId+'/drafts/'+requestId]
+  ]);
+});
+
+test('AI intake interprets once without preparing or saving, then clear preserves enabled mode',async()=>{
+ const f=fixture({conversation:true});await f.operation.initialise();assert.equal(f.view().conversation,true);
+ const answer=await f.operation.interpret('Piano rehearsal','batch_name');assert.equal(answer.batchName,'Piano rehearsal');
+ assert.deepEqual(f.calls.filter(r=>r.method!=='GET').map(r=>[r.path,r.method]),[['/interpret','POST']]);
+ assert.equal(f.memory.size,0);assert.equal(f.view().draft,null);
+ await f.operation.searchClasses('Piano');f.operation.selectClass(f.view().classes.rows[0]);await f.operation.searchLearners('Synthetic');
+ await f.operation.prepare(f.view().roster.rows[0],'Absent','');await f.operation.clear();assert.equal(f.view().conversation,true);
+});
+for(const interpretationFault of ['down','invented'])test('AI '+interpretationFault+' does not silently use guided parsing or create a draft',async()=>{
+ const f=fixture({conversation:true,interpretationFault});await f.operation.initialise();
+ assert.equal(await f.operation.interpret('Piano rehearsal','batch_name'),null);assert.equal(f.view().draft,null);assert.equal(f.memory.size,0);
+ assert.deepEqual(f.calls.filter(r=>r.method!=='GET').map(r=>r.path),['/interpret']);
+});
+test('unavailable conversation mode never dispatches interpretation',async()=>{
+ const f=fixture();await f.operation.initialise();assert.equal(f.view().conversation,false);assert.equal(await f.operation.interpret('Piano rehearsal',null),null);
+ assert.equal(f.calls.some(r=>r.path==='/interpret'),false);
 });

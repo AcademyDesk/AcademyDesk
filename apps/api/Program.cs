@@ -34,6 +34,7 @@ builder.Services.AddScoped<ClassSessionSchedulingService>();
 builder.Services.AddScoped<PentaClassSessionSchedulingWorkflow>();
 builder.Services.AddScoped<TeacherAttendanceService>();
 builder.Services.AddScoped<PentaTeacherAttendanceWorkflow>();
+builder.Services.AddScoped<PentaTeacherAttendanceQuestionWorkflow>();
 builder.Services.AddScoped<TeacherCreationService>();
 builder.Services.AddScoped<StudentOnboardingService>();
 builder.Services.AddScoped<PentaPilotPolicy>();
@@ -73,6 +74,8 @@ builder.Services.AddHttpClient<IPentaTaskPlanner, PentaTaskPlannerProvider>(clie
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddHttpClient<IPentaQueryPlanner, PentaQueryPlanner>(client => client.Timeout = TimeSpan.FromSeconds(130))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
+builder.Services.AddHttpClient<IPentaAttendanceQuestionPlanner,PentaAttendanceQuestionPlanner>(client=>client.Timeout=TimeSpan.FromSeconds(130))
+    .ConfigurePrimaryHttpMessageHandler(()=>new SocketsHttpHandler{AllowAutoRedirect=false,UseCookies=false,UseProxy=false});
 builder.Services.AddHttpClient<IPentaPortalQuestionPlanner, PentaPortalQuestionPlanner>(client => client.Timeout = TimeSpan.FromSeconds(130))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false });
 builder.Services.AddSingleton(TimeProvider.System);

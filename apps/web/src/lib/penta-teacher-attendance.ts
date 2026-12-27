@@ -1,4 +1,5 @@
 import { readPentaJson } from "./penta-onboarding-channel";
+import { attendanceQuestion, attendanceQuestionReady, type AttendanceExpected, type AttendanceQuestion } from "./penta-attendance-question";
 import { validAdmissionDate } from "./penta-enrollment-assistant";
 
 export const attendanceRoot = "/api/teacher/penta/attendance";
@@ -10,7 +11,7 @@ type Options<T> = { rows: T[]; hasMore: boolean };
 type Change = { studentId: string; status: AttendanceStatus; notes: string | null; inAppMessage: string };
 type Receipt = { id: string; auditId: string; attendanceId: string; markedAtUtc: string; inAppQueued: 1 };
 type Draft = { requestId: string; classSessionId: string; batchId: string; sessionStartUtc: string; expiresAtUtc: string;
-  payloadHash: string; change: Change } & ({ status: "Prepared"; receipt: null } | { status: "Succeeded"; receipt: Receipt });
+  payloadHash: string; change: Change; labels?: { batch: string; learner: string } | null } & ({ status: "Prepared"; receipt: null } | { status: "Succeeded"; receipt: Receipt });
 type Pointer = { epoch: string; academyId: string; sessionId: string; requestId: string };
 type Transport = { academyId: string; epoch: string; signal: AbortSignal; current(): boolean; invalidate(): void;
   send(path: string, method: "GET" | "PUT" | "POST", body?: unknown): Promise<Response> };
@@ -60,6 +61,8 @@ export function attendanceDraft(value: unknown, pointer: Pointer): Draft {
       !isStatus(value.change.status) || (value.change.notes !== null && !clean(value.change.notes, 500)) ||
       value.change.inAppMessage !== "Your attendance for the class has been marked " + value.change.status + ".")
     throw Error("Invalid reviewed attendance.");
+  if (value.labels !== undefined && value.labels !== null && (!obj(value.labels) || Object.keys(value.labels).sort().join() !== "batch,learner" ||
+      !clean(value.labels.batch, 500) || !value.labels.batch.trim() || !clean(value.labels.learner, 500) || !value.labels.learner.trim())) throw Error("Invalid attendance labels.");
   if (value.status === "Prepared" && value.receipt === null) return value as Draft;
   const receipt = value.receipt;
   if (value.status !== "Succeeded" || !obj(receipt) || !id(receipt.id) || !id(receipt.auditId) ||
@@ -81,10 +84,10 @@ function pointerFrom(storage: Storage, academy: string, epoch: string): Pointer 
 
 export type AttendanceView = {
   phase: "loading" | "unavailable" | "idle" | "unknown" | "review" | "succeeded" | "closed";
-  ready: boolean; pending: boolean; notice: string; classes: Options<AttendanceClass> | null; selected: AttendanceClass | null;
+  ready: boolean; conversation: boolean; pending: boolean; notice: string; classes: Options<AttendanceClass> | null; selected: AttendanceClass | null;
   roster: Options<AttendanceLearner> | null; draft: Draft | null; pointer: Pointer | null;
 };
-export const initialAttendanceView: AttendanceView = { phase: "loading", ready: false, pending: false, notice: "Checking attendance access…",
+export const initialAttendanceView: AttendanceView = { phase: "loading", ready: false, conversation: false, pending: false, notice: "Checking attendance access…",
   classes: null, selected: null, roster: null, draft: null, pointer: null };
 class RequestError extends Error { constructor(readonly code: number) { super("Attendance response refused."); } }
 class StorageError extends Error {}
@@ -132,6 +135,7 @@ export function createTeacherAttendance(channel: Transport, storage: () => Stora
     if (previous && (previous.payloadHash !== draft.payloadHash || previous.expiresAtUtc !== draft.expiresAtUtc ||
       previous.sessionStartUtc !== draft.sessionStartUtc || previous.batchId !== draft.batchId ||
       previous.change.studentId !== c.studentId || previous.change.status !== c.status || previous.change.notes !== c.notes ||
+      JSON.stringify(previous.labels) !== JSON.stringify(draft.labels) ||
       previous.receipt && JSON.stringify(previous.receipt) !== JSON.stringify(draft.receipt))) throw Error("Attendance result changed.");
     previous = draft;
     patch({ phase: draft.status === "Prepared" ? "review" : "succeeded", draft, notice: "" });
@@ -161,9 +165,22 @@ export function createTeacherAttendance(channel: Transport, storage: () => Stora
       const r = await call("/readiness", "GET");
       if (!obj(r) || r.protocol !== "teacher-attendance.v1" || r.academyId !== channel.academyId || r.requiresConfirmation !== true)
         throw Error("Attendance contract unavailable.");
-      patch({ ready: true, phase: "idle" });
+      let conversation = false;
+      try { if (!attendanceQuestionReady(await call("/conversation-readiness", "GET"))) throw Error("Unverified attendance conversation."); conversation = true; }
+      catch (error) { if (!(error instanceof RequestError && error.code === 404)) throw error; }
+      patch({ ready: true, conversation, phase: "idle" });
       if (p) await recover();
     }, true).then(() => { if (!view.ready) patch({ phase: "unavailable" }); }),
+    interpret: async (text: string, expectedField: AttendanceExpected): Promise<AttendanceQuestion | null> => {
+      let result: AttendanceQuestion | null = null;
+      await run(async () => {
+        if (!view.ready || !view.conversation || view.pointer || !text.trim() || text.length > 1000) return;
+        const requestId = uuid();
+        result = attendanceQuestion(await call("/interpret", "POST", { requestId, text, expectedField }), requestId, text);
+      });
+      return result;
+    },
+    resetOptions: () => { if (!busy && !view.pointer) patch({ classes: null, selected: null, roster: null }); },
     searchClasses: (q: string) => run(async () => {
       if (!view.ready || view.pointer) return;
       patch({ classes: null, selected: null, roster: null });
@@ -221,7 +238,7 @@ export function createTeacherAttendance(channel: Transport, storage: () => Stora
         storage().removeItem(attendancePointer);
       } catch { throw new StorageError(); }
       previous = null; expected = null;
-      patch({ ...initialAttendanceView, ready: true, phase: "idle", pending: true, notice: "" });
+      patch({ ...initialAttendanceView, ready: true, conversation: view.conversation, phase: "idle", pending: true, notice: "" });
     }),
     dispose: () => { disposed = true; previous = null; expected = null; view = initialAttendanceView; },
   };

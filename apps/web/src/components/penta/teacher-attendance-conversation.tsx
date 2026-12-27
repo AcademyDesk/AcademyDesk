@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiUrl, isPortalSignOutEvent, portalAccessToken, portalSessionChangedEvent, portalSessionEpoch, portalSignOutEvent } from "@/lib/api";
 import { attendancePrompt, attendanceQuery, attendanceRoot, createTeacherAttendance, initialAttendanceView,
   type AttendanceLearner, type AttendanceStatus } from "@/lib/penta-teacher-attendance";
+import TeacherAttendanceIntake from "./teacher-attendance-intake";
 import styles from "./role-penta-entry.module.css";
 
 const workspace = "Teacher";
@@ -68,7 +69,8 @@ export default function TeacherAttendanceConversation({ academyId, fallback }: {
     {asked && <div className={styles.financeTurn}><strong>You</strong> {asked}</div>}
     {view.notice && <p role="status">{view.notice}</p>}
     {error && <p role="alert">{error}</p>}
-    {!view.pointer && <>
+    {!view.pointer && view.conversation && driver.current && <TeacherAttendanceIntake operation={driver.current} view={view} chosen={setLearner} />}
+    {!view.pointer && !view.conversation && <>
       <form className={styles.financeComposer} onSubmit={event => {
         event.preventDefault();
         try {
@@ -131,14 +133,14 @@ export default function TeacherAttendanceConversation({ academyId, fallback }: {
     {draft && <div className={styles.financeTurn}>
       <h3>{draft.status === "Succeeded" ? "Attendance saved" : "Review exact attendance"}</h3>
       <dl>
-        <dt>Class</dt><dd>{view.selected?.batchName ?? draft.batchId} · {when(draft.sessionStartUtc)}</dd>
-        <dt>Learner</dt><dd>{learner?.id === draft.change.studentId ? learner.name : draft.change.studentId}</dd>
+        <dt>Class</dt><dd>{draft.labels?.batch ?? view.selected?.batchName ?? "Class details unavailable"} · {when(draft.sessionStartUtc)}</dd>
+        <dt>Learner</dt><dd>{draft.labels?.learner ?? (learner?.id === draft.change.studentId ? learner.name : "Learner details unavailable")}</dd>
         <dt>Mark</dt><dd>{draft.change.status}</dd>
         <dt>Note</dt><dd>{draft.change.notes || "None"}</dd>
         <dt>In-app notice</dt><dd>{draft.change.inAppMessage}</dd>
       </dl>
       {draft.status === "Succeeded" ? <p role="status">One in-app notice queued. Receipt <code>{draft.receipt.id}</code></p> :
-        <div className={styles.financeActions}><button type="button" disabled={view.pending}
+        <div className={styles.financeActions}><button type="button" disabled={view.pending || !draft.labels && (!view.selected || learner?.id !== draft.change.studentId)}
           onClick={() => void driver.current?.confirm(draft)}>Confirm mark and queue notice</button></div>}
     </div>}
     {view.pointer && <div className={styles.financeActions}>

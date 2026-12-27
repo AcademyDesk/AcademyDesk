@@ -1,5 +1,28 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D132 — Teacher attendance conversation accepted — 27 December 2026
+
+- [x] Natural one-mark intake, clarification/corrections/cancel, optional notes,
+  assigned/current-roster lookup and existing governed review/confirmation.
+- [x] Independent authority/literal/omission checks, mandatory audits, frozen
+  readable labels, legacy encrypted review and GET-only receipt recovery.
+- [x] **3036 API /40 intake SQL /853 Core /139 client** pass; prior same-batch
+  unchanged Manual/Teacher source50 SQL and24 actual Manual TSX checks retained.
+  Frontend export/types and zero-warning builds pass.
+- [x] Actual cached4B/Core/Identity/API/SQL/React **17 browser +9 native PASS**;
+  **18 completions independently checked**, source/export/original7 preserved.
+  All failed predecessors remain failed; this tuned corpus is not qualification.
+- [ ] Current full+paired CI, broader role/family outcome qualification,
+  original archives and critical/device/staging/recovery/release gates.
+
+BUG-AI-0001 and six original critical chains OPEN. Mini/Plus/Pro unqualified;
+Ultra deferred;90% eligible-outcome target unmeasured. No main/Azure/paid/default
+promotion. **Sol High next**, routine visual polish can use Sol Medium later.
+
+[D132 report](QA/REPORTS/D132_TEACHER_ATTENDANCE_CONVERSATION_2026-12-27.md) | [Next](QA/HANDOFF/D133_ROLE_COVERAGE_2026-12-27.md)
+
+Published tested Mini: `67c1ecacf827b9a4a7f994477375bdaa98ec82f2`.
+
 ## D131 — protected Student/Guardian conversation integration — 25 December 2026
 
 - [x] Connect natural questions to the existing protected next-class, due-work and

@@ -51,7 +51,7 @@ internal static partial class SqlHarnessEntryPoint
         var seconds = 12 * 60 * 60;
         if (taskMode)
         {
-            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle" or "unified" or "classes" or "payments" or "portal") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
+            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle" or "unified" or "classes" or "payments" or "portal" or "attendance") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
                 !Guid.TryParseExact(Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), "N", out _) ||
                 !int.TryParse(Environment.GetEnvironmentVariable("QA_DEMO_TASK_SECONDS"), out seconds) || seconds is < 60 or > 900)
                 throw new InvalidOperationException("A separate bounded task fixture is required.");
@@ -66,6 +66,10 @@ internal static partial class SqlHarnessEntryPoint
                 settings["Penta:Tasks:ClassSessionReschedulingEnabled"] = "true";
             }
             settings["Penta:Tasks:BaseUrl"] = taskUrl;
+            if(taskCase=="attendance"){
+                settings["Penta:TeacherAttendanceConversationEnabled"]="true";
+                settings["Penta:TeacherAttendanceConversation:BaseUrl"]=taskUrl;
+            }
             if (taskCase == "portal") {
                 settings["Penta:PortalConversationEnabled"] = "true";
                 settings["Penta:PortalConversation:BaseUrl"] = taskUrl;
@@ -100,12 +104,14 @@ internal static partial class SqlHarnessEntryPoint
         var routeObserver = taskMode && taskCase is "unified" or "classes" or "payments" ? new NativeInteractiveRoute { Source = RequiredUnifiedSource("QA_EXPECT_ROUTE_SOURCE") } : null;
         var queryObserver = taskMode && taskCase is "unified" or "classes" or "payments" ? new NativeInteractiveQuery { Source = RequiredUnifiedSource("QA_EXPECT_QUERY_SOURCE") } : null;
         var portalObserver = taskMode && taskCase == "portal" ? new NativeInteractivePortal { Source = RequiredUnifiedSource("QA_EXPECT_PORTAL_SOURCE") } : null;
+        var attendanceObserver=taskMode&&taskCase=="attendance"?new NativeInteractiveAttendance{Source=RequiredUnifiedSource("QA_EXPECT_ATTENDANCE_SOURCE")}:null;
         using var factory = new QaApiFactory(manifest, settings, isolatedTaskPlanner: observer,
-            isolatedConversationRouter: routeObserver, isolatedQueryPlanner: queryObserver, isolatedPortalQuestionPlanner: portalObserver);
+            isolatedConversationRouter: routeObserver, isolatedQueryPlanner: queryObserver, isolatedPortalQuestionPlanner: portalObserver,isolatedAttendanceQuestionPlanner:attendanceObserver);
         using var taskHttp = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(140) };
         if (observer is not null) observer.Inner = new PentaTaskPlannerProvider(taskHttp, factory.Services.GetRequiredService<IConfiguration>(), factory.Services.GetRequiredService<IHostEnvironment>());
         if (routeObserver is not null) routeObserver.Inner = new PentaConversationRouter(taskHttp, factory.Services.GetRequiredService<IConfiguration>(), factory.Services.GetRequiredService<IHostEnvironment>());
         if (queryObserver is not null) queryObserver.Inner = new PentaQueryPlanner(taskHttp, factory.Services.GetRequiredService<IConfiguration>(), factory.Services.GetRequiredService<IHostEnvironment>());
+        if(attendanceObserver is not null)attendanceObserver.Inner=new PentaAttendanceQuestionPlanner(taskHttp,factory.Services.GetRequiredService<IConfiguration>(),factory.Services.GetRequiredService<IHostEnvironment>());
         if (portalObserver is not null) portalObserver.Inner = new PentaPortalQuestionPlanner(taskHttp, factory.Services.GetRequiredService<IConfiguration>(), factory.Services.GetRequiredService<IHostEnvironment>());
         using var client = factory.CreateClient(new() { AllowAutoRedirect = false, HandleCookies = false });
         client.Timeout = TimeSpan.FromSeconds(150);
@@ -233,6 +239,7 @@ internal static partial class SqlHarnessEntryPoint
             duplicateBatchName = taskMode ? batches[3].Name : null,
             courseId = taskMode ? (Guid?)courses[3].Id : null,
             foreignAcademyId = queryMode ? (Guid?)foreignAcademy.Id : null,
+            attendanceClassId=taskCase=="attendance"?(Guid?)sessions[0].Id:null,
             portalLearnerId = taskCase == "portal" ? (Guid?)learners[0].Id : null,
             portalSiblingId = taskCase == "portal" ? (Guid?)learners[1].Id : null,
             learnerId = learners[11].Id, teacherIds = teachers.Select(x => x.Id).ToArray(),
@@ -242,7 +249,8 @@ internal static partial class SqlHarnessEntryPoint
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (!File.Exists(stop) && DateTime.UtcNow < deadline) await Task.Delay(1000);
         await bridge.StopAsync();
-        if (taskMode && taskCase == "portal") await VerifyInteractivePortalAsync(factory, manifest, academy.Id, portalBaseline!, portalObserver!);
+        if(taskMode&&taskCase=="attendance")await VerifyInteractiveAttendanceAsync(factory,manifest,academy.Id,sessions[0].Id,learners[0].Id,taskBaseline!,attendanceObserver!);
+        else if (taskMode && taskCase == "portal") await VerifyInteractivePortalAsync(factory, manifest, academy.Id, portalBaseline!, portalObserver!);
         else if (taskMode && taskCase == "payments") await VerifyPaymentTaskDemo(factory, manifest, academy.Id, taskBaseline!);
         else if (taskMode && taskCase == "classes") await VerifyClassTaskDemo(factory, manifest, academy.Id, batches[3].Id, teachers[3].Id, taskBaseline!);
         else if (taskMode && taskCase == "enrollment-lifecycle") await VerifyEnrollmentLifecycleDemo(factory, manifest, academy.Id, taskBaseline!, taskPeopleBaseline!);

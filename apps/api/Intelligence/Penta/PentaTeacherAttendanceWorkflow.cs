@@ -11,8 +11,10 @@ using Microsoft.EntityFrameworkCore;
 namespace AcademyDesk.Api.Intelligence.Penta;
 
 public sealed record PentaTeacherAttendanceReceipt(Guid Id, Guid AuditId, Guid AttendanceId, DateTime MarkedAtUtc, int InAppQueued);
+public sealed record PentaTeacherAttendanceLabels(string Batch,string Learner);
 public sealed record PentaTeacherAttendanceDraft(Guid RequestId, Guid ClassSessionId, Guid BatchId, DateTime SessionStartUtc,
-    string Status, DateTime ExpiresAtUtc, TeacherAttendanceChange Change, string PayloadHash, PentaTeacherAttendanceReceipt? Receipt);
+    string Status, DateTime ExpiresAtUtc, TeacherAttendanceChange Change, string PayloadHash, PentaTeacherAttendanceReceipt? Receipt,
+    PentaTeacherAttendanceLabels? Labels=null);
 
 public sealed partial class PentaTeacherAttendanceWorkflow(AcademyDeskDbContext db, TeacherAttendanceService attendance, PentaPilotPolicy policy,
     IConfiguration configuration, IHostEnvironment environment, IDataProtectionProvider protection, TimeProvider clock)
@@ -22,7 +24,7 @@ public sealed partial class PentaTeacherAttendanceWorkflow(AcademyDeskDbContext 
     private const string AuditAction = "PentaTeacherAttendanceMarked";
     private sealed record Slot(Guid Id, Guid BatchId, DateTime StartUtc, DateTime EndUtc, string Status);
     private sealed record Body(string RequestHash, Guid TeacherId, string Stamp, Slot Session, TeacherAttendanceChange Change,
-        string PreviousHash, PentaTeacherAttendanceReceipt? Receipt = null);
+        string PreviousHash, PentaTeacherAttendanceReceipt? Receipt = null,PentaTeacherAttendanceLabels? Labels=null);
 
     public bool Enabled => environment.IsEnvironment("Testing") && policy.IsAvailable && configuration.GetValue<bool>("Penta:TeacherAttendanceEnabled");
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -52,6 +54,9 @@ public sealed partial class PentaTeacherAttendanceWorkflow(AcademyDeskDbContext 
             // Re-check roster membership before exposing even an earlier receipt.
             var planned = await attendance.PlanAsync(session, [new(body.Change.StudentId, body.Change.Status, body.Change.Notes)], false, token);
             if (planned.Value is not { } plan) return Changed();
+            // Legacy protected bodies remain readable; labels carry no authority.
+            // New bodies freeze readable labels without changing the existing digest.
+            if(body.Labels is null)body=body with{Labels=await LabelsAsync(actor.AcademyId,session.BatchId,body.Change.StudentId,token)};
             if (body.Receipt is { } receipt)
                 return await ReceiptExistsAsync(actor, session.Id, body.Change.StudentId, receipt, token) ? View(200, requestId, row, body) : Changed();
             if (body.Session != SessionSlot(session) || body.PreviousHash != Digest(plan.Previous)) return Changed();
@@ -82,7 +87,7 @@ public sealed partial class PentaTeacherAttendanceWorkflow(AcademyDeskDbContext 
         var row = new PentaOnboardingDraft { Id = id, AcademyId = actor.AcademyId, ActorUserId = actor.UserId, SessionId = id,
             ContextVersion = 0, Revision = 1, Status = "Prepared", CreatedAtUtc = now, ExpiresAtUtc = now.AddMinutes(10), ProtectedBody = "" };
         var body = new Body(PentaOperationalPayload.Digest(payload), actor.TeacherId, actor.Stamp, SessionSlot(session),
-            plan.Changes[0], Digest(plan.Previous));
+            plan.Changes[0], Digest(plan.Previous),Labels:await LabelsAsync(actor.AcademyId,session.BatchId,request.StudentId,token));
         row.ProtectedBody = Protect(row, body);
 
         // A purpose-bound anchor lets the existing draft store enforce actor and
@@ -152,10 +157,16 @@ public sealed partial class PentaTeacherAttendanceWorkflow(AcademyDeskDbContext 
 
     private static Slot SessionSlot(ClassSession session) => new(session.Id, session.BatchId, session.StartUtc, session.EndUtc, session.Status);
     private static string Digest<T>(T value) => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));
+    private async Task<PentaTeacherAttendanceLabels?> LabelsAsync(Guid academy,Guid batch,Guid learner,CancellationToken token)
+    {
+        var batchName=await db.Batches.AsNoTracking().Where(x=>x.AcademyId==academy&&x.Id==batch).Select(x=>x.Name).SingleOrDefaultAsync(token);
+        var learnerName=await db.Students.AsNoTracking().Where(x=>x.AcademyId==academy&&x.Id==learner).Select(x=>x.FirstName+" "+x.LastName).SingleOrDefaultAsync(token);
+        return string.IsNullOrWhiteSpace(batchName)||string.IsNullOrWhiteSpace(learnerName)?null:new(batchName,learnerName);
+    }
     private static TeacherAttendanceOutcome<PentaTeacherAttendanceDraft> View(int code, Guid requestId, PentaOnboardingDraft row, Body body) =>
         new(code, new(requestId, body.Session.Id, body.Session.BatchId, DateTime.SpecifyKind(body.Session.StartUtc, DateTimeKind.Utc), row.Status,
             DateTime.SpecifyKind(row.ExpiresAtUtc, DateTimeKind.Utc),
-            body.Change, Digest(new { body.Session, body.Change }), body.Receipt));
+            body.Change, Digest(new { body.Session, body.Change }), body.Receipt,body.Labels));
     private static TeacherAttendanceOutcome<PentaTeacherAttendanceDraft> Changed() =>
         new(409, Error: "The reviewed attendance could not be verified. Review the current attendance before preparing a new draft.");
 }

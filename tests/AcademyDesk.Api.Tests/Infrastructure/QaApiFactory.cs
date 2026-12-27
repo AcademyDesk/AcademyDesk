@@ -29,9 +29,10 @@ internal sealed class QaApiFactory : WebApplicationFactory<Program>
     private readonly IPentaTaskPlanner? isolatedTaskPlanner;
     private readonly IPentaQueryPlanner? isolatedQueryPlanner;
     private readonly IPentaConversationRouter? isolatedConversationRouter;
+    private readonly IPentaAttendanceQuestionPlanner? isolatedAttendanceQuestionPlanner;
     private readonly IPentaPortalQuestionPlanner? isolatedPortalQuestionPlanner;
 
-    public QaApiFactory(QaRunManifest manifest, IReadOnlyDictionary<string, string?>? overrides = null, IMediaBlobStore? isolatedMediaStore = null, IInterceptor? isolatedIdentityInterceptor = null, IPentaSyntheticProvider? isolatedPentaProvider = null, IInterceptor? isolatedDomainInterceptor = null, TimeProvider? isolatedClock = null, IPentaProvider? isolatedMiniProvider = null,IPentaOnboardingInterpreter? isolatedOnboardingInterpreter=null,PentaPrivateContextLeases? isolatedOnboardingLeases=null,IPentaTeacherInterpreter? isolatedTeacherInterpreter=null,IPentaTaskPlanner? isolatedTaskPlanner=null,IPentaQueryPlanner? isolatedQueryPlanner=null, IPentaConversationRouter? isolatedConversationRouter=null, IPentaPortalQuestionPlanner? isolatedPortalQuestionPlanner=null)
+    public QaApiFactory(QaRunManifest manifest, IReadOnlyDictionary<string, string?>? overrides = null, IMediaBlobStore? isolatedMediaStore = null, IInterceptor? isolatedIdentityInterceptor = null, IPentaSyntheticProvider? isolatedPentaProvider = null, IInterceptor? isolatedDomainInterceptor = null, TimeProvider? isolatedClock = null, IPentaProvider? isolatedMiniProvider = null,IPentaOnboardingInterpreter? isolatedOnboardingInterpreter=null,PentaPrivateContextLeases? isolatedOnboardingLeases=null,IPentaTeacherInterpreter? isolatedTeacherInterpreter=null,IPentaTaskPlanner? isolatedTaskPlanner=null,IPentaQueryPlanner? isolatedQueryPlanner=null, IPentaConversationRouter? isolatedConversationRouter=null, IPentaPortalQuestionPlanner? isolatedPortalQuestionPlanner=null, IPentaAttendanceQuestionPlanner? isolatedAttendanceQuestionPlanner=null)
     {
         this.manifest = manifest;
         this.overrides = overrides ?? new Dictionary<string, string?>();
@@ -48,6 +49,7 @@ internal sealed class QaApiFactory : WebApplicationFactory<Program>
         this.isolatedQueryPlanner=isolatedQueryPlanner;
         this.isolatedConversationRouter=isolatedConversationRouter;
         this.isolatedPortalQuestionPlanner=isolatedPortalQuestionPlanner;
+        this.isolatedAttendanceQuestionPlanner=isolatedAttendanceQuestionPlanner;
     }
 
     public bool PreflightPassed { get; private set; }
@@ -148,6 +150,7 @@ internal sealed class QaApiFactory : WebApplicationFactory<Program>
             if (isolatedTaskPlanner is not null) {
                 services.RemoveAll<IPentaTaskPlanner>(); services.AddSingleton(isolatedTaskPlanner);
             }
+            if(isolatedAttendanceQuestionPlanner is not null){services.RemoveAll<IPentaAttendanceQuestionPlanner>();services.AddSingleton(isolatedAttendanceQuestionPlanner);}
             if (isolatedPortalQuestionPlanner is not null) { services.RemoveAll<IPentaPortalQuestionPlanner>(); services.AddSingleton(isolatedPortalQuestionPlanner); }
             if (isolatedConversationRouter is not null) { services.RemoveAll<IPentaConversationRouter>(); services.AddSingleton(isolatedConversationRouter); }
             if (isolatedQueryPlanner is not null) {
