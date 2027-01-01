@@ -132,6 +132,10 @@ jobs:
                     @(Select-String -LiteralPath $log -Pattern '^PASS: ATTENDANCEQUESTION (?!REGRESSION)').Count -ne 40) {
                   throw 'Expected all 40 protected attendance intake/security checks.'
                 }
+                if (@(Select-String -LiteralPath $log -Pattern '^PASS: TEACHERREAD REGRESSION 25 passed;').Count -ne 1 -or
+                    @(Select-String -LiteralPath $log -Pattern '^PASS: TEACHERREAD (?!REGRESSION)').Count -ne 25) {
+                  throw 'Expected all 25 current-authority Teacher read/security checks.'
+                }
               }
               if ($module -eq 'PentaTaskTeacher') {
                 $teacher = @(Select-String -LiteralPath $log -Pattern '^PASS: TASKTEACHER REGRESSION 40/40;5/5 concurrent duplicate races; teacher to batch committed; scripted planner only\.$')

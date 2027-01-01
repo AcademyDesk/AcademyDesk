@@ -1,5 +1,17 @@
 # D134 — shared Teacher read/action conversation
 
+## Continuation after D134A
+
+The bounded protected read foundation is implemented; do not reimplement it.
+See [D134A acceptance](../REPORTS/D134A_TEACHER_READ_FOUNDATION_2027-01-01.md).
+Current API3036 and native 25 new+40 original checks PASS. Reads are default-off and
+NOT chat-connected. Continue D134B: versioned Mini read/action interpretation,
+one composer and actor/epoch-bound current class/learner context, accurate read
+cards/codes and current combined actual4B acceptance. Preserve original v1 option
+parsers and confirmation/GET recovery; no fabricated all-roster/meeting links.
+Dependency repair30b016d4 has local audit0/lint0/build/types PASS; inspect exact
+hosted runs before claiming CI. Paired private-source credential remains blocked.
+
 Desktop sole owner; Sol High for this role/context/authorization integration.
 Read governance, PENTA_COMPLETION_PLAN, D132 acceptance and D133A repair first.
 Fetch current feature tips; preserve unrelated changes, every worktree/evidence/

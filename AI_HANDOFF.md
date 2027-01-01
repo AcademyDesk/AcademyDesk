@@ -1,5 +1,23 @@
 # Academy Desk handoff
 
+## D134A — protected Teacher read foundation — 1 January 2027
+
+- [x] Reuse current Teacher/Identity scope for bounded upcoming classes and active
+  class rosters; separate v1 projection includes minimal learner record codes.
+- [x] Default-off, mandatory audited reads; tenant/assignment/revocation controls.
+- [x] Current API/harness build and3036 API PASS; real SQL 25 new read checks plus
+  original 40 attendance checks PASS. Original7containers/source/evidence preserved.
+- [x] Frontend dev dependency repair published30b016d4: local audit0, full lint0,
+  export/types PASS. Hosted audit/lint now PASS on30b016d4; ordinary SQL is running,
+  paired private-source access remains failed. New combined-source CI is required.
+- [ ] D134B: connect reads and attendance in one Teacher composer/context, with
+  clarification/duplicate choices and fresh client/Core/actual4B acceptance.
+- [ ] Remaining all-role outcomes, independent qualification and original critical,
+  device/archives/restore/staging/release gates.90% target remains unmeasured.
+
+[Evidence](QA/REPORTS/D134A_TEACHER_READ_FOUNDATION_2027-01-01.md). Backend reads are NOT yet chat-connected.
+Mini/Plus/Pro unqualified; Ultra deferred. BUG-AI-0001 OPEN. **Sol High continues.**
+
 ## D133B — repair current frontend dependency audit — 1 January 2027
 
 - [x] Exact70283c45 CI passed3036API, then failed3 dependency findings; later

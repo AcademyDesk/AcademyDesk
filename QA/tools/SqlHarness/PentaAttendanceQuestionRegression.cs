@@ -143,5 +143,6 @@ internal static partial class SqlHarnessEntryPoint
             using var response=await client.SendAsync(request);RequireFinanceStatus(response,HttpStatusCode.OK,"Manual attendance read");Pass("Manual attendance remains usable");}
         PentaRequire(checks==40,"Attendance question native case count changed.");
         Console.WriteLine($"PASS: ATTENDANCEQUESTION REGRESSION {checks} passed; real Identity disposable SQL; scripted interpretation only.");
+        await VerifyTeacherWorkspaceReadsAsync(original,baseClient,manifest,academy,foreign,f);
     }
 }
