@@ -69,6 +69,8 @@ internal static partial class SqlHarnessEntryPoint
             if(taskCase=="attendance"){
                 settings["Penta:TeacherAttendanceConversationEnabled"]="true";
                 settings["Penta:TeacherAttendanceConversation:BaseUrl"]=taskUrl;
+                settings["Penta:TeacherWorkspaceReadsEnabled"] =
+                    (Environment.GetEnvironmentVariable("QA_DEMO_TEACHER_WORKSPACE") == "1").ToString();
             }
             if (taskCase == "portal") {
                 settings["Penta:PortalConversationEnabled"] = "true";
@@ -163,6 +165,14 @@ internal static partial class SqlHarnessEntryPoint
             var db = scope.ServiceProvider.GetRequiredService<AcademyDeskDbContext>();
             db.Add(academy); db.AddRange(branches); db.AddRange(teachers); db.AddRange(courses); db.AddRange(batches);
             db.AddRange(learners); db.Add(guardian); db.AddRange(sessions);
+            if (taskMode && taskCase == "attendance" && Environment.GetEnvironmentVariable("QA_DEMO_TEACHER_WORKSPACE") == "1")
+            {
+                var duplicate = new Student { AcademyId = academy.Id, FirstName = learners[0].FirstName,
+                    LastName = learners[0].LastName, StudentNumber = "DEMO-S099" };
+                db.Add(duplicate);
+                db.Add(new Enrollment { AcademyId = academy.Id, StudentId = duplicate.Id, BatchId = batches[0].Id,
+                    StartDate = today.AddMonths(-1), Status = "Active" });
+            }
             if (queryMode)
             {
                 db.Add(foreignAcademy);

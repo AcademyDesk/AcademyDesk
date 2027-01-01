@@ -1,5 +1,24 @@
 # BUG-AI-0001 — Teacher requests are answered as verified learner searches
 
+## Teacher class, roster and attendance conversation — 1 January 2027
+
+- [x] One composer for upcoming assigned classes, class rosters and one attendance
+  mark. Explicit choices resolve duplicate names and ambiguous follow-ups.
+- [x] Existing attendance review and confirmation, real audit and receipt recovery,
+  with Manual access during local AI downtime.
+- [x] 3,042 API, 24 client and 859 focused Core tests passed. Web build, generated
+  TypeScript and lint passed. Disposable SQL passed 40 attendance and 25 read checks.
+- [x] Cached 4B passed 8 browser and 11 native checks. Independently checked 8 model
+  completions. Original resources and existing evidence preserved.
+- [ ] Hosted verification and private source access, remaining Teacher and Platform
+  capabilities, independent outcome qualification and release gates.
+
+[Acceptance record](../REPORTS/D134B_TEACHER_SHARED_CONVERSATION_2027-01-01.md). Mini source `ecf326e`. Teacher context is
+scoped to the current session and the feature remains in isolated testing.
+BUG-AI-0001 stays open. The 90% outcome target awaits measurement.
+Use Sol High for the next role and authority integration.
+
+
 ## D134A — protected Teacher read foundation — 1 January 2027
 
 - [x] Reuse current Teacher/Identity scope for bounded upcoming classes and active

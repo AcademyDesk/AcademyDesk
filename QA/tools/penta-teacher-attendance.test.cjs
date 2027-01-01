@@ -31,16 +31,17 @@ const draft = { requestId, classSessionId: classId, batchId, sessionStartUtc: st
   payloadHash: 'b'.repeat(64), status: 'Prepared', receipt: null, change: { studentId: learnerId, status: 'Absent',
     notes: null, inAppMessage: 'Your attendance for the class has been marked Absent.' } };
 
-function fixture({ lost = false, cached = false, conversation = false, interpretationFault = null } = {}) {
+function fixture({ lost = false, cached = false, conversation = false, workspace = false, interpretationFault = null } = {}) {
   const memory = new Map(), calls = [];
   const storage = { getItem: k => memory.get(k), setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) };
   let view, outcome;
   const transport = {
     academyId: academy, epoch: pointer.epoch, signal: new AbortController().signal, current: () => true, invalidate() {},
-    async send(path, method, body) {
+    async send(path, method, body, workspaceRequest) {
       calls.push({ path, method, body });
       const response = (value, status = 200) => Response.json(value, { status, headers: { 'cache-control': cached ? 'public' : 'no-store' } });
-      if (path === '/conversation-readiness') return conversation ? response({protocol:'academy-attendance-question.v1',requiresConfirmation:true}) : response({},404);
+      if (path === '/conversation-readiness') return conversation || workspace ? response({protocol:'academy-attendance-question.v1',requiresConfirmation:true,
+        ...(workspace ? { workspaceProtocol: 'academy-teacher-workspace-question.v1' } : {})}) : response({},404);
       if (path === '/interpret') {
         if (interpretationFault === 'down') return response({},503);
         const plan={kind:'details',batchName:'Piano rehearsal',learnerName:null,statusQuote:null,notesQuote:null,sessionHint:null,clearNotesQuote:null};
@@ -49,6 +50,8 @@ function fixture({ lost = false, cached = false, conversation = false, interpret
       }
       if (path === '/readiness') return response({ protocol: 'teacher-attendance.v1', academyId: academy, requiresConfirmation: true });
       if (path.startsWith('/sessions?q=')) return response(classes);
+      if (workspaceRequest && path.startsWith('/classes/') && path.includes('/roster')) return response({ ...roster,
+        protocol: 'teacher-workspace-read.v1', asOfUtc: startUtc, throughUtc: null, rows: [{ ...learner, studentNumber: 'S-001' }] });
       if (path.includes('/roster?')) return response(roster);
       if (path.endsWith('/confirm')) {
         outcome = { ...draft, status: 'Succeeded', receipt };
@@ -153,4 +156,28 @@ test('explicit learner choice must belong to the same current result and query',
  assert.equal(lib.resolveAttendanceLearner(current,'Changed',pick),null);
  assert.equal(lib.resolveAttendanceLearner(null,'Synthetic',pick),null);
  assert.equal(lib.resolveAttendanceLearner(current,'Synthetic',{...pick,learner:{...pick.learner}}),null);
+});
+
+test('workspace roster retains duplicate names and rejects a foreign session or private fields', () => {
+  const page = { ...roster, protocol: 'teacher-workspace-read.v1', asOfUtc: startUtc, throughUtc: null,
+    rows: [{ ...learner, studentNumber: 'S-001' }, { ...learner, id: id(42), studentNumber: 'S-042' }] };
+  const records = lib.teacherRosterPage(page, academy, classId);
+  assert.equal(lib.resolveAttendanceLearner(records, learner.name, null), null);
+  const selected = records.rows[1];
+  assert.equal(lib.resolveAttendanceLearner(records, learner.name, { roster: records, query: learner.name, learner: selected }).studentNumber, 'S-042');
+  assert.throws(() => lib.teacherRosterPage(page, academy, id(88)));
+  assert.throws(() => lib.teacherRosterPage({ ...page, rows: [{ ...page.rows[0], contact: 'private' }] }, academy, classId));
+});
+
+test('a previously prepared review blocks new workspace reads and routes until recovered or dismissed', async () => {
+  const f = fixture({ lost: true, workspace: true });
+  await f.prepare();
+  assert.equal(f.view().workspace, true);
+  await f.operation.confirm(f.view().draft);
+  const calls = f.calls.length;
+  await f.operation.upcomingClasses(false);
+  await f.operation.searchLearners(null);
+  assert.equal(await f.operation.routeWorkspace('Who is enrolled?'), null);
+  assert.equal(f.calls.length, calls);
+  assert.equal(f.view().phase, 'unknown');
 });

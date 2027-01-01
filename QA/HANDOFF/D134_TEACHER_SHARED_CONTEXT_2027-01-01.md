@@ -1,5 +1,12 @@
 # D134 — shared Teacher read/action conversation
 
+The Teacher class, roster and one-mark conversation passed locally on the combined
+source. See [the acceptance record](../REPORTS/D134B_TEACHER_SHARED_CONVERSATION_2027-01-01.md) for the exact packet and
+completed checklist. Continue from the remaining role and release items rather
+than replaying the completed read/mark chain. The preceding rollout notes are
+retained as history.
+
+
 ## Continuation after D134A
 
 The bounded protected read foundation is implemented; do not reimplement it.

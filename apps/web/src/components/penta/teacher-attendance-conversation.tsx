@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiUrl, isPortalSignOutEvent, portalAccessToken, portalSessionChangedEvent, portalSessionEpoch, portalSignOutEvent } from "@/lib/api";
-import { attendancePrompt, attendanceQuery, attendanceRoot, createTeacherAttendance, initialAttendanceView,
+import { attendancePrompt, attendanceQuery, attendanceRoot, teacherWorkspaceRoot, createTeacherAttendance, initialAttendanceView,
   type AttendanceLearner, type AttendanceStatus } from "@/lib/penta-teacher-attendance";
 import TeacherAttendanceIntake from "./teacher-attendance-intake";
 import styles from "./role-penta-entry.module.css";
@@ -37,7 +37,7 @@ export default function TeacherAttendanceConversation({ academyId, fallback }: {
     }
     const attendance = createTeacherAttendance({
       academyId, epoch, signal: controller.signal, current, invalidate: clear,
-      send: (path, method, body) => fetch(apiUrl + attendanceRoot + path, {
+      send: (path, method, body, workspaceRead) => fetch(apiUrl + (workspaceRead ? teacherWorkspaceRoot : attendanceRoot) + path, {
         method, cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
         signal: controller.signal, headers: { Authorization: "Bearer " + bearer, Accept: "application/json",
           ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
@@ -66,8 +66,9 @@ export default function TeacherAttendanceConversation({ academyId, fallback }: {
   const draft = view.draft;
   const canUse = !view.pending && !view.pointer;
   return <section className={styles.panel} aria-labelledby="teacher-attendance-title" aria-busy={view.pending}>
-    <h2 id="teacher-attendance-title">PENTA attendance conversation</h2>
-    <p>Find an assigned class and learner, then review a mark and its in-app notice.</p>
+    <h2 id="teacher-attendance-title">{view.workspace ? "PENTA Teacher conversation" : "PENTA attendance conversation"}</h2>
+    <p>{view.workspace ? "Ask about your next class or its roster, or prepare an attendance mark." :
+      "Find an assigned class and learner, then review a mark and its in-app notice."}</p>
     {asked && <div className={styles.financeTurn}><strong>You</strong> {asked}</div>}
     {view.notice && <p role="status">{view.notice}</p>}
     {error && <p role="alert">{error}</p>}
@@ -137,6 +138,7 @@ export default function TeacherAttendanceConversation({ academyId, fallback }: {
       <dl>
         <dt>Class</dt><dd>{draft.labels?.batch ?? view.selected?.batchName ?? "Class details unavailable"} · {when(draft.sessionStartUtc)}</dd>
         <dt>Learner</dt><dd>{draft.labels?.learner ?? (learner?.id === draft.change.studentId ? learner.name : "Learner details unavailable")}</dd>
+        {view.workspace && <><dt>Learner record reference</dt><dd style={{ overflowWrap: "anywhere" }}>{draft.change.studentId}</dd></>}
         <dt>Mark</dt><dd>{draft.change.status}</dd>
         <dt>Note</dt><dd>{draft.change.notes || "None"}</dd>
         <dt>In-app notice</dt><dd>{draft.change.inAppMessage}</dd>

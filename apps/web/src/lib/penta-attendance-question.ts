@@ -1,6 +1,7 @@
 import type { AttendanceStatus } from "./penta-teacher-attendance";
 
 export const attendanceQuestionProtocol = "academy-attendance-question.v1";
+const workspaceQuestionProtocol = "academy-teacher-workspace-question.v1";
 export type AttendanceExpected = "batch_name" | "learner_name" | "attendance" | null;
 export type AttendanceIntake = { batch: string | null; learner: string | null; status: AttendanceStatus | null; notes: string | null; hint: string | null };
 export const emptyAttendanceIntake: AttendanceIntake = { batch: null, learner: null, status: null, notes: null, hint: null };
@@ -27,6 +28,23 @@ function explicitNote(text: string) {
 }
 export function attendanceQuestionReady(value: unknown) {
   return obj(value) && keys(value, ["protocol", "requiresConfirmation"]) && value.protocol === attendanceQuestionProtocol && value.requiresConfirmation === true;
+}
+export function teacherWorkspaceReady(value: unknown) {
+  return obj(value) && keys(value, ["protocol", "requiresConfirmation", "workspaceProtocol"]) &&
+    value.protocol === attendanceQuestionProtocol && value.requiresConfirmation === true && value.workspaceProtocol === workspaceQuestionProtocol;
+}
+const workspaceKinds = ["next-class", "upcoming-classes", "roster", "attendance", "clarify", "unavailable"] as const;
+export type TeacherWorkspaceIntent = { kind: typeof workspaceKinds[number]; batchName: string | null };
+
+export function teacherWorkspaceIntent(value: unknown, request: string, text: string): TeacherWorkspaceIntent {
+  if (!obj(value) || !keys(value, ["protocol", "requestId", "intent"]) || value.protocol !== workspaceQuestionProtocol ||
+      value.requestId !== request || !obj(value.intent) || !keys(value.intent, ["kind", "batchName"])) throw Error("Unverified Teacher intent.");
+  const { kind, batchName } = value.intent;
+  if (!workspaceKinds.some(allowed => allowed === kind) || batchName !== null && (kind !== "roster" ||
+      typeof batchName !== "string" || batchName.trim().length < 2 || batchName.length > 80 ||
+      /[\u0000-\u001f\u007f-\u009f]/.test(batchName) || /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(batchName) ||
+      !spans(text, batchName).length)) throw Error("Unverified Teacher intent.");
+  return value.intent as TeacherWorkspaceIntent;
 }
 export function attendanceQuestion(value: unknown, request: string, text: string): AttendanceQuestion {
   const fail = () => Error("Unverified attendance interpretation.");

@@ -1,12 +1,15 @@
 import { readPentaJson } from "./penta-onboarding-channel";
-import { attendanceQuestion, attendanceQuestionReady, type AttendanceExpected, type AttendanceQuestion } from "./penta-attendance-question";
+import { attendanceQuestion, attendanceQuestionReady, teacherWorkspaceIntent, teacherWorkspaceReady,
+  type AttendanceExpected, type AttendanceQuestion, type TeacherWorkspaceIntent } from "./penta-attendance-question";
 import { validAdmissionDate } from "./penta-enrollment-assistant";
 
 export const attendanceRoot = "/api/teacher/penta/attendance";
+export const teacherWorkspaceRoot = "/api/teacher/penta/workspace";
 export const attendancePointer = "academydesk.penta.teacher-attendance-recovery.v1";
 export type AttendanceStatus = "Present" | "Absent";
-export type AttendanceClass = { id: string; batchId: string; batchName: string; startUtc: string };
-export type AttendanceLearner = { id: string; name: string };
+export type AttendanceClass = { id: string; batchId: string; batchName: string; startUtc: string;
+  deliveryMode?: string; roomName?: string | null };
+export type AttendanceLearner = { id: string; name: string; studentNumber?: string | null };
 type Options<T> = { rows: T[]; hasMore: boolean };
 type Change = { studentId: string; status: AttendanceStatus; notes: string | null; inAppMessage: string };
 type Receipt = { id: string; auditId: string; attendanceId: string; markedAtUtc: string; inAppQueued: 1 };
@@ -14,7 +17,7 @@ type Draft = { requestId: string; classSessionId: string; batchId: string; sessi
   payloadHash: string; change: Change; labels?: { batch: string; learner: string } | null } & ({ status: "Prepared"; receipt: null } | { status: "Succeeded"; receipt: Receipt });
 type Pointer = { epoch: string; academyId: string; sessionId: string; requestId: string };
 type Transport = { academyId: string; epoch: string; signal: AbortSignal; current(): boolean; invalidate(): void;
-  send(path: string, method: "GET" | "PUT" | "POST", body?: unknown): Promise<Response> };
+  send(path: string, method: "GET" | "PUT" | "POST", body?: unknown, workspace?: boolean): Promise<Response> };
 
 const obj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const id = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v) && v !== "00000000-0000-0000-0000-000000000000";
@@ -54,6 +57,34 @@ export function attendanceRoster(value: unknown, academy: string, sessionId: str
     clean(row.name, 500) && !!row.name.trim() ? { id: row.id, name: row.name } : null);
 }
 
+function workspacePage(value: unknown, roster: boolean) {
+  if (!obj(value) || Object.keys(value).sort().join() !== "academyId,asOfUtc,hasMore,protocol,rows,sessionId,throughUtc" ||
+      value.protocol !== "teacher-workspace-read.v1" || !utc(value.asOfUtc) ||
+      (roster ? value.throughUtc !== null : !utc(value.throughUtc) || Date.parse(value.throughUtc) <= Date.parse(value.asOfUtc)))
+    throw Error("Unverified Teacher records.");
+  return value;
+}
+
+export function teacherClassPage(value: unknown, academy: string) {
+  const page = workspacePage(value, false), asOf = page.asOfUtc as string, through = page.throughUtc as string;
+  const records = options<AttendanceClass>(page, academy, null, row => Object.keys(row).length === 7 && id(row.id) &&
+    id(row.batchId) && clean(row.batchName, 500) && !!row.batchName.trim() && utc(row.startUtc) && utc(row.endUtc) &&
+    Date.parse(row.startUtc) >= Date.parse(asOf) && Date.parse(row.startUtc) < Date.parse(through) &&
+    Date.parse(row.endUtc) >= Date.parse(row.startUtc) && clean(row.deliveryMode, 40) &&
+    (row.roomName === null || clean(row.roomName, 500) && ["Hybrid", "InPerson"].includes(row.deliveryMode))
+    ? { id: row.id, batchId: row.batchId, batchName: row.batchName, startUtc: row.startUtc,
+        deliveryMode: row.deliveryMode, roomName: row.roomName } : null);
+  if (records.rows.some((row, i) => i > 0 && Date.parse(row.startUtc) < Date.parse(records.rows[i - 1].startUtc))) throw Error("Classes were out of order.");
+  return { records, asOf, through };
+}
+
+export function teacherRosterPage(value: unknown, academy: string, sessionId: string) {
+  const page = workspacePage(value, true);
+  return options<AttendanceLearner>(page, academy, sessionId, row => Object.keys(row).length === 3 && id(row.id) &&
+    clean(row.name, 500) && !!row.name.trim() && (row.studentNumber === null || clean(row.studentNumber, 100))
+    ? { id: row.id, name: row.name, studentNumber: row.studentNumber } : null);
+}
+
 export function attendanceDraft(value: unknown, pointer: Pointer): Draft {
   if (!obj(value) || value.requestId !== pointer.requestId || value.classSessionId !== pointer.sessionId || !id(value.batchId) ||
       !utc(value.sessionStartUtc) || !utc(value.expiresAtUtc) || typeof value.payloadHash !== "string" ||
@@ -84,7 +115,9 @@ function pointerFrom(storage: Storage, academy: string, epoch: string): Pointer 
 
 export type AttendanceView = {
   phase: "loading" | "unavailable" | "idle" | "unknown" | "review" | "succeeded" | "closed";
-  ready: boolean; conversation: boolean; pending: boolean; notice: string; classes: Options<AttendanceClass> | null; selected: AttendanceClass | null;
+  ready: boolean; conversation: boolean; workspace: boolean; pending: boolean; notice: string;
+  classes: Options<AttendanceClass> | null; selected: AttendanceClass | null;
+  classWindow: { asOf: string; through: string } | null;
   roster: Options<AttendanceLearner> | null; draft: Draft | null; pointer: Pointer | null;
 };
 export type AttendanceLearnerPick = {
@@ -98,8 +131,8 @@ export function resolveAttendanceLearner(roster: AttendanceView["roster"], query
   const exact = roster.rows.filter(row => row.name.toLowerCase() === query.toLowerCase());
   return !roster.hasMore && exact.length === 1 ? exact[0] : null;
 }
-export const initialAttendanceView: AttendanceView = { phase: "loading", ready: false, conversation: false, pending: false, notice: "Checking attendance access…",
-  classes: null, selected: null, roster: null, draft: null, pointer: null };
+export const initialAttendanceView: AttendanceView = { phase: "loading", ready: false, conversation: false, workspace: false,
+  pending: false, notice: "Checking attendance access…", classes: null, classWindow: null, selected: null, roster: null, draft: null, pointer: null };
 class RequestError extends Error { constructor(readonly code: number) { super("Attendance response refused."); } }
 class StorageError extends Error {}
 
@@ -119,9 +152,9 @@ export function createTeacherAttendance(channel: Transport, storage: () => Stora
       storage().setItem(attendancePointer, JSON.stringify(p));
     } catch { throw new StorageError(); }
   }
-  async function call(path: string, method: "GET" | "PUT" | "POST", body?: unknown) {
+  async function call(path: string, method: "GET" | "PUT" | "POST", body?: unknown, workspace = false) {
     if (!current()) throw Error("Session changed.");
-    const response = await channel.send(path, method, body);
+    const response = await channel.send(path, method, body, workspace);
     if (!current()) throw Error("Session changed.");
     if (response.status === 401 || response.status === 403) {
       await response.body?.cancel().catch(() => {});
@@ -176,10 +209,15 @@ export function createTeacherAttendance(channel: Transport, storage: () => Stora
       const r = await call("/readiness", "GET");
       if (!obj(r) || r.protocol !== "teacher-attendance.v1" || r.academyId !== channel.academyId || r.requiresConfirmation !== true)
         throw Error("Attendance contract unavailable.");
-      let conversation = false;
-      try { if (!attendanceQuestionReady(await call("/conversation-readiness", "GET"))) throw Error("Unverified attendance conversation."); conversation = true; }
+      let conversation = false, workspace = false;
+      try {
+        const readiness = await call("/conversation-readiness", "GET");
+        workspace = teacherWorkspaceReady(readiness);
+        if (!workspace && !attendanceQuestionReady(readiness)) throw Error("Unverified attendance conversation.");
+        conversation = true;
+      }
       catch (error) { if (!(error instanceof RequestError && error.code === 404)) throw error; }
-      patch({ ready: true, conversation, phase: "idle" });
+      patch({ ready: true, conversation, workspace, phase: "idle" });
       if (p) await recover();
     }, true).then(() => { if (!view.ready) patch({ phase: "unavailable" }); }),
     interpret: async (text: string, expectedField: AttendanceExpected): Promise<AttendanceQuestion | null> => {
@@ -191,21 +229,45 @@ export function createTeacherAttendance(channel: Transport, storage: () => Stora
       });
       return result;
     },
-    resetOptions: () => { if (!busy && !view.pointer) patch({ classes: null, selected: null, roster: null }); },
+    routeWorkspace: async (text: string): Promise<TeacherWorkspaceIntent | null> => {
+      let result: TeacherWorkspaceIntent | null = null;
+      await run(async () => {
+        if (!view.workspace || view.pointer || !text.trim() || text.length > 1000) return;
+        const requestId = uuid();
+        result = teacherWorkspaceIntent(await call("/interpret", "POST", { requestId, text }, true), requestId, text);
+      });
+      return result;
+    },
+    resetOptions: () => { if (!busy && !view.pointer) patch({ classes: null, classWindow: null, selected: null, roster: null }); },
+    upcomingClasses: (nextOnly: boolean) => run(async () => {
+      if (!view.workspace || view.pointer) return;
+      patch({ classes: null, classWindow: null, selected: null, roster: null });
+      const { records, asOf, through } = teacherClassPage(await call("/classes/upcoming", "GET", undefined, true), channel.academyId);
+      // Keep tied start times visible so the user can choose the intended session.
+      const first = records.rows[0]?.startUtc;
+      const rows = nextOnly ? records.rows.filter(row => row.startUtc === first) : records.rows;
+      patch({ classes: { rows, hasMore: records.hasMore && rows.length === records.rows.length }, classWindow: { asOf, through } });
+    }),
     searchClasses: (q: string) => run(async () => {
       if (!view.ready || view.pointer) return;
-      patch({ classes: null, selected: null, roster: null });
+      patch({ classes: null, classWindow: null, selected: null, roster: null });
       patch({ classes: attendanceClasses(await call("/sessions?q=" + encodeURIComponent(attendanceQuery(q)), "GET"), channel.academyId) });
     }),
     selectClass: (selected: AttendanceClass) => {
       if (!busy && view.classes?.rows.includes(selected) && !view.pointer) patch({ selected, roster: null });
     },
-    searchLearners: (q: string) => run(async () => {
+    searchLearners: (q: string | null) => run(async () => {
       const session = view.selected;
       if (!session || view.pointer) return;
       patch({ roster: null });
-      const result = await call("/sessions/" + session.id + "/roster?q=" + encodeURIComponent(attendanceQuery(q)), "GET");
-      patch({ roster: attendanceRoster(result, channel.academyId, session.id) });
+      const filter = q === null ? "" : "?q=" + encodeURIComponent(attendanceQuery(q));
+      if (view.workspace) {
+        const result = await call("/classes/" + session.id + "/roster" + filter, "GET", undefined, true);
+        patch({ roster: teacherRosterPage(result, channel.academyId, session.id) });
+      } else if (q !== null) {
+        const result = await call("/sessions/" + session.id + "/roster" + filter, "GET");
+        patch({ roster: attendanceRoster(result, channel.academyId, session.id) });
+      }
     }),
     prepare: (learner: AttendanceLearner, status: AttendanceStatus, notes: string) => run(async () => {
       const session = view.selected;
@@ -249,7 +311,8 @@ export function createTeacherAttendance(channel: Transport, storage: () => Stora
         storage().removeItem(attendancePointer);
       } catch { throw new StorageError(); }
       previous = null; expected = null;
-      patch({ ...initialAttendanceView, ready: true, conversation: view.conversation, phase: "idle", pending: true, notice: "" });
+      patch({ ...initialAttendanceView, ready: true, conversation: view.conversation, workspace: view.workspace,
+        phase: "idle", pending: true, notice: "" });
     }),
     dispose: () => { disposed = true; previous = null; expected = null; view = initialAttendanceView; },
   };

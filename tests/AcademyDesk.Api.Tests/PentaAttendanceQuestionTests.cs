@@ -36,10 +36,45 @@ public sealed class PentaAttendanceQuestionTests
             PentaMiniTools.ProtocolVersion, new('c',64),new('c',64),new('c',64),new('c',64),new('c',64),new('c',64))));
         return reply;
     }
-    private static PentaAttendanceQuestionPlanner Planner(Handler handler, string environment = "Testing", string url = "http://127.0.0.1:49100/", bool enabled = true) =>
+    private static PentaAttendanceQuestionPlanner Planner(Handler handler, string environment = "Testing", string url = "http://127.0.0.1:49100/", bool enabled = true,
+        bool workspace = false) =>
         new(new HttpClient(handler), new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> {
             ["Penta:Enabled"]="true", ["Penta:TeacherAttendanceEnabled"]="true", ["Penta:TeacherAttendanceConversationEnabled"]=enabled.ToString(),
-            ["Penta:TeacherAttendanceConversation:BaseUrl"]=url }).Build(), new Environment(environment));
+            ["Penta:TeacherAttendanceConversation:BaseUrl"]=url, ["Penta:TeacherWorkspaceReadsEnabled"]=workspace.ToString() }).Build(), new Environment(environment));
+
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("correlation")]
+    [InlineData("invented")]
+    [InlineData("extra")]
+    [InlineData("write")]
+    [InlineData("flag")]
+    public async Task Teacher_workspace_routes_only_bounded_current_text(string variant)
+    {
+        const string text = "Who is in Robotics A?";
+        var handler = new Handler(async request => {
+            Assert.Equal("http://127.0.0.1:49100/v1/teacher-workspace/interpret", request.RequestUri!.AbsoluteUri);
+            Assert.Null(request.Headers.Authorization);
+            using var input = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            Assert.Equal(["contract", "request_ref", "text"], input.RootElement.EnumerateObject().Select(x => x.Name).Order());
+            Assert.Equal(text, input.RootElement.GetProperty("text").GetString());
+            var response = JsonSerializer.Serialize(new {
+                contract = PentaTeacherWorkspaceIntent.Protocol,
+                request_ref = variant == "correlation" ? Guid.NewGuid() : Ref,
+                kind = variant == "write" ? "confirm" : "roster",
+                batch_name = variant == "invented" ? "Invented" : "Robotics A"
+            });
+            if (variant == "extra") response = response[..^1] + ",\"role\":\"Admin\"}";
+            var reply = Reply(response);
+            reply.Headers.Add("X-Penta-Teacher-Contract", PentaTeacherWorkspaceIntent.Protocol);
+            reply.Headers.Add("X-Penta-Teacher-Source", new string('a', 64));
+            reply.Headers.Add("X-Penta-Teacher-Prompt", new string('b', 64));
+            return reply;
+        });
+        var result = await Planner(handler, workspace: variant != "flag").RouteWorkspaceAsync(Ref, text, default);
+        Assert.Equal(variant == "valid" ? new PentaTeacherWorkspaceIntent("roster", "Robotics A") : null, result);
+        Assert.Equal(variant == "flag" ? 0 : 1, handler.Calls);
+    }
 
     private const string Text="Riya Menon was not here in Guitar Foundations.";
     private static PentaAttendanceQuestionPlan Plan()=>new("details","Guitar Foundations","Riya Menon","was not here",null,null,null);

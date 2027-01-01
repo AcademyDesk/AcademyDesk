@@ -11,6 +11,8 @@ public sealed record PentaAttendanceQuestionOutcome(PentaAttendanceQuestionPlan?
 public interface IPentaAttendanceQuestionPlanner
 {
     Task<PentaAttendanceQuestionOutcome> InterpretAsync(Guid request,string text,string? expected,CancellationToken token);
+    Task<PentaTeacherWorkspaceIntent?> RouteWorkspaceAsync(Guid request, string text, CancellationToken token) =>
+        Task.FromResult<PentaTeacherWorkspaceIntent?>(null);
 }
 public static class PentaAttendanceQuestionContract
 {
@@ -62,7 +64,7 @@ public static class PentaAttendanceQuestionContract
             "no note" or "no notes" or "remove the note" or "remove the notes" or "clear the note" or "clear the notes";
     }
 }
-public sealed class PentaAttendanceQuestionPlanner(HttpClient http,IConfiguration config,IHostEnvironment environment):IPentaAttendanceQuestionPlanner
+public sealed partial class PentaAttendanceQuestionPlanner(HttpClient http,IConfiguration config,IHostEnvironment environment):IPentaAttendanceQuestionPlanner
 {
     private Uri? Endpoint=>environment.IsEnvironment("Testing")&&config.GetValue<bool>("Penta:Enabled")&&
         config.GetValue<bool>("Penta:TeacherAttendanceEnabled")&&config.GetValue<bool>("Penta:TeacherAttendanceConversationEnabled")&&
