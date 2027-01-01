@@ -1,5 +1,27 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## D133A — repair current React CI errors — 1 January 2027
+
+- [x] Investigate exact25b7c622 CI:3036 API and frontend dependency audits pass;
+  four React lint errors block later ordinary checks. Paired Core access fails.
+- [x] Render the operation through subscription state; derive learner resolution
+  from current scoped options, without render-time ref reads or state-copy effects.
+- [x] Full web lint **0errors/60existing warnings**, **141 client** tests and
+  isolated build/types pass. No lint rules or assertions disabled.
+- [x] Current cached4B/Core/Identity/API/SQL/React **17browser+9native PASS**,
+  **18 completions independently checked**; original7/source/export preserved.
+  API/SQL/Core source unchanged; prior3036API/40intakeSQL/50attendanceSQL/853Core
+  evidence retained without repeating unrelated accepted checks.
+- [ ] New exact-SHA CI and shared Teacher read/action context. Assigned-class
+  search/current-roster services are identified; broader reads are NOT implemented.
+- [ ] Remaining role/family outcomes, independent model qualification, archives,
+  original critical/device/staging/recovery/release gates;90% target unmeasured.
+
+BUG-AI-0001 and six original critical chains OPEN. Mini/Plus/Pro unqualified;
+Ultra deferred. No main/Azure/paid/default promotion. **Sol High continues.**
+
+[D133A report](QA/REPORTS/D133_REACT_CI_REPAIR_2027-01-01.md) | [Next](QA/HANDOFF/D134_TEACHER_SHARED_CONTEXT_2027-01-01.md)
+
 ## D132 — Teacher attendance conversation accepted — 27 December 2026
 
 - [x] Natural one-mark intake, clarification/corrections/cancel, optional notes,

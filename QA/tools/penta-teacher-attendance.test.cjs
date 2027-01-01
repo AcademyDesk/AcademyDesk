@@ -137,3 +137,20 @@ test('unavailable conversation mode never dispatches interpretation',async()=>{
  const f=fixture();await f.operation.initialise();assert.equal(f.view().conversation,false);assert.equal(await f.operation.interpret('Piano rehearsal',null),null);
  assert.equal(f.calls.some(r=>r.path==='/interpret'),false);
 });
+
+test('derived learner selection uses current exact matches without auto-selecting a partial or unknown name',()=>{
+ const row=roster.rows[0];assert.equal(lib.resolveAttendanceLearner(roster,row.name,null),row);
+ assert.equal(lib.resolveAttendanceLearner(roster,row.name.toUpperCase(),null),row);
+ for(const q of [null,'Unknown','Synthetic'])assert.equal(lib.resolveAttendanceLearner(roster,q,null),null);
+ assert.equal(lib.resolveAttendanceLearner({...roster,hasMore:true},row.name,null),null);
+ assert.equal(lib.resolveAttendanceLearner({...roster,rows:[row,{...row,id:id(91)}]},row.name,null),null);
+});
+test('explicit learner choice must belong to the same current result and query',()=>{
+ const current={...roster,rows:[learner,{id:id(92),name:'Synthetic second learner'}]};
+ const pick={roster:current,query:'Synthetic',learner:current.rows[1]};
+ assert.equal(lib.resolveAttendanceLearner(current,'Synthetic',pick),current.rows[1]);
+ assert.equal(lib.resolveAttendanceLearner({...current},'Synthetic',pick),null);
+ assert.equal(lib.resolveAttendanceLearner(current,'Changed',pick),null);
+ assert.equal(lib.resolveAttendanceLearner(null,'Synthetic',pick),null);
+ assert.equal(lib.resolveAttendanceLearner(current,'Synthetic',{...pick,learner:{...pick.learner}}),null);
+});

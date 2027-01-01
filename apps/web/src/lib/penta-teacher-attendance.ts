@@ -87,6 +87,17 @@ export type AttendanceView = {
   ready: boolean; conversation: boolean; pending: boolean; notice: string; classes: Options<AttendanceClass> | null; selected: AttendanceClass | null;
   roster: Options<AttendanceLearner> | null; draft: Draft | null; pointer: Pointer | null;
 };
+export type AttendanceLearnerPick = {
+  roster: NonNullable<AttendanceView["roster"]>; query: string | null; learner: AttendanceLearner;
+};
+/** Derived only from current scoped options; stale/foreign picks grant no selection. */
+export function resolveAttendanceLearner(roster: AttendanceView["roster"], query: string | null,
+  pick: AttendanceLearnerPick | null): AttendanceLearner | null {
+  if (!roster || !query) return null;
+  if (pick?.roster === roster && pick.query === query && roster.rows.includes(pick.learner)) return pick.learner;
+  const exact = roster.rows.filter(row => row.name.toLowerCase() === query.toLowerCase());
+  return !roster.hasMore && exact.length === 1 ? exact[0] : null;
+}
 export const initialAttendanceView: AttendanceView = { phase: "loading", ready: false, conversation: false, pending: false, notice: "Checking attendance access…",
   classes: null, selected: null, roster: null, draft: null, pointer: null };
 class RequestError extends Error { constructor(readonly code: number) { super("Attendance response refused."); } }

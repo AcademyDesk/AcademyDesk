@@ -1,5 +1,11 @@
 # D133 — existing role/family conversation completion
 
+D133A continuation: the current ordinary CI's four React errors are repaired and
+locally retested; see [repair report](../REPORTS/D133_REACT_CI_REPAIR_2027-01-01.md).
+The functional Teacher read/shared-context implementation remains next in
+[D134](D134_TEACHER_SHARED_CONTEXT_2027-01-01.md). This does not close the broader
+role/family scope below.
+
 Desktop sole owner; **Sol High** for integration/security/native qualification.
 Read AGENTS, AI_HANDOFF, PENTA_COMPLETION_PLAN, the existing sixteen-family ledger,
 D132 report and current Mini handoff/contracts. Fetch feature tips, confirm SHA,

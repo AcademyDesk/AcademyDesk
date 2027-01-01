@@ -13,7 +13,9 @@ const when = (date: string) => new Date(date).toLocaleString();
 
 export default function TeacherAttendanceConversation({ academyId, fallback }: { academyId: string; fallback: ReactNode }) {
   const driver = useRef<ReturnType<typeof createTeacherAttendance> | null>(null);
-  const [view, setView] = useState(initialAttendanceView);
+  const [{ view, operation }, setSession] = useState<{
+    view: typeof initialAttendanceView; operation: ReturnType<typeof createTeacherAttendance> | null;
+  }>({ view: initialAttendanceView, operation: null });
   const [prompt, setPrompt] = useState("");
   const [asked, setAsked] = useState("");
   const [query, setQuery] = useState("");
@@ -30,7 +32,7 @@ export default function TeacherAttendanceConversation({ academyId, fallback }: {
     const current = () => !controller.signal.aborted && portalAccessToken(workspace) === bearer && portalSessionEpoch(workspace) === epoch;
     function clear() {
       controller.abort();
-      setView({ ...initialAttendanceView, phase: "unavailable" });
+      setSession({ view: { ...initialAttendanceView, phase: "unavailable" }, operation: null });
       setPrompt(""); setAsked(""); setQuery(""); setLearner(null); setNotes(""); setError("");
     }
     const attendance = createTeacherAttendance({
@@ -41,7 +43,7 @@ export default function TeacherAttendanceConversation({ academyId, fallback }: {
           ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
-    }, () => window.sessionStorage, setView);
+    }, () => window.sessionStorage, next => setSession({ view: next, operation: attendance }));
     driver.current = attendance;
     function recheck() { if (!current()) clear(); }
     function changed(e: Event) { if ((e as CustomEvent).detail === workspace) clear(); }
@@ -69,7 +71,7 @@ export default function TeacherAttendanceConversation({ academyId, fallback }: {
     {asked && <div className={styles.financeTurn}><strong>You</strong> {asked}</div>}
     {view.notice && <p role="status">{view.notice}</p>}
     {error && <p role="alert">{error}</p>}
-    {!view.pointer && view.conversation && driver.current && <TeacherAttendanceIntake operation={driver.current} view={view} chosen={setLearner} />}
+    {!view.pointer && view.conversation && operation && <TeacherAttendanceIntake operation={operation} view={view} />}
     {!view.pointer && !view.conversation && <>
       <form className={styles.financeComposer} onSubmit={event => {
         event.preventDefault();

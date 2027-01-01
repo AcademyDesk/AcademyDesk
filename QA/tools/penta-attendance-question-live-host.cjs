@@ -5,7 +5,7 @@ const sqlImage='sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76
 const command=(name,args)=>cp.execFileSync(name,args,{encoding:'utf8',windowsHide:true,timeout:30000,stdio:['ignore','pipe','pipe']}).trim();
 function owned(parent){return sql.ownedSql(parent,sqlImage)}
 function cleanup(parent){return sql.cleanupSql(parent,sqlImage)}
-async function run({root,folder,parent,baseUrl,deadline,aborted,stopCore,update}){
+async function run({root,folder,parent,webBuild="d132-web",baseUrl,deadline,aborted,stopCore,update}){
  const source=crypto.createHash('sha256').update(Buffer.concat(['academy_tasks_api.py','task_dialogue.py','task_inference.py','task_reply.py','task_extraction.py'].map(f=>fs.readFileSync(path.join(folder,'src/penta_mini',f))))).digest('hex');
  const routeSource=crypto.createHash('sha256').update(fs.readFileSync(path.join(folder,'src/penta_mini/conversation_routing.py'))).digest('hex');
  const querySource=crypto.createHash('sha256').update(Buffer.concat(['academy_query.py','academy_workspace_api.py','task_inference.py','task_reply.py'].map(f=>fs.readFileSync(path.join(folder,'src/penta_mini',f))))).digest('hex');
@@ -13,7 +13,8 @@ async function run({root,folder,parent,baseUrl,deadline,aborted,stopCore,update}
  update({taskSource:source,routeSource,querySource,attendanceSource});
  update({preSqlCacheRelease:require('./penta-local-cache-release.cjs').release()});
  a.ok(os.freemem()>=3*1024**3,'Unchanged3 GiB SQL admission guard');
- const exported=path.join(root,'.build-check/d132-web/out'),server=http.createServer((req,res)=>{try{a.equal(req.method,'GET');let file=path.resolve(exported,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));a.ok(file.startsWith(exported+path.sep));if(!path.extname(file))file+='.html';const type={'.html':'text/html','.txt':'text/plain','.js':'application/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'}[path.extname(file)]||'application/octet-stream';if(!fs.existsSync(file)){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':type});fs.createReadStream(file).pipe(res)}catch{res.writeHead(404);res.end()}});
+ a.ok(['d132-web','d133-web'].includes(webBuild),'Known frontend build');
+ const exported=path.join(root,'.build-check',webBuild,'out'),server=http.createServer((req,res)=>{try{a.equal(req.method,'GET');let file=path.resolve(exported,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));a.ok(file.startsWith(exported+path.sep));if(!path.extname(file))file+='.html';const type={'.html':'text/html','.txt':'text/plain','.js':'application/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'}[path.extname(file)]||'application/octet-stream';if(!fs.existsSync(file)){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':type});fs.createReadStream(file).pipe(res)}catch{res.writeHead(404);res.end()}});
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});const web='http://127.0.0.1:'+server.address().port;
  const privateBase=fs.readFileSync(path.join(root,'.build-check/d113-servicing/private-temp-path.txt'),'utf8').trim(),temp=path.join(privateBase,'task-live-'+parent);fs.mkdirSync(temp,{recursive:true});a.ok(!temp.startsWith(folder),'Host secrets must remain outside Core-mounted evidence');
  const sdk=path.join(root,'.build-check/d113-servicing/sdk'),harness=path.join(root,'.build-check/d132-bin/SqlHarness.dll'),script=path.join(root,'QA/tools/SqlHarness/Run-ReconciledPayment.ps1');
