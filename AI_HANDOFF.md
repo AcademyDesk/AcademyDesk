@@ -1,5 +1,20 @@
 # Academy Desk handoff
 
+## D133B — repair current frontend dependency audit — 1 January 2027
+
+- [x] Exact70283c45 CI passed3036API, then failed3 dependency findings; later
+  ordinary checks skipped. Paired private Core access remains blocked.
+- [x] Isolated D:-only dev-dependency lock repair:360 audited,0 vulnerabilities;
+  full lint0errors/60existing warnings, web export/generated types PASS.
+- [x] Runtime dependencies/source and model/Core remain unchanged by this repair.
+- [ ] Exact new hosted CI, then D134 shared Teacher read/action integration.
+  New bounded backend reads are being validated separately, not chat-connected.
+- [ ] Original critical/device/staging/recovery/archives and model qualification.
+
+[D133B evidence](QA/REPORTS/D133B_FRONTEND_DEPENDENCY_REPAIR_2027-01-01.md).
+Sol High continues; no main/Azure/model promotion. BUG-AI-0001 OPEN.
+
+
 ## D133A — repair current React CI errors — 1 January 2027
 
 - [x] Investigate exact25b7c622 CI:3036 API and frontend dependency audits pass;
