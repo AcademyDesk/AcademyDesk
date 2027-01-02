@@ -1,5 +1,23 @@
 # AcademyDesk PENTA AI — single-owner completion ledger
 
+## Platform Owner conversation for verified summaries — 2 January 2027
+
+- [x] Natural questions for platform health, onboarding progress and the support
+  queue. Follow-ups refresh the last verified topic in the current tab.
+- [x] Current owner checks around inference, required SQL audits and Manual access
+  during downtime. Unsupported operations and ambiguous prompts receive guidance.
+- [x] 3,042 API, 28 client and 863 focused Core tests passed. Build, TypeScript and
+  lint passed. Disposable SQL passed 16 Platform authority and audit checks.
+- [x] Cached 4B passed 8 browser and 6 native checks. Independently verified all 6
+  original completions. Source, prior evidence and original containers preserved.
+- [ ] Exact hosted verification, Platform billing and governed actions, remaining
+  role coverage, independent outcome qualification and production release gates.
+
+[Evidence](QA/REPORTS/D135_PLATFORM_OWNER_CONVERSATION_2027-01-02.md). Mini source `4a0409c`. This read feature is available
+in isolated testing. The 90% eligible outcome measurement and BUG-AI-0001 remain
+open. Sol High for the next Platform authority and domain integration.
+
+
 ## Teacher class, roster and attendance conversation — 1 January 2027
 
 - [x] One composer for upcoming assigned classes, class rosters and one attendance

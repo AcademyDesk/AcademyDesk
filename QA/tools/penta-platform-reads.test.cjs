@@ -36,3 +36,12 @@ test('only validated aggregate counts and the fixed Manual source appear', () =>
     { metrics: { ...answer.metrics, subject: 'private' } }, { metrics: { open: 1, highOrUrgent: 2 } }])
     assert.throws(() => lib.platformAnswer({ ...answer, ...patch }, 'support'));
 });
+
+test('a repeat validates a fresh aggregate in the last verified topic and exact request', () => {
+  const envelope = { protocol: 'academy-platform-question.v1', requestId: 'current', kind: 'repeat', result: answer };
+  assert.equal(lib.platformQuestionAnswer(envelope, 'current', 'support').result.kind, 'support');
+  for (const context of [null, 'health']) assert.throws(() => lib.platformQuestionAnswer(envelope, 'current', context));
+  assert.throws(() => lib.platformQuestionAnswer(envelope, 'stale', 'support'));
+  assert.throws(() => lib.platformQuestionAnswer({ ...envelope, kind: 'unavailable' }, 'current', 'support'));
+  assert.deepEqual(lib.platformQuestionAnswer({ ...envelope, kind: 'unavailable', result: null }, 'current', 'support'), { notice: 'unavailable' });
+});

@@ -498,7 +498,10 @@ internal static partial class SqlHarnessEntryPoint
         if (Environment.GetEnvironmentVariable("QA_PENTA_QUERIES_NATIVE") == "1")
             await VerifyPentaQueriesAsync(manifest, academyA, academyB, tokenC, tokenB, teacher);
         if (Environment.GetEnvironmentVariable("QA_PENTA_HOST_SECURITY") == "1")
+        {
             await VerifyPentaHostSecurityAsync(manifest, academyA, academyB, tokenA, tokenC, tokenB, teacher);
+            await VerifyPlatformQuestionsAsync(manifest, enabledFactory, academyA, platform, tokenA, teacher);
+        }
         if (Environment.GetEnvironmentVariable("QA_PENTA_MINI_COMPOSER_PREFLIGHT") == "1")
             await VerifyMiniComposerPreflightAsync(manifest, academyA, tokenA, tokenC, tokenB);
         if (Environment.GetEnvironmentVariable("QA_PENTA_MINI_EXACT_MONEY") == "1")

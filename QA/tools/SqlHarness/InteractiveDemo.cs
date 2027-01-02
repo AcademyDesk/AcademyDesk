@@ -51,7 +51,7 @@ internal static partial class SqlHarnessEntryPoint
         var seconds = 12 * 60 * 60;
         if (taskMode)
         {
-            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle" or "unified" or "classes" or "payments" or "portal" or "attendance") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
+            if (taskCase is not ("intake" or "guardian-cancel" or "enrollment-lifecycle" or "unified" or "classes" or "payments" or "portal" or "attendance" or "platform") || queryMode || Environment.GetEnvironmentVariable("QA_NATIVE_QUERY_SECURITY") == "1" ||
                 !Guid.TryParseExact(Environment.GetEnvironmentVariable("QA_PENTA_MODEL_PARENT_RUN"), "N", out _) ||
                 !int.TryParse(Environment.GetEnvironmentVariable("QA_DEMO_TASK_SECONDS"), out seconds) || seconds is < 60 or > 900)
                 throw new InvalidOperationException("A separate bounded task fixture is required.");
@@ -75,6 +75,11 @@ internal static partial class SqlHarnessEntryPoint
             if (taskCase == "portal") {
                 settings["Penta:PortalConversationEnabled"] = "true";
                 settings["Penta:PortalConversation:BaseUrl"] = taskUrl;
+            }
+            if (taskCase == "platform")
+            {
+                settings["Penta:PlatformConversationEnabled"] = "true";
+                settings["Penta:PlatformConversation:BaseUrl"] = taskUrl;
             }
             if (taskCase is "unified" or "classes" or "payments" or "payments")
             {
@@ -165,6 +170,13 @@ internal static partial class SqlHarnessEntryPoint
             var db = scope.ServiceProvider.GetRequiredService<AcademyDeskDbContext>();
             db.Add(academy); db.AddRange(branches); db.AddRange(teachers); db.AddRange(courses); db.AddRange(batches);
             db.AddRange(learners); db.Add(guardian); db.AddRange(sessions);
+            if (taskMode && taskCase == "platform")
+            {
+                db.Add(new TenantOnboardingProfile { AcademyId = academy.Id, Status = "InProgress", PrimaryContactEmail = "private-demo-contact@example.invalid" });
+                db.AddRange(new PlatformSupportCase { AcademyId = academy.Id, Subject = "Private support demo", Status = "Open", Priority = "Urgent" },
+                    new PlatformSupportCase { AcademyId = academy.Id, Subject = "Routine support demo", Status = "Open", Priority = "Normal" },
+                    new PlatformSupportCase { AcademyId = academy.Id, Subject = "Resolved support demo", Status = "Resolved", Priority = "High" });
+            }
             if (taskMode && taskCase == "attendance" && Environment.GetEnvironmentVariable("QA_DEMO_TEACHER_WORKSPACE") == "1")
             {
                 var duplicate = new Student { AcademyId = academy.Id, FirstName = learners[0].FirstName,
@@ -260,6 +272,7 @@ internal static partial class SqlHarnessEntryPoint
         while (!File.Exists(stop) && DateTime.UtcNow < deadline) await Task.Delay(1000);
         await bridge.StopAsync();
         if(taskMode&&taskCase=="attendance")await VerifyInteractiveAttendanceAsync(factory,manifest,academy.Id,sessions[0].Id,learners[0].Id,taskBaseline!,attendanceObserver!);
+        else if (taskMode && taskCase == "platform") await VerifyInteractivePlatformAsync(factory, manifest, academy.Id, taskBaseline!);
         else if (taskMode && taskCase == "portal") await VerifyInteractivePortalAsync(factory, manifest, academy.Id, portalBaseline!, portalObserver!);
         else if (taskMode && taskCase == "payments") await VerifyPaymentTaskDemo(factory, manifest, academy.Id, taskBaseline!);
         else if (taskMode && taskCase == "classes") await VerifyClassTaskDemo(factory, manifest, academy.Id, batches[3].Id, teachers[3].Id, taskBaseline!);

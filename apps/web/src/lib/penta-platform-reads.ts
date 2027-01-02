@@ -1,6 +1,7 @@
 import { validAdmissionDate } from "./penta-enrollment-assistant";
 
 export type PlatformRead = "health" | "onboarding" | "support";
+const conversationProtocol = "academy-platform-question.v1";
 const phrases: Record<PlatformRead, Set<string>> = {
   health: new Set(["platform health", "show platform health", "system status", "show system status", "is the platform operational"]),
   onboarding: new Set(["onboarding status", "show onboarding status", "show academy onboarding", "academy onboarding progress"]),
@@ -14,7 +15,12 @@ export function platformPrompt(text: string): PlatformRead | null {
   return (Object.keys(phrases) as PlatformRead[]).find(kind => phrases[kind].has(request)) ?? null;
 }
 export function platformReady(v: unknown) {
-  return object(v) && v.protocol === "platform-reads.v1" && v.scope === "PlatformOwner";
+  return object(v) && v.protocol === "platform-reads.v1" && v.scope === "PlatformOwner" &&
+    (Object.keys(v).sort().join() === "protocol,scope" || platformConversationReady(v));
+}
+export function platformConversationReady(v: unknown) {
+  return object(v) && Object.keys(v).sort().join() === "conversationProtocol,protocol,scope" &&
+    v.protocol === "platform-reads.v1" && v.scope === "PlatformOwner" && v.conversationProtocol === conversationProtocol;
 }
 const asOf = (v: unknown): v is string => typeof v === "string" &&
   /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,7})?Z$/.test(v) && validAdmissionDate(v.slice(0, 10));
@@ -33,4 +39,13 @@ export function platformAnswer(v: unknown, kind: PlatformRead) {
     items = [["Open support cases", m.open], ["High or urgent", m.highOrUrgent]];
   else throw Error("Unverified platform metrics.");
   return { kind, asOfUtc: v.asOfUtc, items };
+}
+
+export function platformQuestionAnswer(v: unknown, requestId: string, previousKind: PlatformRead | null) {
+  if (!object(v) || Object.keys(v).sort().join() !== "kind,protocol,requestId,result" || v.protocol !== conversationProtocol ||
+      v.requestId !== requestId) throw Error("Unverified platform conversation response.");
+  if ((v.kind === "clarify" || v.kind === "unavailable") && v.result === null) return { notice: v.kind };
+  const kind = v.kind === "repeat" ? previousKind : v.kind;
+  if (kind !== "health" && kind !== "onboarding" && kind !== "support") throw Error("Unverified platform conversation scope.");
+  return { result: platformAnswer(v.result, kind) };
 }

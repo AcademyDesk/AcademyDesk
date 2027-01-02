@@ -5,13 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import PentaWorkspaceShell from "./penta-workspace-shell";
 import { apiUrl, isPortalSignOutEvent, portalAccessToken, portalSessionChangedEvent, portalSessionEpoch, portalSignOutEvent } from "@/lib/api";
 import { readPentaJson } from "@/lib/penta-onboarding-channel";
-import { platformAnswer, platformPrompt, platformReady, type PlatformRead } from "@/lib/penta-platform-reads";
+import { platformAnswer, platformConversationReady, platformPrompt, platformQuestionAnswer, platformReady, type PlatformRead } from "@/lib/penta-platform-reads";
 import styles from "./role-penta-entry.module.css";
 
 const workspace = "Platform";
 const headings: Record<PlatformRead, string> = { health: "Platform health", onboarding: "Academy onboarding", support: "Support queue" };
 const examples = ["Show system status", "Show onboarding status", "Show support queue"];
-type Channel = { current(): boolean; get(kind: PlatformRead | "readiness"): Promise<unknown> };
+type QuestionBody = { requestId: string; text: string; previousKind: PlatformRead | null };
+type Channel = { current(): boolean; conversational: boolean;
+  get(kind: PlatformRead | "readiness"): Promise<unknown>; question(body: QuestionBody): Promise<unknown> };
 type Turn = { question: string; notice?: string; result?: ReturnType<typeof platformAnswer> };
 
 export default function PlatformConversation() {
@@ -33,11 +35,13 @@ export default function PlatformConversation() {
       setChannel(null); setTurn(null); setPrompt(""); setPending(false);
       setStatus("Platform conversation is unavailable in this session. Sign in or use Manual Platform Control.");
     }
-    async function get(kind: PlatformRead | "readiness") {
+    async function send(kind: PlatformRead | "readiness" | "question", body?: QuestionBody) {
       if (!current()) throw Error("Platform session changed.");
       const response = await fetch(apiUrl + "/api/platform/penta/" + kind, { cache: "no-store", credentials: "omit",
+        method: body ? "POST" : "GET", body: body ? JSON.stringify(body) : undefined,
         redirect: "error", referrerPolicy: "no-referrer", signal: abort.signal,
-        headers: { Authorization: "Bearer " + bearer, Accept: "application/json" } });
+        headers: { Authorization: "Bearer " + bearer, Accept: "application/json",
+          ...(body && { "Content-Type": "application/json" }) } });
       if (!current()) throw Error("Platform session changed.");
       if (response.status !== 200 || !response.headers.get("cache-control")?.includes("no-store")) {
         await response.body?.cancel().catch(() => {});
@@ -55,9 +59,12 @@ export default function PlatformConversation() {
     window.addEventListener(portalSignOutEvent, changed);
     window.addEventListener("storage", storage);
     window.addEventListener("focus", check);
-    void get("readiness").then(value => {
+    void send("readiness").then(value => {
       if (!platformReady(value)) throw Error("Platform contract unavailable.");
-      if (current()) { setChannel({ current, get }); setStatus(""); }
+      if (current()) {
+        setChannel({ current, conversational: platformConversationReady(value), get: send, question: body => send("question", body) });
+        setStatus("");
+      }
     }).catch(clear);
     return () => {
       abort.abort();
@@ -71,14 +78,26 @@ export default function PlatformConversation() {
   async function ask(question: string) {
     const source = channel, text = question.trim();
     if (busy.current || !source?.current() || !text) return;
-    const kind = platformPrompt(text);
+    const previousKind = turn?.result?.kind ?? null;
+    const guidedKind = source.conversational ? null : platformPrompt(text);
     setPrompt("");
-    if (!kind) { setTurn({ question: text, notice: "Try system status, academy onboarding, or the support queue." }); return; }
+    if (!source.conversational && !guidedKind) {
+      setTurn({ question: text, notice: "Try system status, academy onboarding, or the support queue." });
+      return;
+    }
     busy.current = true;
     setPending(true); setTurn({ question: text });
     try {
-      const result = platformAnswer(await source.get(kind), kind);
-      if (source.current()) setTurn({ question: text, result });
+      if (guidedKind) {
+        const result = platformAnswer(await source.get(guidedKind), guidedKind);
+        if (source.current()) setTurn({ question: text, result });
+        return;
+      }
+      const requestId = crypto.randomUUID();
+      const answer = platformQuestionAnswer(await source.question({ requestId, text, previousKind }), requestId, previousKind);
+      if (source.current()) setTurn({ question: text, result: answer.result, notice: answer.notice === "clarify"
+        ? "Which summary would you like to check: platform health, academy onboarding, or the support queue?"
+        : answer.notice === "unavailable" ? "I can check platform health, onboarding totals, or support counts. Open Manual Platform Control for other work." : undefined });
     } catch {
       if (source.current()) setTurn({ question: text, notice: "PENTA could not verify the response. Open Manual Platform Control." });
     } finally {
@@ -87,13 +106,13 @@ export default function PlatformConversation() {
     }
   }
 
-  return <PentaWorkspaceShell workspace="Platform" verified={channel !== null} miniEvaluation={false}>
+  return <PentaWorkspaceShell workspace="Platform" verified={channel !== null} miniEvaluation={channel?.conversational === true}>
       <section className={styles.panel} aria-labelledby="platform-penta-title" aria-busy={pending}>
         <h2 id="platform-penta-title">Platform conversation</h2>
         {status && <p role="status">{status}</p>}
         {!channel && <p><Link href="/login">Sign in</Link></p>}
         {channel && <>
-          <p>Ask for a verified platform summary.</p>
+          <p>{channel.conversational ? "Ask about platform health, academy onboarding, or support workload." : "Ask for a verified platform summary."}</p>
           {turn && <div className={styles.financeTurn}>
             <p><strong>You</strong> {turn.question}</p>
             {pending && <p role="status">Checking platform records…</p>}
@@ -107,7 +126,7 @@ export default function PlatformConversation() {
           <form className={styles.financeComposer} onSubmit={e => { e.preventDefault(); void ask(prompt); }}>
             <label htmlFor="platform-penta-prompt">Message PENTA</label>
             <div className={styles.financeActions}>
-              <input id="platform-penta-prompt" autoComplete="off" maxLength={120} value={prompt} disabled={pending}
+              <input id="platform-penta-prompt" autoComplete="off" maxLength={channel.conversational ? 1000 : 120} value={prompt} disabled={pending}
                 onChange={e => setPrompt(e.currentTarget.value)} placeholder="Show system status" />
               <button type="submit" disabled={pending || !prompt.trim()}>Send</button>
             </div>
